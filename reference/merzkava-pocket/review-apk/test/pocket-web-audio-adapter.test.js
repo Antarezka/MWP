@@ -50,7 +50,7 @@ test("Pocket adapter routes mechanical cues to a dedicated bus", async () => {
   assert.equal(await adapter.playEffect("record-placement"), true);
   const play = engine.calls.find(call => call[0] === "play");
   assert.equal(play[1].bus, "pocketMechanical");
-  assert.equal(play[1].url, "/audio/record-placement.mp3");
+  assert.equal(play[1].url, "/audio/record-placement.ogg");
 });
 
 test("Pocket adapter accepts only browser-readable imported WAV URLs", () => {
@@ -166,4 +166,18 @@ test("Pocket pause and resume keeps vinyl ambience in sync with music", async ()
   assert.equal(await adapter.startPlayback(), true);
   assert.ok(engine.calls.some(call => call[0] === "resume" && call[1] === "pocket:music"));
   assert.ok(engine.calls.some(call => call[0] === "resume" && call[1] === "pocket:vinyl-ambience"));
+});
+
+
+test("Pocket adapter uses distinct converted original mechanical cues and does not alias missing door sounds", async () => {
+  const engine = fakeEngine();
+  const adapter = createPocketWebAudioAdapter({ engine });
+  assert.equal(await adapter.playEffect("stylus-drop"), true);
+  assert.equal(await adapter.playEffect("record-placement"), true);
+  assert.equal(await adapter.playEffect("door-chime"), false);
+  assert.equal(await adapter.playEffect("door-rattle"), false);
+  const urls = engine.calls.filter(call => call[0] === "play").map(call => call[1].url);
+  assert.ok(urls.includes("/audio/needle-drop.ogg"));
+  assert.ok(urls.includes("/audio/record-placement.ogg"));
+  assert.equal(urls.length, 2);
 });
