@@ -40,6 +40,9 @@ export function createPocketWebAudioAdapter({
   let ambienceVolume = 34;
   let effectsVolume = 76;
   let status = "idle";
+  let error = "";
+  let pausePending = false;
+  let startupSequence = "idle";
   let currentTrackId = null;
   let ambienceActive = false;
   let destroyed = false;
@@ -51,8 +54,12 @@ export function createPocketWebAudioAdapter({
     track: selectedTrack,
     title: allTracks().find(track => track.id === selectedTrack)?.title || "Happy-1a",
     status,
+    error,
+    pausePending,
+    startupSequence,
     isPlaying: status === "playing",
     isStarting: status === "preparing",
+    isLoading: status === "preparing",
     isPaused: status === "paused",
     musicVolume: Math.round(musicVolume),
     ambienceVolume: Math.round(ambienceVolume),
@@ -75,9 +82,15 @@ export function createPocketWebAudioAdapter({
     ];
   }
 
-  function setStatus(value) {
+  function setStatus(value, message = "") {
     status = value;
+    error = value === "error" ? String(message || "Web Audio playback failed.") : "";
+    pausePending = false;
     notify();
+  }
+
+  function persist(key, value) {
+    try { globalThis.localStorage?.setItem(key, String(value)); } catch {}
   }
 
   async function playTrack(id, { restart = false, offset = 0, fadeMs = 700 } = {}) {
@@ -86,6 +99,7 @@ export function createPocketWebAudioAdapter({
     if (!track) return false;
     const token = ++generation;
     selectedTrack = id;
+    persist("mp-audio-track", selectedTrack);
     currentTrackId = "pocket:music";
     setStatus("preparing");
     try {
@@ -101,8 +115,8 @@ export function createPocketWebAudioAdapter({
       if (destroyed || token !== generation) return false;
       setStatus("playing");
       return true;
-    } catch (error) {
-      if (token === generation) setStatus("error");
+    } catch (cause) {
+      if (token === generation) setStatus("error", cause?.message);
       return false;
     }
   }
@@ -146,10 +160,21 @@ export function createPocketWebAudioAdapter({
 
   return Object.freeze({
     getState: () => ({
-      track: selectedTrack, status, isPlaying: status === "playing",
-      isPaused: status === "paused", isStarting: status === "preparing",
+      track: selectedTrack,
+      title: allTracks().find(track => track.id === selectedTrack)?.title || "Happy-1a",
+      status, error, pausePending, startupSequence,
+      isPlaying: status === "playing",
+      isPaused: status === "paused",
+      isStarting: status === "preparing",
+      isLoading: status === "preparing",
+      needleDown: status === "playing",
+      motorRunning: status === "playing",
+      ambienceStatus: ambienceActive ? "playing" : "idle",
       musicVolume, ambienceVolume, effectsVolume, tracks: allTracks()
     }),
+    // Compatibility with late native callbacks during a staged cutover. The
+    // Web Audio adapter owns its playback state; CRI callbacks are ignored.
+    updateNativeState() { return false; },
     getTracks: allTracks,
     updateCustomTracks(values) {
       custom.clear();
@@ -173,13 +198,17 @@ export function createPocketWebAudioAdapter({
           mimeType: String(item.mimeType || "audio/wav"), custom: true, url
         });
       }
-      if (!custom.has(selectedTrack) && !POCKET_WEB_AUDIO_TRACKS[selectedTrack]) selectedTrack = "happy";
+      if (!custom.has(selectedTrack) && !POCKET_WEB_AUDIO_TRACKS[selectedTrack]) {
+        selectedTrack = "happy";
+        persist("mp-audio-track", selectedTrack);
+      }
       notify();
     },
-    async selectTrack(id) {
+    selectTrack(id) {
       if (!allTracks().some(track => track.id === id) || id === selectedTrack) return false;
       if (currentTrackId) engine.stop(currentTrackId, 180);
-      return playTrack(id, { restart: true });
+      void playTrack(id, { restart: true });
+      return true;
     },
     async startPlayback() {
       if (status === "playing") return true;
@@ -201,8 +230,11 @@ export function createPocketWebAudioAdapter({
     },
     async toggleNeedle() {
       if (status === "playing" && currentTrackId) {
+        pausePending = true;
+        notify();
         const ok = engine.pause(currentTrackId);
         if (ok) setStatus("paused");
+        else { pausePending = false; notify(); }
         return ok;
       }
       return this.startPlayback();
@@ -230,11 +262,13 @@ export function createPocketWebAudioAdapter({
     },
     async setMusicVolume(value) {
       musicVolume = Math.max(0, Math.min(100, Math.round(Number(value) || 0)));
+      persist("mp-audio-music-volume", musicVolume);
       engine.setBusVolume("pocketMusic", clamp(musicVolume), 120);
       notify();
     },
     async setAmbienceVolume(value) {
       ambienceVolume = Math.max(0, Math.min(100, Math.round(Number(value) || 0)));
+      persist("mp-audio-ambience-volume", ambienceVolume);
       engine.setBusVolume("pocketAmbience", clamp(ambienceVolume), 120);
       if (ambienceVolume === 0 && ambienceActive) {
         engine.stop("pocket:vinyl-ambience", 180);
@@ -244,11 +278,13 @@ export function createPocketWebAudioAdapter({
     },
     async setEffectsVolume(value) {
       effectsVolume = Math.max(0, Math.min(100, Math.round(Number(value) || 0)));
+      persist("mp-audio-effects-volume", effectsVolume);
       engine.setBusVolume("pocketMechanical", clamp(effectsVolume), 120);
       notify();
     },
     async stop(fadeMs = 250) {
       ++generation;
+      startupSequence = "cancelled";
       if (currentTrackId) engine.stop(currentTrackId, fadeMs);
       engine.stop("pocket:vinyl-ambience", fadeMs);
       ambienceActive = false;
