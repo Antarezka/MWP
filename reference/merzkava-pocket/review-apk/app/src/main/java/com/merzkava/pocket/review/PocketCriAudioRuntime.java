@@ -1743,8 +1743,20 @@ public final class PocketCriAudioRuntime {
         focusHeld = false;
     }
 
+    private void dispatchPocketAudioFocusChange(String change) {
+        WebView target = webView;
+        if (target == null || change == null) return;
+        String script = "window.dispatchEvent(new CustomEvent('pocket:audio-focus',{detail:{change:" +
+            JSONObject.quote(change) + "}}));";
+        target.post(() -> {
+            if (webView == target && !disposed) target.evaluateJavascript(script, null);
+        });
+    }
+
     private void onAudioFocusChanged(int change) {
         if (change == AudioManager.AUDIOFOCUS_LOSS_TRANSIENT || change == AudioManager.AUDIOFOCUS_LOSS) {
+            dispatchPocketAudioFocusChange(
+                change == AudioManager.AUDIOFOCUS_LOSS_TRANSIENT ? "loss-transient" : "loss");
             resumeAfterFocusLoss = change == AudioManager.AUDIOFOCUS_LOSS_TRANSIENT &&
                 !musicPaused && musicStreamActive;
             pausedByFocusLoss = true;
@@ -1757,6 +1769,7 @@ public final class PocketCriAudioRuntime {
             }
             pauseMusic(true);
         } else if (change == AudioManager.AUDIOFOCUS_GAIN) {
+            dispatchPocketAudioFocusChange("gain");
             // Restore the complete CRI mix smoothly after ducking or interruption.
             fadeChannelTo(CHANNEL_STYLUS, 1f, 180L, null);
             fadeChannelTo(CHANNEL_RECORD, 1f, 180L, null);
@@ -1780,6 +1793,7 @@ public final class PocketCriAudioRuntime {
             }
             fadeChannelTo(GAME_CHANNEL_MUSIC, gameMusicDuck, 180L, null);
         } else if (change == AudioManager.AUDIOFOCUS_LOSS_TRANSIENT_CAN_DUCK) {
+            dispatchPocketAudioFocusChange("duck");
             fadeChannelTo(CHANNEL_MUSIC, 0.25f, 150L, null);
             fadeChannelTo(CHANNEL_VINYL_CRACKLE, 0.25f, 150L, null);
             fadeChannelTo(CHANNEL_STYLUS, 0.25f, 150L, null);
