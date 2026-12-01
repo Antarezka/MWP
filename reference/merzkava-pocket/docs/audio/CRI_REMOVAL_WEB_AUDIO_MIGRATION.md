@@ -145,3 +145,12 @@ The Web Audio engine is only a tested-by-design foundation until its tests actua
 - Corrected pause/resume parity: the vinyl-surface ambience now pauses with music and resumes with it, matching the existing CRI runtime behavior. Previously the ambience loop could continue underneath a paused record.
 - GitHub Actions: [46762142327](https://github.com/Antarezka/MWP/actions/runs/46762142327) passed the preference restoration coverage; [46762439639](https://github.com/Antarezka/MWP/actions/runs/46762439639) passed **15/15 tests**, including synchronized music/ambience pause and resume.
 - Still not integrated into `main.js`; native MediaSession, audio focus, notification transport, app lifecycle, and custom-WAV WebView streaming remain separate cutover gates.
+
+
+### Mechanical cue asset correction
+
+- The source audio branch contains distinct original ADX sources for `needle-drop` and `record-placement`. The asset preparation script now converts those exact files to `needle-drop.ogg` and `record-placement.ogg` instead of reusing two MP3 files as cue stand-ins.
+- The generated asset set remains **14 browser-decodable files**. The Vite production workflow now explicitly verifies both converted cue files are present in `dist/audio/`; run [46762756114](https://github.com/Antarezka/MWP/actions/runs/46762756114) passed asset preparation and the Vite build.
+- The old CRI runtime names `door-chime` and `door-rattle`, but the source audio branch checked for this migration contains no corresponding source assets. The Web Audio adapter no longer aliases them to unrelated cues; they remain an explicit unresolved asset gap until the correct originals are supplied.
+- Pocket startup state now reports `music`, `record-placement`, and `complete` for the existing turntable UI. The latest adapter suite [46762948995](https://github.com/Antarezka/MWP/actions/runs/46762948995) passed **17/17 tests**.
+- This remains a compatibility foundation only. No production wiring or CRI removal has been performed.
