@@ -335,6 +335,10 @@ export function createPocketWebAudioAdapter({
       effectIds.clear();
       status = "idle";
     },
+    async resumeAudioContext() {
+      try { return await engine.resume(); }
+      catch { return false; }
+    },
     // Exposed for deterministic tests and future media-session integration.
     playEffect,
     startAmbience
