@@ -166,25 +166,7 @@ export function createPocketWebAudioAdapter({
     }
   }
 
-  return Object.freeze({
-    getState: () => ({
-      track: selectedTrack,
-      title: allTracks().find(track => track.id === selectedTrack)?.title || "Happy-1a",
-      status, error, pausePending, startupSequence,
-      isPlaying: status === "playing",
-      isPaused: status === "paused",
-      isStarting: status === "preparing",
-      isLoading: status === "preparing",
-      needleDown: status === "playing",
-      motorRunning: status === "playing",
-      ambienceStatus: ambienceActive ? "playing" : "idle",
-      musicVolume, ambienceVolume, effectsVolume, tracks: allTracks()
-    }),
-    // Compatibility with late native callbacks during a staged cutover. The
-    // Web Audio adapter owns its playback state; CRI callbacks are ignored.
-    updateNativeState() { return false; },
-    getTracks: allTracks,
-    updateCustomTracks(values) {
+  function updateCustomTracks(values) {
       custom.clear();
       for (const item of Array.isArray(values) ? values : []) {
         if (!item || !/^[a-f0-9-]{36}$/i.test(String(item.id || ""))) continue;
@@ -211,7 +193,33 @@ export function createPocketWebAudioAdapter({
         persist("mp-audio-track", selectedTrack);
       }
       notify();
-    },
+  }
+
+  // Restore the imported record list and mixer gains before the UI first reads state.
+  updateCustomTracks(customTracks);
+  engine.setBusVolume("pocketMusic", clamp(musicVolume), 0);
+  engine.setBusVolume("pocketAmbience", clamp(ambienceVolume), 0);
+  engine.setBusVolume("pocketMechanical", clamp(effectsVolume), 0);
+
+  return Object.freeze({
+    getState: () => ({
+      track: selectedTrack,
+      title: allTracks().find(track => track.id === selectedTrack)?.title || "Happy-1a",
+      status, error, pausePending, startupSequence,
+      isPlaying: status === "playing",
+      isPaused: status === "paused",
+      isStarting: status === "preparing",
+      isLoading: status === "preparing",
+      needleDown: status === "playing",
+      motorRunning: status === "playing",
+      ambienceStatus: ambienceActive ? "playing" : "idle",
+      musicVolume, ambienceVolume, effectsVolume, tracks: allTracks()
+    }),
+    // Compatibility with late native callbacks during a staged cutover. The
+    // Web Audio adapter owns its playback state; CRI callbacks are ignored.
+    updateNativeState() { return false; },
+    getTracks: allTracks,
+    updateCustomTracks,
     selectTrack(id) {
       if (!allTracks().some(track => track.id === id) || id === selectedTrack) return false;
       if (currentTrackId) engine.stop(currentTrackId, 180);
