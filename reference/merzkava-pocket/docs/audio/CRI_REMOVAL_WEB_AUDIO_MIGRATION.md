@@ -88,3 +88,12 @@ The Web Audio engine is only a tested-by-design foundation until its tests actua
 - CI run https://github.com/Antarezka/MWP/actions/runs/46722931238 completed successfully: all six tests passed (four adapter tests and two engine tests).
 - This adapter is intentionally not connected to `main.js`: the Android importer currently stores custom WAV/ADX files in app-private storage and returns metadata without a WebView-readable URL. A secure read-only media URL bridge is required before custom imported tracks can work. The existing OS media-session/audio-focus behavior also remains in the native runtime and needs an explicit replacement/integration plan.
 - The adapter's mechanical cue aliases are provisional mappings to the available original mechanical MP3s; they must be checked against the original Pocket interaction design before production wiring.
+
+
+## Imported WAV delivery bridge (implementation in progress)
+
+- Added a narrow WebView route at `https://pocket.local/custom-audio/<uuid>` for imported PCM WAV files only. It serves from the app-private `files/music` directory after validating the UUID and canonical parent path; Android file/content access remains disabled in WebView.
+- `getCustomMusicLibrary()` now adds this browser URL only for imported entries marked `audio/wav` whose private WAV file exists. This includes MP3/other supported source formats that Android decodes to PCM WAV; original ADX imports remain excluded.
+- The Pocket director now preserves the optional browser URL in custom-track metadata, and the Web Audio adapter accepts only HTTP(S)/blob URLs, never raw `file://` paths.
+- Added a test for accepting the scoped browser URL while rejecting a raw Android file URL.
+- This is a delivery bridge only. The production app still uses the CRI director, the importer still supports CRI ADX, and OS media-session/audio-focus integration is not yet migrated. Android compilation and on-device range/stream playback still need validation before switching the director.
