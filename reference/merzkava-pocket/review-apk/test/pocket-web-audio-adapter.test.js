@@ -248,3 +248,16 @@ test("Pocket audio focus ducking preserves the user's selected mixer levels", as
     ["pocketMechanical", 0.76]
   ]);
 });
+
+
+test("Pocket mixer changes retain the active audio-focus duck multiplier", async () => {
+  const engine = fakeEngine();
+  const adapter = createPocketWebAudioAdapter({ engine });
+  await adapter.handleAudioFocusChange("duck");
+  await adapter.setMusicVolume(50);
+  const lastMusic = engine.calls.filter(call => call[0] === "volume" && call[1] === "pocketMusic").at(-1);
+  assert.equal(lastMusic[2], 0.125);
+  await adapter.handleAudioFocusChange("gain");
+  const restoredMusic = engine.calls.filter(call => call[0] === "volume" && call[1] === "pocketMusic").at(-1);
+  assert.equal(restoredMusic[2], 0.5);
+});
