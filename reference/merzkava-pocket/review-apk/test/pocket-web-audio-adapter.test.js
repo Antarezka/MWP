@@ -27,6 +27,16 @@ test("Pocket adapter maps original music to its isolated music bus", async () =>
   assert.equal(play[1].loop, true);
 });
 
+test("Pocket playback adds stylus contact and vinyl ambience on their own buses", async () => {
+  const engine = fakeEngine();
+  const adapter = createPocketWebAudioAdapter({ engine });
+  assert.equal(await adapter.startPlayback(), true);
+  const plays = engine.calls.filter(call => call[0] === "play");
+  assert.ok(plays.some(call => call[1].id === "pocket:music" && call[1].bus === "pocketMusic"));
+  assert.ok(plays.some(call => call[1].id.startsWith("pocket:effect:stylus-drop:") && call[1].bus === "pocketMechanical"));
+  assert.ok(plays.some(call => call[1].id === "pocket:vinyl-ambience" && call[1].bus === "pocketAmbience"));
+});
+
 test("Pocket adapter pauses/resumes and keeps mixer buses separate", async () => {
   const engine = fakeEngine();
   const adapter = createPocketWebAudioAdapter({ engine });
