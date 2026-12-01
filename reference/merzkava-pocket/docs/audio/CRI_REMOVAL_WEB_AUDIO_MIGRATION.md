@@ -121,3 +121,12 @@ The Web Audio engine is only a tested-by-design foundation until its tests actua
 - Artifacts: `pocket-web-audio-assets` (28,819,021 bytes) and `pocket-web-audio-dist` (175,437,305 bytes), retained until 2026-12-08. These are CI artifacts, not committed app binaries and not an APK.
 - Fixed decoded-buffer cache identity to use the source URL rather than playback-slot ID. This is required because Pocket reuses one music slot when switching between tracks. Added a regression test.
 - Latest engine + adapter test run https://github.com/Antarezka/MWP/actions/runs/46759122211 passed **11/11 tests**.
+
+
+## Pocket UI contract compatibility pass
+
+- Updated `pocket-web-audio-adapter.js` to preserve the existing record-rack's synchronous `selectTrack()` acceptance contract. Playback is started asynchronously after the selection is accepted, so existing click handlers do not treat a Promise as a truthy success value.
+- Added the state fields read by `main.js` (including loading, pause-pending, turntable, ambience, error, and startup status) and a guarded no-op for late CRI state callbacks during the staged cutover.
+- Persisted selected track and Pocket mixer values using the existing localStorage keys, preserving user preferences across app restarts.
+- Added two adapter tests for the synchronous selection contract and UI state shape. The commit has been pushed; its GitHub Actions result still needs to be checked before treating the tests as passing.
+- This does not wire the adapter into `main.js`, replace Android MediaSession/audio focus, or remove CRI. The app continues using the existing CRI runtime until those compatibility gates are complete.
