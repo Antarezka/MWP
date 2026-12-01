@@ -41,3 +41,23 @@ Starting point: MWP import commit `124c9cbdd10883309eb1384ccb5646839b900471`, co
 - The final APK is installed and playback is verified on an Android device.
 
 This file is a migration contract, not a claim that CRI has already been removed. The branch must not be merged into `rpg` until the acceptance criteria pass.
+
+## Progress in MWP branch `audio/web-audio-migration`
+
+- Added `review-apk/web/src/web-audio-engine.js`: isolated Pocket/RPG buses, browser decoding/cache, looping, fades, seeking, pause/resume, volume, and ducking primitives.
+- Added `review-apk/test/web-audio-engine.test.js`: unit coverage for bus isolation and playback lifecycle. The tests have been authored but have not yet been executed in CI or on Android.
+- The existing application adapters still call CRI. The new engine is not yet wired into production, by design; doing so before the audio assets and lifecycle bridge are ready would break playback.
+
+## Asset inventory observed in the copied MWP tree
+
+Ordinary browser-decodable files currently present:
+- `web/public/audio/needle drop+vinyls crackle.mp3`
+- `web/public/audio/record placement.mp3`
+- `web/public/audio/vinyl-surface-noise.ogg`
+- Two RPG BGM MP3 files and two RPG SFX WAV files under `app/src/main/assets/cri-game-audio/`. The directory README identifies these as temporary build-test copies, not final release assets.
+
+The copied tree also contains seven Pocket ADX files under `web/public/cri-audio/`. The current build workflow obtains additional original Pocket themes from source branches at build time. The RPG bank's required beatmap ADX files are not present as ordinary audio assets in the copied tree. ADX cannot be played by Web Audio directly and must be decoded/converted from the authorized original source files before switching production adapters.
+
+## Current gate
+
+The Web Audio engine is only a tested-by-design foundation until its tests actually run. Production migration remains blocked on obtaining the authorized original Pocket/RPG audio sources in a browser-decodable format and reproducing Android audio-focus/media-session behavior. Do not remove CRI JNI, importer, adapters, or workflow steps until these gates are resolved.
