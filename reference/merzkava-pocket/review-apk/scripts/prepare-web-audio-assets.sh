@@ -32,8 +32,8 @@ copy_asset "$AUDIO/Happy-1a.ogg" "happy.ogg"
 copy_asset "$AUDIO/chill-1a.ogg" "chill.ogg"
 copy_asset "$AUDIO/Retroatrical-a1.ogg" "retroatrical-1.ogg"
 copy_asset "$AUDIO/Retroatrical-2.ogg" "retroatrical-2.ogg"
-copy_asset "$AUDIO/needle drop+vinyls crackle.mp3" "needle-drop.mp3"
-copy_asset "$AUDIO/record placement.mp3" "record-placement.mp3"
+convert_adx "$AUDIO/needle drop+vinyls crackle_dragdropdo.adx" "needle-drop.ogg"
+convert_adx "$AUDIO/record placement_dragdropdo.adx" "record-placement.ogg"
 convert_adx "$AUDIO/organic vinyl record crackle_dragdropdo.adx" "vinyl-surface-noise.ogg"
 
 for number in 1 2 3 4 5 6 7; do
