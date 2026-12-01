@@ -64,3 +64,18 @@ test("Web Audio engine loads, loops, pauses, resumes, and stops a track", async 
   assert.equal(requests, 1, "decoded assets should be cached");
   engine.dispose();
 });
+
+test("Web Audio engine decodes different URLs even when a playback slot is reused", async () => {
+  const fetched = [];
+  const engine = createWebAudioEngine({
+    AudioContextCtor: FakeAudioContext,
+    fetchFn: async url => {
+      fetched.push(url);
+      return { ok: true, arrayBuffer: async () => new ArrayBuffer(8) };
+    }
+  });
+  await engine.play({ id: "pocket:music", url: "/audio/happy.ogg", bus: "pocketMusic", loop: true });
+  await engine.play({ id: "pocket:music", url: "/audio/chill.ogg", bus: "pocketMusic", loop: true });
+  assert.deepEqual(fetched, ["/audio/happy.ogg", "/audio/chill.ogg"]);
+  engine.dispose();
+});
