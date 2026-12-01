@@ -208,6 +208,26 @@ test("Pocket startup sequence publishes music, record-placement, and completion 
 });
 
 
+test("Pocket audio fades out cleanly when handing playback to the game menu", async () => {
+  const engine = fakeEngine();
+  const nativeCalls = [];
+  const native = {
+    requestWebAudioFocus() { nativeCalls.push(["focus-request"]); return true; },
+    releaseWebAudioFocus() { nativeCalls.push(["focus-release"]); },
+    updateWebAudioMediaState(title, state, position) {
+      nativeCalls.push(["media", title, state, position]);
+    }
+  };
+  const adapter = createPocketWebAudioAdapter({ engine, native });
+  assert.equal(await adapter.startStartupSequence(), true);
+  await adapter.stop(1100);
+  assert.ok(engine.calls.some(call => call[0] === "stop" && call[1] === "pocket:music" && call[2] === 1100));
+  assert.ok(engine.calls.some(call => call[0] === "stop" && call[1] === "pocket:vinyl-ambience" && call[2] === 1100));
+  assert.equal(adapter.getState().status, "idle");
+  assert.ok(nativeCalls.some(call => call[0] === "focus-release"));
+  assert.ok(nativeCalls.some(call => call[0] === "media" && call[2] === "idle"));
+});
+
 test("Pocket adapter can resume its Web Audio context after Android Activity resume", async () => {
   const engine = fakeEngine();
   const adapter = createPocketWebAudioAdapter({ engine });
