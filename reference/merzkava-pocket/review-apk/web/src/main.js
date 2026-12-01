@@ -35,6 +35,9 @@ const audioDirector = createPocketAudioDirector({
 window.addEventListener("pocket:native-resume", () => {
   void audioDirector.resumeAudioContext?.();
 });
+window.addEventListener("pocket:audio-focus", event => {
+  void audioDirector.handleAudioFocusChange?.(event.detail?.change);
+});
 // Begin the sequential, low-priority boot cache pass before login/splash completes.
 // It does not start audio or alter the CRI renderer; startup playback queues behind it.
 try { native?.criPrewarmMusicLibrary?.(audioDirector.getState().track); } catch {}
