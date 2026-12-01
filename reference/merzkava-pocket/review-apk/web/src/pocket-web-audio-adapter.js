@@ -26,6 +26,14 @@ const EFFECTS = Object.freeze({
   "door-rattle": "needle-drop.mp3"
 });
 const clamp = value => Math.max(0, Math.min(1, (Number(value) || 0) / 100));
+const readStored = (key, fallback) => {
+  try { return globalThis.localStorage?.getItem(key) ?? String(fallback); }
+  catch { return String(fallback); }
+};
+const storedVolume = (key, fallback) => {
+  const value = Number(readStored(key, fallback));
+  return Math.max(0, Math.min(100, Number.isFinite(value) ? Math.round(value) : fallback));
+};
 
 export function createPocketWebAudioAdapter({
   engine,
@@ -35,10 +43,10 @@ export function createPocketWebAudioAdapter({
   customTracks = []
 } = {}) {
   if (!engine) throw new Error("Pocket Web Audio adapter requires an audio engine.");
-  let selectedTrack = "happy";
-  let musicVolume = 68;
-  let ambienceVolume = 34;
-  let effectsVolume = 76;
+  let selectedTrack = readStored("mp-audio-track", "happy");
+  let musicVolume = storedVolume("mp-audio-music-volume", 68);
+  let ambienceVolume = storedVolume("mp-audio-ambience-volume", 34);
+  let effectsVolume = storedVolume("mp-audio-effects-volume", 76);
   let status = "idle";
   let error = "";
   let pausePending = false;
