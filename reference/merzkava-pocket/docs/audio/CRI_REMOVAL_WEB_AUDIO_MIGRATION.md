@@ -161,3 +161,13 @@ The Web Audio engine is only a tested-by-design foundation until its tests actua
 - The Web Audio engine now accepts an optional current-request guard and checks it after fetch/decode but before starting a source. Pocket supplies a generation guard so a slow, stale track load cannot start over a newer selection or after stop/dispose.
 - Regression coverage: [46763199480](https://github.com/Antarezka/MWP/actions/runs/46763199480) passed **18/18 tests**, including a deliberately delayed fetch that completes after its selection has been superseded.
 - This protects browser playback state, but does not replace native Android audio focus or MediaSession. Those still need a separate Android controller before Pocket can be switched over.
+
+
+### Android audio-focus bridge foundation
+
+- `MainActivity.onResume()` already dispatches `pocket:native-resume`; `main.js` now forwards that event to the active audio facade's optional Web Audio context-resume method.
+- The Android CRI runtime now forwards audio-focus transitions to WebView as `pocket:audio-focus` events (`loss`, `loss-transient`, `duck`, `gain`). The Pocket Web Audio adapter handles transient pause/recovery, permanent-loss pause, and duck/restore while preserving the selected mixer levels.
+- Fixed a mixer-gain issue: each source now plays at unity gain while the Pocket bus carries the slider level. This prevents the selected volume from being applied twice and becoming quieter than intended.
+- The adapter also keeps the duck multiplier active if the user moves a mixer slider during an interruption.
+- GitHub Actions [46763696094](https://github.com/Antarezka/MWP/actions/runs/46763696094) passed **23/23 JavaScript tests**, including focus-loss/recovery and mixer-duck coverage.
+- The Android Java change has been reviewed against the existing runtime's imports and callback flow, but the MWP branch still has no verified Android APK compile/device run. MediaSession metadata/notification ownership is not yet decoupled from the CRI runtime.
