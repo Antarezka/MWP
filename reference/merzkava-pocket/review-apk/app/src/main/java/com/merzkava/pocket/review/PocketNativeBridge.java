@@ -203,7 +203,21 @@ public final class PocketNativeBridge {
 
     @JavascriptInterface public String getCustomMusicLibrary() {
         try {
-            return prefs().getString(PREF_CUSTOM_MUSIC_LIBRARY, "[]");
+            JSONArray tracks = new JSONArray(prefs().getString(PREF_CUSTOM_MUSIC_LIBRARY, "[]"));
+            JSONArray browserTracks = new JSONArray();
+            for (int i = 0; i < tracks.length(); i++) {
+                JSONObject track = tracks.optJSONObject(i);
+                if (track == null) continue;
+                JSONObject copy = new JSONObject(track.toString());
+                String id = copy.optString("id", "").toLowerCase(Locale.ROOT);
+                String extension = copy.optString("extension", "").toLowerCase(Locale.ROOT);
+                if (id.matches("[a-f0-9-]{36}") && "wav".equals(extension)) {
+                    File wav = new File(new File(activity.getFilesDir(), "music"), id + ".wav");
+                    if (wav.isFile()) copy.put("url", MainActivity.CUSTOM_AUDIO_BASE_URL + id);
+                }
+                browserTracks.put(copy);
+            }
+            return browserTracks.toString();
         } catch (Exception ignored) {
             return "[]";
         }
