@@ -91,9 +91,10 @@ export function createWebAudioEngine({
   }
 
   function stop(id, fadeMs = 0) {
-    const item = active.get(id);
+    const item = active.get(id) || active.get("paused:" + id);
     if (!item) return false;
     active.delete(id);
+    active.delete("paused:" + id);
     const t = context.currentTime;
     const duration = Math.max(0, fadeMs) / 1000;
     item.gain.gain.cancelScheduledValues(t);
@@ -128,7 +129,7 @@ export function createWebAudioEngine({
       gain.gain.setValueAtTime(0, startedAt);
       gain.gain.linearRampToValueAtTime(clamp(volume), startedAt + fadeMs / 1000);
     }
-    const item = { source, gain, buffer, bus, startedAt, startOffset, pausedAt: null, volume: clamp(volume), loop: loop === true };
+    const item = { source, gain, buffer, bus, url, startedAt, startOffset, pausedAt: null, volume: clamp(volume), loop: loop === true };
     active.set(id, item);
     source.onended = () => {
       if (active.get(id) === item && !item.loop) active.delete(id);
@@ -140,8 +141,8 @@ export function createWebAudioEngine({
     const item = active.get(id);
     if (!item || item.pausedAt !== null) return false;
     item.pausedAt = currentTime(id);
-    stop(id, 0);
-    item.paused = true;
+    active.delete(id);
+    try { item.source.stop(); } catch {}
     active.set("paused:" + id, item);
     return true;
   }
@@ -161,7 +162,7 @@ export function createWebAudioEngine({
     const offset = item.pausedAt ?? 0;
     active.delete("paused:" + id);
     await play({
-      id, url: options.url, bus: options.bus || item.bus, loop: item.loop,
+      id, url: options.url || item.url, bus: options.bus || item.bus, loop: item.loop,
       offset, volume: options.volume ?? item.volume, fadeMs: options.fadeMs ?? 0
     });
     return true;
