@@ -145,7 +145,7 @@ test("Pocket adapter restores the saved record and mixer levels on creation", ()
     assert.equal(state.musicVolume, 42);
     assert.equal(state.ambienceVolume, 0);
     assert.equal(state.effectsVolume, 91);
-    assert.ok(engine.calls.some(call => call[0] === "volume" && call[1] === "pocketMusic" && Math.abs(call[2] - 0.42) < 1e-9));
+    assert.ok(engine.calls.some(call => call[0] === "volume" && call[1] === "pocketMusic" && Math.abs(call[2] - 0.42) < 1e-9), JSON.stringify(engine.calls));
     assert.ok(engine.calls.some(call => call[0] === "volume" && call[1] === "pocketAmbience" && Math.abs(call[2]) < 1e-9));
     assert.ok(engine.calls.some(call => call[0] === "volume" && call[1] === "pocketMechanical" && Math.abs(call[2] - 0.91) < 1e-9));
   } finally {
