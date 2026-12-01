@@ -57,12 +57,15 @@ export function createWebAudioEngine({
 
   async function load(id, url) {
     assertLive();
-    if (buffers.has(id)) return buffers.get(id);
+    // A playback slot ID can be reused for different tracks (e.g. Pocket's
+    // single music player). Cache decoded data by source URL, never slot ID.
+    const cacheKey = String(url);
+    if (buffers.has(cacheKey)) return buffers.get(cacheKey);
     const response = await fetchFn(url);
     if (!response?.ok) throw new Error("Unable to load audio asset: " + url);
     const bytes = await response.arrayBuffer();
     const decoded = await context.decodeAudioData(bytes.slice(0));
-    buffers.set(id, decoded);
+    buffers.set(cacheKey, decoded);
     return decoded;
   }
 
