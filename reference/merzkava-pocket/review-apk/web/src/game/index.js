@@ -60,7 +60,7 @@ export function mountGame(host, { identity, storage = window.localStorage, base 
   }
   const ro = typeof ResizeObserver !== "undefined" ? new ResizeObserver(() => fit()) : null; ro?.observe(root); window.addEventListener("resize", fit); window.addEventListener("orientationchange", fit);
 
-  let opts = loadOpts(storage), assets = null, eco = null, engine = null, ui = null, screen = "loading", dead = false, backStack = [], appearance = null, exitConfirm = null, timers = [], playTransitionBusy = false, playTransitionToken = 0;
+  let opts = loadOpts(storage), assets = null, eco = null, engine = null, ui = null, screen = "loading", dead = false, backStack = [], appearance = null, exitConfirm = null, timers = [], playTransitionBusy = false, playTransitionToken = 0, activePlayLoading = null;
   fit(); const audio = createAudio(() => opts), music = createMusic({ base, getOpts: () => opts });   // game BGM / beat songs / effects: the app's CRIWARE engine, game channels only (see game-audio.js)
   const saveOpts = () => { try { storage.setItem(OPT_KEY, JSON.stringify(opts)); } catch {} audio.refresh(); music.refresh(); };
   const later = (fn, ms) => { const t = setInterval(fn, ms); timers.push(t); return t; };
@@ -136,7 +136,7 @@ export function mountGame(host, { identity, storage = window.localStorage, base 
 
   // ------------------------------------------------------------------ main menu
   function showMenu() {
-    backStack = []; closeEngine(); canvas.classList.add("gm-hidden"); hud.classList.add("gm-hidden"); exitConfirm = null;
+    backStack = []; activePlayLoading?.dispose(); activePlayLoading = null; closeEngine(); canvas.classList.add("gm-hidden"); hud.classList.add("gm-hidden"); exitConfirm = null;
     const has = hasSave(id, storage); let saved = null; if (has && assets) { const r = loadState(id, assets.catalog, storage); if (r.ok) saved = r.state; }
     const A = (n) => `${base}game-art/menu/${n}.webp`;
     // The menu is the owner's paper frame (941x1672 design units): the animated wallpaper shows through its window and the five baked plates are the touch targets.
@@ -272,7 +272,7 @@ export function mountGame(host, { identity, storage = window.localStorage, base 
     // The menu theme leaves before the loading transition. Gameplay music is
     // deliberately held until the destination world has rendered underneath it.
     music.stop(0.55);
-    const loading = createPlayLoading(mode);
+    const loading = activePlayLoading = createPlayLoading(mode);
     setScreen("loading", loading.element);
     await nextFrame();
 
@@ -296,7 +296,7 @@ export function mountGame(host, { identity, storage = window.localStorage, base 
               onProgress: (value, label) => progress.set("area", value, label || "Preparing your destination")
             })
       ]);
-      if (dead || token !== playTransitionToken) return;
+      if (dead || token !== playTransitionToken) { loading.dispose(); if (activePlayLoading === loading) activePlayLoading = null; return; }
       progress.set("initialize", 0.12, "Restoring your journey data");
       eco = new GameEconomy(assets.catalog, state, { storage, identity: id });
       eco.tick();
@@ -336,13 +336,15 @@ export function mountGame(host, { identity, storage = window.localStorage, base 
       await nextFrame();
       if (dead || token !== playTransitionToken) return;
       progress.finish("The world is ready");
+      await new Promise((resolve) => setTimeout(resolve, 220));
       const minimumRemaining = Math.max(0, 720 - (performance.now() - startedAt));
       if (minimumRemaining > 0) await new Promise((resolve) => setTimeout(resolve, minimumRemaining));
       await nextFrame();
       loading.element.classList.add("gl-out");
       await new Promise((resolve) => setTimeout(resolve, 340));
-      if (dead || token !== playTransitionToken) return;
+      if (dead || token !== playTransitionToken) { loading.dispose(); if (activePlayLoading === loading) activePlayLoading = null; return; }
       loading.dispose();
+      if (activePlayLoading === loading) activePlayLoading = null;
       screenEl.classList.add("gm-hidden");
       screen = "play";
       // Start the in-game theme only after the loading curtain has faded away
@@ -360,8 +362,9 @@ export function mountGame(host, { identity, storage = window.localStorage, base 
         ui?.destroy(); ui = null; eco = null;
         canvas.classList.add("gm-hidden");
         hud.classList.add("gm-hidden");
-        loading.fail(() => { loading.dispose(); void beginPlay(state, mode); }, () => {
+        loading.fail(() => { loading.dispose(); if (activePlayLoading === loading) activePlayLoading = null; void beginPlay(state, mode); }, () => {
           loading.dispose();
+          if (activePlayLoading === loading) activePlayLoading = null;
           showMenu();
         });
       }
@@ -382,7 +385,7 @@ export function mountGame(host, { identity, storage = window.localStorage, base 
     if (screen === "creator") { showMenu(); return true; }
     return false;
   }
-  function destroy() { if (dead) return; dead = true; music.destroy(); clearInterval(moodT); ro?.disconnect(); window.removeEventListener("resize", fit); window.removeEventListener("orientationchange", fit); clearTimers(); closeEngine(); audio.destroy(); host.innerHTML = ""; }
+  function destroy() { if (dead) return; dead = true; playTransitionToken += 1; activePlayLoading?.dispose(); activePlayLoading = null; music.destroy(); clearInterval(moodT); ro?.disconnect(); window.removeEventListener("resize", fit); window.removeEventListener("orientationchange", fit); clearTimers(); closeEngine(); audio.destroy(); host.innerHTML = ""; }
   function setSuspended(on) { if (!engine) return; if (on) engine.pauseLoop(); else engine.start(); }
   return { destroy, back, setSuspended, _debug: () => ({ engine, eco, ui }) };   // _debug: test hook only
 }
