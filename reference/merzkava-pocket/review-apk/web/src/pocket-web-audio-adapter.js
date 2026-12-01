@@ -236,8 +236,10 @@ export function createPocketWebAudioAdapter({
           await engine.resumeTrack(currentTrackId, { volume: 1, fadeMs: 180 });
           if (ambienceActive) {
             await engine.resumeTrack("pocket:vinyl-ambience", {
-              volume: clamp(ambienceVolume), fadeMs: 180
+              volume: 1, fadeMs: 180
             });
+          } else if (ambienceVolume > 0) {
+            await startAmbience();
           }
           setStatus("playing");
           return true;
