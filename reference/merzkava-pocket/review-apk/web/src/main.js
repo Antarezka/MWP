@@ -89,7 +89,14 @@ function applyFloatingRenderMode(mode) {
 }
 
 window.addEventListener("pocket:render-mode", event => {
-  applyFloatingRenderMode(event.detail?.mode);
+  const mode = event.detail?.mode;
+  applyFloatingRenderMode(mode);
+  // The same WebView is reparented into the Android mini-window. Reacquire
+  // the Web Audio context after that transition or a return to full-screen.
+  // Bubble mode intentionally does not pause or dispose audio: only visuals stop.
+  if (mode === "window" || mode === "full") {
+    void audioDirector.resumeAudioContext?.();
+  }
 });
 
 window.PocketNativeCallbacks = {
