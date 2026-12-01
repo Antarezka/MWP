@@ -78,3 +78,13 @@ The Web Audio engine is only a tested-by-design foundation until its tests actua
 3. Obtain the actual original RPG production audio and beatmap assets in browser-decodable formats. The temporary RPG test MP3/WAV files are not acceptable substitutes.
 4. Replace `game-audio.js` only after the production RPG asset manifest and lifecycle mapping are verified.
 5. Only after both adapters and importer are migrated, remove the CRI JNI/SDK/build pipeline and update static assertions.
+
+
+## Pocket adapter foundation (not yet wired into the app)
+
+- Added `review-apk/web/src/pocket-web-audio-adapter.js` as the browser-side adapter boundary.
+- It maps the eleven original Pocket music selections to the prepared OGG names, routes music / vinyl ambience / mechanical cues to isolated Web Audio buses, and provides play, pause/resume, previous/next, relative seek, mixer controls, and a browser-URL-only custom-track contract.
+- Added `review-apk/test/pocket-web-audio-adapter.test.js` and extended the migration workflow to run both test files.
+- CI run https://github.com/Antarezka/MWP/actions/runs/46722931238 completed successfully: all six tests passed (four adapter tests and two engine tests).
+- This adapter is intentionally not connected to `main.js`: the Android importer currently stores custom WAV/ADX files in app-private storage and returns metadata without a WebView-readable URL. A secure read-only media URL bridge is required before custom imported tracks can work. The existing OS media-session/audio-focus behavior also remains in the native runtime and needs an explicit replacement/integration plan.
+- The adapter's mechanical cue aliases are provisional mappings to the available original mechanical MP3s; they must be checked against the original Pocket interaction design before production wiring.
