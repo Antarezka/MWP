@@ -52,3 +52,14 @@ test("Pocket adapter routes mechanical cues to a dedicated bus", async () => {
   assert.equal(play[1].bus, "pocketMechanical");
   assert.equal(play[1].url, "/audio/record-placement.mp3");
 });
+
+test("Pocket adapter accepts only browser-readable imported WAV URLs", () => {
+  const adapter = createPocketWebAudioAdapter({ engine: fakeEngine() });
+  adapter.updateCustomTracks([
+    { id: "12345678-1234-1234-1234-123456789abc", title: "Imported WAV", extension: "WAV", url: "https://pocket.local/custom-audio/12345678-1234-1234-1234-123456789abc" },
+    { id: "abcdefab-cdef-abcd-efab-cdefabcdefab", title: "Native path", extension: "WAV", url: "file:///data/user/0/app/files/music/track.wav" }
+  ]);
+  const tracks = adapter.getTracks().filter(track => track.custom);
+  assert.equal(tracks.length, 1);
+  assert.equal(tracks[0].url, "https://pocket.local/custom-audio/12345678-1234-1234-1234-123456789abc");
+});
