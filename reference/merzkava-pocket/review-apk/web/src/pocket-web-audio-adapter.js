@@ -155,6 +155,10 @@ export function createPocketWebAudioAdapter({
       custom.clear();
       for (const item of Array.isArray(values) ? values : []) {
         if (!item || !/^[a-f0-9-]{36}$/i.test(String(item.id || ""))) continue;
+        // ADX imports remain CRI-only until a verified browser-decodable
+        // conversion path exists; never expose them as playable WAV URLs.
+        if (String(item.playbackType || "").toUpperCase() === "CRI_ADX" ||
+            String(item.extension || "").toUpperCase() === "ADX") continue;
         const id = "custom:" + String(item.id).toLowerCase();
         // Custom sources must be supplied as a browser-readable URL by the
         // importer bridge; native filesystem paths are intentionally rejected.
