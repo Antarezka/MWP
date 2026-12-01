@@ -20,10 +20,8 @@ export const POCKET_WEB_AUDIO_TRACKS = Object.freeze({
 });
 
 const EFFECTS = Object.freeze({
-  "stylus-drop": "needle-drop.mp3",
-  "record-placement": "record-placement.mp3",
-  "door-chime": "record-placement.mp3",
-  "door-rattle": "needle-drop.mp3"
+  "stylus-drop": "needle-drop.ogg",
+  "record-placement": "record-placement.ogg"
 });
 const clamp = value => Math.max(0, Math.min(1, (Number(value) || 0) / 100));
 const readStored = (key, fallback) => {
