@@ -1,0 +1,33 @@
+name: MWP Web Audio Migration Tests
+
+on:
+  push:
+    branches:
+      - audio/web-audio-migration
+    paths:
+      - "reference/merzkava-pocket/review-apk/web/src/web-audio-engine.js"
+      - "reference/merzkava-pocket/review-apk/test/web-audio-engine.test.js"
+      - ".github/workflows/mwp-web-audio-migration.yml"
+  pull_request:
+    branches:
+      - rpg
+    paths:
+      - "reference/merzkava-pocket/review-apk/web/src/web-audio-engine.js"
+      - "reference/merzkava-pocket/review-apk/test/web-audio-engine.test.js"
+      - ".github/workflows/mwp-web-audio-migration.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  web-audio-unit-tests:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - name: Run isolated Web Audio engine tests
+        working-directory: reference/merzkava-pocket/review-apk
+        run: node --test test/web-audio-engine.test.js
