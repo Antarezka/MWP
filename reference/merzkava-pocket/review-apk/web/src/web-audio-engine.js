@@ -111,7 +111,7 @@ export function createWebAudioEngine({
     return true;
   }
 
-  async function play({ id, url, bus, loop = false, offset = 0, volume = 1, fadeMs = 0, isCurrent = null }) {
+  async function play({ id, url, bus, loop = false, offset = 0, volume = 1, fadeMs = 0, isCurrent = null, onEnded = null }) {
     assertLive();
     if (!id || !url || !buses.has(bus)) throw new Error("Audio play requires id, url, and a valid bus.");
     await resume();
@@ -138,7 +138,10 @@ export function createWebAudioEngine({
     const item = { source, gain, buffer, bus, url, startedAt, startOffset, pausedAt: null, volume: clamp(volume), loop: loop === true };
     active.set(id, item);
     source.onended = () => {
-      if (active.get(id) === item && !item.loop) active.delete(id);
+      if (!item.loop && active.get(id) === item) active.delete(id);
+      if (!item.loop && typeof onEnded === "function") {
+        try { onEnded({ id, url, bus }); } catch {}
+      }
     };
     return { id, duration, offset: startOffset };
   }
