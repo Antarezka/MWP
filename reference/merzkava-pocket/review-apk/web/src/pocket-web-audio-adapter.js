@@ -117,7 +117,8 @@ export function createPocketWebAudioAdapter({
         loop: true,
         offset: restart ? 0 : offset,
         volume: clamp(musicVolume),
-        fadeMs
+        fadeMs,
+        isCurrent: () => !destroyed && token === generation
       });
       if (destroyed || token !== generation) return false;
       setStatus("playing");
