@@ -1,0 +1,43 @@
+name: MWP Web Audio Asset Preparation
+
+on:
+  push:
+    branches:
+      - audio/web-audio-migration
+    paths:
+      - "reference/merzkava-pocket/review-apk/scripts/prepare-web-audio-assets.sh"
+      - ".github/workflows/mwp-web-audio-assets.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  prepare-pocket-assets:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          path: mwp
+      - uses: actions/checkout@v4
+        with:
+          repository: Antarezka/Merzkava-Pocket
+          ref: chore/pocket-audio-folder-2026-11-09
+          path: source-pocket-audio
+      - uses: actions/checkout@v4
+        with:
+          repository: Antarezka/Merzkava-Pocket
+          ref: main
+          path: source-pocket-main
+      - name: Prepare original Pocket audio for Web Audio
+        run: |
+          set -euo pipefail
+          mkdir -p "$RUNNER_TEMP/web-audio-assets"
+          bash mwp/reference/merzkava-pocket/review-apk/scripts/prepare-web-audio-assets.sh \
+            source-pocket-audio source-pocket-main "$RUNNER_TEMP/web-audio-assets"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: pocket-web-audio-assets
+          path: ${{ runner.temp }}/web-audio-assets/
+          if-no-files-found: error
+          retention-days: 7
