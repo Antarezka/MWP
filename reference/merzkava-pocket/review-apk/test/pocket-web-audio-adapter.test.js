@@ -63,3 +63,26 @@ test("Pocket adapter accepts only browser-readable imported WAV URLs", () => {
   assert.equal(tracks.length, 1);
   assert.equal(tracks[0].url, "https://pocket.local/custom-audio/12345678-1234-1234-1234-123456789abc");
 });
+
+test("Pocket adapter resolves imported UUID WAV records through the Android safe endpoint", () => {
+  const adapter = createPocketWebAudioAdapter({ engine: fakeEngine() });
+  adapter.updateCustomTracks([{
+    id: "12345678-1234-1234-1234-123456789abc",
+    title: "Imported WAV",
+    extension: "WAV",
+    mimeType: "audio/wav"
+  }]);
+  const track = adapter.getTracks().find(item => item.custom);
+  assert.ok(track);
+  assert.equal(track.nativeId, "12345678-1234-1234-1234-123456789abc");
+  assert.equal(track.url, "https://pocket.local/custom-audio/12345678-1234-1234-1234-123456789abc");
+});
+
+test("Pocket adapter rejects custom audio URLs outside the app-private endpoint", () => {
+  const adapter = createPocketWebAudioAdapter({ engine: fakeEngine() });
+  adapter.updateCustomTracks([{
+    id: "12345678-1234-1234-1234-123456789abc",
+    url: "https://attacker.example/audio.wav"
+  }]);
+  assert.equal(adapter.getTracks().some(track => track.custom), false);
+});
