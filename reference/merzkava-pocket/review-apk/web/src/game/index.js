@@ -269,8 +269,10 @@ export function mountGame(host, { identity, storage = window.localStorage, base 
     const token = ++playTransitionToken, startedAt = performance.now();
     const app = normalizeAppearance(state.profile.appearance || defaultAppearance("burgundy8"));
     state.profile.appearance = app;
-    // The menu theme leaves before the loading transition. Gameplay music is
-    // deliberately held until the destination world has rendered underneath it.
+    // Fade only the RPG Game Main Menu track ("menu") here. The app-shell
+    // Main Menu BGM was already faded when the Game route was opened; it does
+    // not participate in this New Game / Continue transition. Hold gameplay
+    // music ("day") until the destination world has initialized and rendered.
     music.stop(0.55);
     const loading = activePlayLoading = createPlayLoading(mode);
     setScreen("loading", loading.element);
