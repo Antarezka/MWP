@@ -140,7 +140,8 @@ export function createPocketWebAudioAdapter({
     try {
       await engine.play({
         id, url: assetBase + file, bus: "pocketMechanical",
-        loop: false, volume: 1, fadeMs: 0
+        loop: false, volume: 1, fadeMs: 0,
+        onEnded: () => effectIds.delete(id)
       });
       return true;
     } catch {
