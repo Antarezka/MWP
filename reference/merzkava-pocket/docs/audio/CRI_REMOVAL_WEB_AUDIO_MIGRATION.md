@@ -192,3 +192,13 @@ The Web Audio engine is only a tested-by-design foundation until its tests actua
 - On transient focus regain, if there is no paused Web Audio source to resume, the adapter starts a fresh source instead of incorrectly reporting playback as active with no sound.
 - Regression coverage: [46764567830](https://github.com/Antarezka/MWP/actions/runs/46764567830) passed **26/26 tests**, including a deliberately delayed track load interrupted by focus loss.
 - This is still JavaScript/fake-engine coverage. Native focus delivery has not yet been verified on an Android device.
+
+### Pocket Web Audio production cutover — first integration pass
+
+- `main.js` now constructs `createWebAudioEngine()` and `createPocketWebAudioAdapter()` instead of the CRI-backed Pocket director. Pocket built-in music and supported imported WAV playback now route through the browser Web Audio buses.
+- Removed Pocket's CRI music-library prewarm call. The selected Web Audio track is fetched/decoded on demand.
+- Restored turntable startup behavior in the adapter: a new music source starts on `pocketMusic`, the stylus cue uses `pocketMechanical`, and vinyl surface noise uses `pocketAmbience`. The startup sequence still publishes `music`, `record-placement`, and `complete`.
+- Added app page-hide cleanup for the Web Audio adapter and engine. Activity resume and Android focus events continue to reach the adapter.
+- Added Android bridge methods for Web Audio audio-focus request/release and MediaSession/notification metadata updates. The runtime now publishes the selected Web Audio title/status/position through the existing Android media session, and checks RPG native channels before releasing shared audio focus.
+- Adapter integration and cue tests: the first focus-recovery run exposed an outdated assertion that counted all source types as music; the test now counts only the music source. The corrected suite is being re-run on the current branch.
+- **Not complete:** Android Java/Gradle compilation and on-device playback are not yet verified; custom imported-WAV WebView fetch/streaming still needs an Android test; door-chime/door-rattle original assets are still missing; RPG audio remains CRI-backed, so CRI SDK/runtime/build removal is not permitted yet.
