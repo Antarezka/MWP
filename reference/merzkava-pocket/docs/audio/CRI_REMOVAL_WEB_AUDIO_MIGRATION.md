@@ -137,3 +137,11 @@ The Web Audio engine is only a tested-by-design foundation until its tests actua
 - The Web Audio adapter now restores the selected record and all three mixer values from the existing Pocket localStorage keys at construction time, applies those levels to the dedicated Web Audio buses before playback, and hydrates the imported WAV playlist before the first UI state read.
 - A regression test caught that the initial implementation had not actually invoked the extracted custom-track hydrator or applied initial bus gains. The constructor path was corrected rather than weakening the test.
 - Final validation on commit `33e4d2626a07411efb81a11dd7fc2ec370471475`: [GitHub Actions run 46760888051](https://github.com/Antarezka/MWP/actions/runs/46760888051) **SUCCESS — 14/14 tests passed** (11 Pocket adapter tests + 3 Web Audio engine tests).
+
+
+### Pocket mixer lifecycle compatibility
+
+- Restored selected Pocket record and all three saved mixer levels before the adapter is first read by the UI; the restored gains are applied to the Web Audio buses at adapter creation.
+- Corrected pause/resume parity: the vinyl-surface ambience now pauses with music and resumes with it, matching the existing CRI runtime behavior. Previously the ambience loop could continue underneath a paused record.
+- GitHub Actions: [46762142327](https://github.com/Antarezka/MWP/actions/runs/46762142327) passed the preference restoration coverage; [46762439639](https://github.com/Antarezka/MWP/actions/runs/46762439639) passed **15/15 tests**, including synchronized music/ambience pause and resume.
+- Still not integrated into `main.js`; native MediaSession, audio focus, notification transport, app lifecycle, and custom-WAV WebView streaming remain separate cutover gates.
