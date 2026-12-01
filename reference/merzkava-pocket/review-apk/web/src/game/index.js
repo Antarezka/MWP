@@ -99,11 +99,10 @@ export function mountGame(host, { identity, storage = window.localStorage, base 
     const bubbles = Array.from({ length: 14 }, (_, i) => h("i", { class: "gmm-bub", style: `left:${(i * 37 + 9) % 96}%;--sz:${8 + (i * 7) % 17}px;--sw:${(i % 2 ? 1 : -1) * (14 + (i * 5) % 30)}px;animation-duration:${12 + (i % 7) * 2.6}s;animation-delay:-${(i * 3.1) % 19}s;color:${leafCols[i % 4]}` }));
     const sparks = [[330, 700], [560, 640], [160, 880], [600, 820], [260, 1060], [560, 1130], [430, 600], [90, 760], [640, 960], [380, 1180]].map(([x, y], i) => h("i", { class: "gmm-spark", style: `left:${x}px;top:${y}px;animation-delay:-${(i * 0.7) % 4}s;transform:scale(${0.8 + (i % 3) * 0.4})` }));
     let sel = Math.max(0, items.findIndex((it) => !it.off));
-    const startAudio = () => music.play("menu");
     const btns = items.map((it, i) => h("button", { class: "gmm-b" + (it.off ? " off" : ""), type: "button", "aria-label": it.key, "aria-disabled": it.off ? "true" : "false", style: `top:${it.y}px;height:${it.h}px`, onclick: () => {
       if (it.off) return;                                      // 1st touch moves the pointer, touching the pointed plate confirms (same rule as every other menu)
       if (i !== sel) { sel = i; paint(); audio.tick?.(); return; }
-      audio.tap(); startAudio(); it.fn();
+      audio.tap(); it.fn();
     } }, h("i", { class: "gmm-ptr", "aria-hidden": "true" })));
     const paint = () => btns.forEach((b, i) => { b.classList.toggle("sel", i === sel); b.setAttribute("aria-selected", i === sel ? "true" : "false"); });
     const cap = h("div", { class: "gmm-cap" }, h("span", null, `${id.role.toUpperCase()} \u00b7 ${id.displayName}`));
@@ -118,7 +117,10 @@ export function mountGame(host, { identity, storage = window.localStorage, base 
       if (e.key === "ArrowDown" || e.key === "ArrowRight") move(1); else if (e.key === "ArrowUp" || e.key === "ArrowLeft") move(-1); else if (e.key === "Enter" || e.key === " ") { e.preventDefault(); btns[sel].click(); } };
     document.addEventListener("keydown", onKey);
     const fit = () => { const k = Math.min(el.clientWidth / 941, el.clientHeight / 1672) || 1; box.style.setProperty("--k", k.toFixed(4)); };
-    setScreen("menu", el); fit(); const ro = typeof ResizeObserver === "function" ? new ResizeObserver(fit) : null; ro?.observe(el); setTimeout(fit, 400);
+    setScreen("menu", el);
+    // The game main-menu theme begins as soon as the loading scene hands off to the menu.
+    music.play("menu");
+    fit(); const ro = typeof ResizeObserver === "function" ? new ResizeObserver(fit) : null; ro?.observe(el); setTimeout(fit, 400);
   }
   // ARCHIVE: what this save has discovered (bestiary) and a few lifetime records
   function showArchive(saved) {
