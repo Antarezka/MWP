@@ -32,14 +32,18 @@ const audioDirector = createPocketWebAudioAdapter({
     if (vinylDesigns.getState().mode === "auto") vinylDesigns.rotateRandom("track-end");
   }
 });
-// Android may suspend Web Audio while the Activity is backgrounded. Keep this
-// lifecycle hook optional until the Web Audio adapter replaces the CRI director.
+// Android may suspend Web Audio while the Activity is backgrounded; resume the
+// browser AudioContext when the native Activity returns to the foreground.
 window.addEventListener("pocket:native-resume", () => {
   void audioDirector.resumeAudioContext?.();
 });
 window.addEventListener("pocket:audio-focus", event => {
   void audioDirector.handleAudioFocusChange?.(event.detail?.change);
 });
+window.addEventListener("pagehide", () => {
+  audioDirector.destroy?.();
+  webAudioEngine.dispose();
+}, { once: true });
 // Web Audio loads and decodes the selected track on demand; no CRI prewarm call is needed.
 window.addEventListener("pocket:audio-effect", event => {
   const effect = String(event.detail?.effect || "").trim().toLowerCase();
@@ -533,7 +537,7 @@ function syncAudioUI() {
   if (trackTitle) trackTitle.textContent = state.title;
   if (status) {
     status.textContent = state.error || state.ambienceStatus === "error"
-      ? "CRI AUDIO · NEEDS ATTENTION"
+      ? "WEB AUDIO · NEEDS ATTENTION"
       : state.isLoading
         ? "LOADING SELECTED RECORD · DECK LOCKED"
         : state.startupSequence === "record-placement"
