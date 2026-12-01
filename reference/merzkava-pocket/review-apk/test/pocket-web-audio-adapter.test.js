@@ -287,9 +287,11 @@ test("Pocket transient focus loss during loading cancels stale playback and rest
   const firstPlayStarted = new Promise(resolve => { signalFirstPlay = resolve; });
   const firstPlayGate = new Promise(resolve => { releaseFirstPlay = resolve; });
   let playCount = 0;
+  let musicPlayCount = 0;
   engine.play = async options => {
     engine.calls.push(["play", options]);
     playCount += 1;
+    if (options.id === "pocket:music") musicPlayCount += 1;
     if (playCount === 1) {
       signalFirstPlay();
       await firstPlayGate;
@@ -316,5 +318,6 @@ test("Pocket transient focus loss during loading cancels stale playback and rest
 
   assert.equal(await adapter.handleAudioFocusChange("gain"), true);
   assert.equal(adapter.getState().status, "playing");
-  assert.equal(playCount, 2, "focus gain should create a fresh source after the pending request was cancelled");
+  assert.equal(musicPlayCount, 2, "focus gain should create one fresh music source after the pending request was cancelled");
+  assert.ok(playCount >= musicPlayCount, "mechanical and ambience cues may add their own sources");
 });
