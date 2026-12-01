@@ -86,3 +86,14 @@ test("Pocket adapter rejects custom audio URLs outside the app-private endpoint"
   }]);
   assert.equal(adapter.getTracks().some(track => track.custom), false);
 });
+
+test("Pocket adapter does not advertise CRI-only imported ADX as Web Audio playable", () => {
+  const adapter = createPocketWebAudioAdapter({ engine: fakeEngine() });
+  adapter.updateCustomTracks([{
+    id: "12345678-1234-1234-1234-123456789abc",
+    title: "ADX import",
+    extension: "ADX",
+    playbackType: "CRI_ADX"
+  }]);
+  assert.equal(adapter.getTracks().some(track => track.custom), false);
+});
