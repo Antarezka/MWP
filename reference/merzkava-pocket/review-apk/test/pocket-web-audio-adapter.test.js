@@ -1,0 +1,54 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { createPocketWebAudioAdapter } from "../web/src/pocket-web-audio-adapter.js";
+
+function fakeEngine() {
+  const calls = [];
+  const paused = new Set();
+  return {
+    calls,
+    async play(options) { calls.push(["play", options]); },
+    stop(id, fade) { calls.push(["stop", id, fade]); return true; },
+    pause(id) { calls.push(["pause", id]); paused.add(id); return true; },
+    async resumeTrack(id, options) { calls.push(["resume", id, options]); paused.delete(id); return true; },
+    currentTime() { return 12; },
+    setBusVolume(name, value, duration) { calls.push(["volume", name, value, duration]); }
+  };
+}
+
+test("Pocket adapter maps original music to its isolated music bus", async () => {
+  const engine = fakeEngine();
+  const adapter = createPocketWebAudioAdapter({ engine });
+  assert.equal(await adapter.startPlayback(), true);
+  const play = engine.calls.find(call => call[0] === "play");
+  assert.equal(play[1].url, "/audio/happy.ogg");
+  assert.equal(play[1].bus, "pocketMusic");
+  assert.equal(play[1].loop, true);
+});
+
+test("Pocket adapter pauses/resumes and keeps mixer buses separate", async () => {
+  const engine = fakeEngine();
+  const adapter = createPocketWebAudioAdapter({ engine });
+  await adapter.startPlayback();
+  assert.equal(await adapter.toggleNeedle(), true);
+  assert.equal(await adapter.startPlayback(), true);
+  await adapter.setMusicVolume(50);
+  await adapter.setAmbienceVolume(25);
+  assert.ok(engine.calls.some(call => call[0] === "volume" && call[1] === "pocketMusic"));
+  assert.ok(engine.calls.some(call => call[0] === "volume" && call[1] === "pocketAmbience"));
+});
+
+test("Pocket adapter rejects custom tracks without browser-readable URLs", () => {
+  const adapter = createPocketWebAudioAdapter({ engine: fakeEngine() });
+  adapter.updateCustomTracks([{ id: "12345678-1234-1234-1234-123456789abc", title: "Local", url: "/private/file.wav" }]);
+  assert.equal(adapter.getTracks().some(track => track.custom), false);
+});
+
+test("Pocket adapter routes mechanical cues to a dedicated bus", async () => {
+  const engine = fakeEngine();
+  const adapter = createPocketWebAudioAdapter({ engine });
+  assert.equal(await adapter.playEffect("record-placement"), true);
+  const play = engine.calls.find(call => call[0] === "play");
+  assert.equal(play[1].bus, "pocketMechanical");
+  assert.equal(play[1].url, "/audio/record-placement.mp3");
+});
