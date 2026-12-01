@@ -1,0 +1,66 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { createWebAudioEngine, WEB_AUDIO_BUSES } from "../web/src/web-audio-engine.js";
+
+class FakeParam {
+  constructor() { this.value = 1; }
+  cancelScheduledValues() {}
+  setValueAtTime(value) { this.value = value; }
+  linearRampToValueAtTime(value) { this.value = value; }
+}
+class FakeNode {
+  constructor() { this.gain = new FakeParam(); this.stopped = false; }
+  connect() {}
+  start() {}
+  stop() { this.stopped = true; }
+}
+class FakeAudioContext {
+  constructor() {
+    this.currentTime = 0;
+    this.state = "suspended";
+    this.destination = {};
+  }
+  createGain() { return new FakeNode(); }
+  createBufferSource() { return new FakeNode(); }
+  async resume() { this.state = "running"; }
+  async decodeAudioData() { return { duration: 90 }; }
+  async close() { this.state = "closed"; }
+}
+
+test("Web Audio engine exposes isolated Pocket and RPG buses", () => {
+  const engine = createWebAudioEngine({ AudioContextCtor: FakeAudioContext, fetchFn: async () => ({ ok: true, arrayBuffer: async () => new ArrayBuffer(8) }) });
+  assert.ok(WEB_AUDIO_BUSES.includes("pocketMusic"));
+  assert.ok(WEB_AUDIO_BUSES.includes("pocketAmbience"));
+  assert.ok(WEB_AUDIO_BUSES.includes("gameMusic"));
+  assert.ok(WEB_AUDIO_BUSES.includes("gameCombat"));
+  engine.setBusVolume("pocketMusic", 0.4);
+  engine.setBusVolume("gameMusic", 0.8);
+  assert.throws(() => engine.setBusVolume("criChannel6", 0.5), /Unknown audio bus/);
+  engine.dispose();
+});
+
+test("Web Audio engine loads, loops, pauses, resumes, and stops a track", async () => {
+  let requests = 0;
+  const engine = createWebAudioEngine({
+    AudioContextCtor: FakeAudioContext,
+    fetchFn: async () => {
+      requests += 1;
+      return { ok: true, arrayBuffer: async () => new ArrayBuffer(8) };
+    }
+  });
+  const started = await engine.play({
+    id: "rpg-menu", url: "/audio/menu.mp3", bus: "gameMusic",
+    loop: true, offset: 12, fadeMs: 250
+  });
+  assert.equal(started.offset, 12);
+  assert.equal(started.duration, 90);
+  assert.equal(engine.getState().active.includes("rpg-menu"), true);
+  assert.equal(engine.pause("rpg-menu"), true);
+  assert.equal(engine.currentTime("rpg-menu"), 12);
+  assert.equal(await engine.resumeTrack("rpg-menu"), true);
+  assert.equal(engine.getState().active.includes("rpg-menu"), true);
+  assert.equal(engine.stop("rpg-menu", 120), true);
+  assert.equal(engine.stop("rpg-menu"), false);
+  assert.equal(requests, 1, "decoded assets should be cached");
+  engine.dispose();
+});
