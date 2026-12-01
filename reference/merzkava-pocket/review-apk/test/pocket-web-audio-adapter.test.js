@@ -120,3 +120,36 @@ test("Pocket adapter exposes the state fields consumed by the existing Pocket UI
   ]) assert.ok(Object.hasOwn(state, field), "missing UI state field: " + field);
   assert.equal(adapter.updateNativeState("music", "playing"), false);
 });
+
+
+test("Pocket adapter restores the saved record and mixer levels on creation", () => {
+  const previous = Object.getOwnPropertyDescriptor(globalThis, "localStorage");
+  const values = new Map([
+    ["mp-audio-track", "chill"],
+    ["mp-audio-music-volume", "42"],
+    ["mp-audio-ambience-volume", "0"],
+    ["mp-audio-effects-volume", "91"]
+  ]);
+  Object.defineProperty(globalThis, "localStorage", {
+    configurable: true,
+    value: {
+      getItem(key) { return values.has(key) ? values.get(key) : null; },
+      setItem(key, value) { values.set(key, String(value)); }
+    }
+  });
+  try {
+    const engine = fakeEngine();
+    const adapter = createPocketWebAudioAdapter({ engine });
+    const state = adapter.getState();
+    assert.equal(state.track, "chill");
+    assert.equal(state.musicVolume, 42);
+    assert.equal(state.ambienceVolume, 0);
+    assert.equal(state.effectsVolume, 91);
+    assert.ok(engine.calls.some(call => call[0] === "volume" && call[1] === "pocketMusic" && call[2] === 0.42));
+    assert.ok(engine.calls.some(call => call[0] === "volume" && call[1] === "pocketAmbience" && call[2] === 0));
+    assert.ok(engine.calls.some(call => call[0] === "volume" && call[1] === "pocketMechanical" && call[2] === 0.91));
+  } finally {
+    if (previous) Object.defineProperty(globalThis, "localStorage", previous);
+    else delete globalThis.localStorage;
+  }
+});
