@@ -21,6 +21,8 @@ import android.util.Log;
 import org.json.JSONObject;
 
 import java.io.InputStream;
+import java.io.File;
+import java.io.FileInputStream;
 import java.util.Collections;
 import java.util.HashMap;
 import java.util.Locale;
@@ -28,6 +30,7 @@ import java.util.Map;
 
 public final class MainActivity extends Activity {
     private static final String ASSET_HOST = "pocket.local";
+    static final String CUSTOM_AUDIO_BASE_URL = "https://pocket.local/custom-audio/";
     public static final String ACTION_DOWNLOAD_UPDATE = "com.merzkava.pocket.action.DOWNLOAD_UPDATE";
     public static final String ACTION_INSTALL_UPDATE = "com.merzkava.pocket.action.INSTALL_UPDATE";
     public static final String EXTRA_UPDATE_URL = "pocket_update_url";
@@ -62,7 +65,7 @@ public final class MainActivity extends Activity {
         settings.setAllowContentAccess(false);
         settings.setJavaScriptCanOpenWindowsAutomatically(false);
         settings.setMixedContentMode(WebSettings.MIXED_CONTENT_NEVER_ALLOW);
-        webView.setWebViewClient(new PocketAssetClient(getAssets()));
+        webView.setWebViewClient(new PocketAssetClient(this, getAssets()));
         webView.setWebChromeClient(new WebChromeClient());
         floatingWindow = new PocketFloatingWindow(this, webView);
         nativeBridge = new PocketNativeBridge(this, webView);
@@ -181,7 +184,9 @@ public final class MainActivity extends Activity {
 
     private static final class PocketAssetClient extends WebViewClient {
         private final AssetManager assets;
-        PocketAssetClient(AssetManager assets) {
+        private final MainActivity activity;
+        PocketAssetClient(MainActivity activity, AssetManager assets) {
+            this.activity = activity;
             this.assets = assets;
         }
 
@@ -204,9 +209,25 @@ public final class MainActivity extends Activity {
                 return new WebResourceResponse("text/plain", "UTF-8", 403, "Blocked", headers(), null);
             }
             String path = uri.getPath();
+            if (path != null && path.matches("/custom-audio/[a-fA-F0-9-]{36}")) {
+                String id = path.substring("/custom-audio/".length()).toLowerCase(Locale.ROOT);
+                try {
+                    File musicDirectory = new File(activity.getFilesDir(), "music").getCanonicalFile();
+                    File wav = new File(musicDirectory, id + ".wav").getCanonicalFile();
+                    if (!musicDirectory.equals(wav.getParentFile()) || !wav.isFile()) {
+                        return new WebResourceResponse("text/plain", "UTF-8", 404, "Custom audio not found", headers(), null);
+                    }
+                    Map<String, String> responseHeaders = headers();
+                    responseHeaders.put("Accept-Ranges", "none");
+                    responseHeaders.put("Content-Length", String.valueOf(wav.length()));
+                    return new WebResourceResponse("audio/wav", null, 200, "OK", responseHeaders, new FileInputStream(wav));
+                } catch (Exception error) {
+                    return new WebResourceResponse("text/plain", "UTF-8", 404, "Custom audio not found", headers(), null);
+                }
+            }
             if (path == null || path.isEmpty() || "/".equals(path)) path = "/index.html";
             path = path.replaceFirst("^/+", "");
-            if (path.contains("..") || path.contains("\\") || path.startsWith(".")) {
+            if (path.contains("..") || path.contains("\\\\") || path.startsWith(".")) {
                 return new WebResourceResponse("text/plain", "UTF-8", 400, "Invalid asset path", headers(), null);
             }
             try {
