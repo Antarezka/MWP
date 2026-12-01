@@ -55,6 +55,8 @@ jobs:
           npm run build
           test -s dist/audio/happy.ogg
           test -s dist/audio/vinyl-surface-noise.ogg
+          test -s dist/audio/needle-drop.ogg
+          test -s dist/audio/record-placement.ogg
           test -s dist/audio/official-theme-7.ogg
       - uses: actions/upload-artifact@v4
         with:
