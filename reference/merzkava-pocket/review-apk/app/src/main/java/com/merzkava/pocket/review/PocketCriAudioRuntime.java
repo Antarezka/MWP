@@ -1394,7 +1394,7 @@ public final class PocketCriAudioRuntime {
             publish("vinyl-crackle", "idle", "", ambienceGeneration);
             publish("stylus", "idle", "", stylusGeneration);
             publish("record", "idle", "", recordGeneration);
-            abandonMusicFocus();
+            if (!webAudioMediaMode) abandonMusicFocus();
         }), 170L);
     }
 
@@ -1584,7 +1584,7 @@ public final class PocketCriAudioRuntime {
             });
         }
         // Keep Android audio focus only when the Pocket vinyl/music domain is still active.
-        if (!musicStreamActive && !ambienceStreamActive) abandonMusicFocus();
+        if (!webAudioMediaMode && !musicStreamActive && !ambienceStreamActive) abandonMusicFocus();
     }
 
     public void setMasterVolume(int value) {
