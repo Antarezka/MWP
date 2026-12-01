@@ -164,6 +164,18 @@ public final class PocketNativeBridge {
         return criAudio.playTrack(trackId);
     }
 
+    @JavascriptInterface public boolean requestWebAudioFocus() {
+        return criAudio.requestWebAudioFocus();
+    }
+
+    @JavascriptInterface public void releaseWebAudioFocus() {
+        criAudio.releaseWebAudioFocus();
+    }
+
+    @JavascriptInterface public void updateWebAudioMediaState(String title, String state, long positionMs) {
+        criAudio.updateWebAudioMediaState(title, state, positionMs);
+    }
+
     @JavascriptInterface public boolean criPrewarmMusicLibrary(String selectedTrackId) {
         return criAudio.prewarmMusicLibrary(selectedTrackId);
     }
