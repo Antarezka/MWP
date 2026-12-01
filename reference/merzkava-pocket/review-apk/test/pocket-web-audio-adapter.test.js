@@ -12,6 +12,7 @@ function fakeEngine() {
     pause(id) { calls.push(["pause", id]); paused.add(id); return true; },
     async resumeTrack(id, options) { calls.push(["resume", id, options]); paused.delete(id); return true; },
     currentTime() { return 12; },
+    async resume() { calls.push(["context-resume"]); return true; },
     setBusVolume(name, value, duration) { calls.push(["volume", name, value, duration]); }
   };
 }
@@ -194,4 +195,12 @@ test("Pocket startup sequence publishes music, record-placement, and completion 
   assert.ok(observed.includes("record-placement"));
   assert.equal(adapter.getState().startupSequence, "complete");
   assert.equal(await adapter.startStartupSequence(), false);
+});
+
+
+test("Pocket adapter can resume its Web Audio context after Android Activity resume", async () => {
+  const engine = fakeEngine();
+  const adapter = createPocketWebAudioAdapter({ engine });
+  assert.equal(await adapter.resumeAudioContext(), true);
+  assert.ok(engine.calls.some(call => call[0] === "context-resume"));
 });
