@@ -158,12 +158,15 @@ export function createPocketWebAudioAdapter({
         const id = "custom:" + String(item.id).toLowerCase();
         // Custom sources must be supplied as a browser-readable URL by the
         // importer bridge; native filesystem paths are intentionally rejected.
-        const url = String(item.url || "");
-        if (!/^https?:\/\//i.test(url) && !url.startsWith("blob:")) continue;
+        // Android exposes imported WAV files only through this exact
+        // same-origin UUID endpoint; its WebView client canonicalizes paths.
+        const url = String(item.url || "https://pocket.local/custom-audio/" + id.slice("custom:".length));
+        if (!/^https:\/\/pocket\.local\/custom-audio\/[a-f0-9-]{36}$/i.test(url)) continue;
         custom.set(id, {
-          id, title: String(item.title || "Untitled record").slice(0, 80),
-          extension: String(item.extension || "AUDIO").toUpperCase(),
-          mimeType: String(item.mimeType || "audio/*"), custom: true, url
+          id, nativeId: id.slice("custom:".length),
+          title: String(item.title || "Untitled record").slice(0, 80),
+          extension: String(item.extension || "WAV").toUpperCase(),
+          mimeType: String(item.mimeType || "audio/wav"), custom: true, url
         });
       }
       if (!custom.has(selectedTrack) && !POCKET_WEB_AUDIO_TRACKS[selectedTrack]) selectedTrack = "happy";
