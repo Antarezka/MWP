@@ -97,3 +97,26 @@ test("Pocket adapter does not advertise CRI-only imported ADX as Web Audio playa
   }]);
   assert.equal(adapter.getTracks().some(track => track.custom), false);
 });
+
+
+test("Pocket adapter preserves the synchronous selection contract used by the record rack", async () => {
+  const engine = fakeEngine();
+  const adapter = createPocketWebAudioAdapter({ engine });
+  const accepted = adapter.selectTrack("chill");
+  assert.equal(accepted, true);
+  assert.equal(adapter.getState().track, "chill");
+  await new Promise(resolve => setImmediate(resolve));
+  assert.equal(adapter.getState().status, "playing");
+});
+
+test("Pocket adapter exposes the state fields consumed by the existing Pocket UI", () => {
+  const adapter = createPocketWebAudioAdapter({ engine: fakeEngine() });
+  const state = adapter.getState();
+  for (const field of [
+    "title", "status", "error", "pausePending", "startupSequence",
+    "isPlaying", "isStarting", "isLoading", "isPaused",
+    "needleDown", "motorRunning", "ambienceStatus",
+    "musicVolume", "ambienceVolume", "effectsVolume", "tracks"
+  ]) assert.ok(Object.hasOwn(state, field), "missing UI state field: " + field);
+  assert.equal(adapter.updateNativeState("music", "playing"), false);
+});
