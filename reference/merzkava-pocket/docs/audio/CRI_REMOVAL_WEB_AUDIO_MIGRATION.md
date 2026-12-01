@@ -45,7 +45,7 @@ This file is a migration contract, not a claim that CRI has already been removed
 ## Progress in MWP branch `audio/web-audio-migration`
 
 - Added `review-apk/web/src/web-audio-engine.js`: isolated Pocket/RPG buses, browser decoding/cache, looping, fades, seeking, pause/resume, volume, and ducking primitives.
-- Added `review-apk/test/web-audio-engine.test.js`: unit coverage for bus isolation and playback lifecycle. The tests have been authored but have not yet been executed in CI or on Android.
+- Added `review-apk/test/web-audio-engine.test.js`: unit coverage for bus isolation and playback lifecycle. The Web Audio migration test workflow completed successfully: https://github.com/Antarezka/MWP/actions/runs/46721430580. This is a Node/fake-AudioContext test, not Android device playback.
 - The existing application adapters still call CRI. The new engine is not yet wired into production, by design; doing so before the audio assets and lifecycle bridge are ready would break playback.
 
 ## Asset inventory observed in the copied MWP tree
@@ -65,9 +65,16 @@ The Web Audio engine is only a tested-by-design foundation until its tests actua
 ## Original Pocket asset preparation pipeline
 
 - Added `review-apk/scripts/prepare-web-audio-assets.sh`. It copies the four original OGG music files and two original MP3 mechanical cues from the source audio branch, converts the original vinyl-crackle ADX and seven creator-owned official-theme ADX files to OGG with FFmpeg, then validates all fourteen outputs with ffprobe.
-- Added root MWP workflow `.github/workflows/mwp-web-audio-assets.yml` to check out the source repository read-only, run the preparation script, and publish the generated assets as a short-retention CI artifact. The source repository is not modified.
+- Added root MWP workflow `.github/workflows/mwp-web-audio-assets.yml` to check out the source repository read-only, run the preparation script, and publish the generated assets as a short-retention CI artifact. The source repository is not modified. The successful run produced artifact `pocket-web-audio-assets` (28,818,969 bytes; SHA-256 `269e3a0cec4757079d02bf2f0e0dea3c5369e337f7cc1380a31272e2a1b512c5`), available until 2026-12-08.
 - The RPG's temporary MP3/WAV files are deliberately excluded from this pipeline. RPG production audio remains a separate asset gate.
 - The isolated Web Audio unit-test workflow completed successfully: https://github.com/Antarezka/MWP/actions/runs/46721430580
-- The asset-preparation workflow has been added but its run has not yet been confirmed. Do not treat its conversion output as validated until the workflow completes successfully.
+- The first asset-preparation attempt failed because FFmpeg was missing. The workflow was corrected to install FFmpeg, then rerun successfully: https://github.com/Antarezka/MWP/actions/runs/46721792772. The successful job completed all checkout, FFmpeg installation, asset preparation, and artifact upload steps. The generated artifact is CI output only; it has not yet been integrated into the app or listened to on an Android device.
 
-- First asset-preparation workflow attempt failed because the runner did not have FFmpeg installed. The workflow was corrected to install FFmpeg before running the conversion script. A successful rerun is still required before treating converted files as validated.
+
+## Immediate next implementation gates
+
+1. Integrate the validated Pocket OGG/MP3 asset artifact into the application build in a reproducible way, without committing generated binaries unless the repository's asset policy requires it.
+2. Replace the Pocket audio director's CRI calls while preserving custom imported tracks, playback controls, stylus/record sequencing, ambience, media controls, and Android audio focus/media-session behavior.
+3. Obtain the actual original RPG production audio and beatmap assets in browser-decodable formats. The temporary RPG test MP3/WAV files are not acceptable substitutes.
+4. Replace `game-audio.js` only after the production RPG asset manifest and lifecycle mapping are verified.
+5. Only after both adapters and importer are migrated, remove the CRI JNI/SDK/build pipeline and update static assertions.
