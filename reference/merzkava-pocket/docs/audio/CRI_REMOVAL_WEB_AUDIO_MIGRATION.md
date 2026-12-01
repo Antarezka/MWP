@@ -112,3 +112,12 @@ The Web Audio engine is only a tested-by-design foundation until its tests actua
 - Imported WAV records resolve to the app's UUID-addressed same-origin endpoint. External/custom arbitrary URLs are rejected.
 - Latest CI run https://github.com/Antarezka/MWP/actions/runs/46758831329 completed successfully: **10/10 tests passed** (8 Pocket adapter tests + 2 Web Audio engine tests).
 - This validates adapter mapping and URL policy in Node with a fake AudioContext. It does not validate WebView fetch/CORS/stream behavior, Android playback, app wiring, or removal of CRI.
+
+
+## Browser bundle packaging validation
+
+- Extended `.github/workflows/mwp-web-audio-assets.yml` to stage the generated 14 original Pocket browser-decodable files into the Vite public audio directory in the CI workspace, run the actual production Vite build, and verify representative OGG outputs in `dist/audio/`.
+- Successful run: https://github.com/Antarezka/MWP/actions/runs/46759040616. FFmpeg preparation, staging, npm install, Vite production build, output assertions and both artifact uploads completed successfully. The build reported existing unresolved `/game-assets/pxl/anims/...` runtime asset warnings unrelated to audio; Vite completed successfully.
+- Artifacts: `pocket-web-audio-assets` (28,819,021 bytes) and `pocket-web-audio-dist` (175,437,305 bytes), retained until 2026-12-08. These are CI artifacts, not committed app binaries and not an APK.
+- Fixed decoded-buffer cache identity to use the source URL rather than playback-slot ID. This is required because Pocket reuses one music slot when switching between tracks. Added a regression test.
+- Latest engine + adapter test run https://github.com/Antarezka/MWP/actions/runs/46759122211 passed **11/11 tests**.
