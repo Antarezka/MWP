@@ -6,7 +6,9 @@ on:
       - audio/web-audio-migration
     paths:
       - "reference/merzkava-pocket/review-apk/web/src/web-audio-engine.js"
+      - "reference/merzkava-pocket/review-apk/web/src/pocket-web-audio-adapter.js"
       - "reference/merzkava-pocket/review-apk/test/web-audio-engine.test.js"
+      - "reference/merzkava-pocket/review-apk/test/pocket-web-audio-adapter.test.js"
       - ".github/workflows/mwp-web-audio-migration.yml"
   pull_request:
     branches:
@@ -30,4 +32,4 @@ jobs:
           node-version: "22"
       - name: Run isolated Web Audio engine tests
         working-directory: reference/merzkava-pocket/review-apk
-        run: node --test test/web-audio-engine.test.js
+        run: node --test test/web-audio-engine.test.js test/pocket-web-audio-adapter.test.js
