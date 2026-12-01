@@ -26,11 +26,40 @@ export async function loadGameAssets({ base = "./", looks = ["burgundy8"], onPro
   // areas are released (each holds ~15-18 MB of baked canvases) and rebuilt behind the fade when visited again
   const recent = [], KEEP = 2;
   const areas = {
-    async get(id) {
-      if (!cache.has(id)) cache.set(id, id === "village" || id === "palace" ? buildZoneWorld(id, sprites, { biome: "outskirts", seed: id === "palace" ? 5 : 3 }) : buildZoneWorld(id, sprites));
-      if (isHunting(id)) await loadMonsterArt(base, ROSTER.filter((sp) => sp.z === id));
-      const w = cache.get(id); if (!w.npcs) { w.npcs = npcsOf(id); await Promise.all(w.npcs.map((n) => kit.load(n.model))); }
+    async get(id, options = {}) {
+      const onAreaProgress = typeof options?.onProgress === "function" ? options.onProgress : () => {};
+      onAreaProgress(0, "Checking area resources");
+      if (!cache.has(id)) {
+        onAreaProgress(0.04, "Preparing the area map");
+        // Give the loading view one paint before the synchronous terrain bake begins.
+        if (typeof requestAnimationFrame === "function") await new Promise((resolve) => requestAnimationFrame(() => resolve()));
+        cache.set(id, id === "village" || id === "palace"
+          ? buildZoneWorld(id, sprites, { biome: "outskirts", seed: id === "palace" ? 5 : 3 })
+          : buildZoneWorld(id, sprites));
+      }
+      const w = cache.get(id);
+      onAreaProgress(0.36, "Area map ready");
+      if (isHunting(id)) {
+        await loadMonsterArt(base, ROSTER.filter((sp) => sp.z === id), (p, label) => {
+          onAreaProgress(0.36 + Math.max(0, Math.min(1, p)) * 0.42, label || "Preparing creature portraits");
+        });
+      } else onAreaProgress(0.78, "Area details ready");
+      if (!w.npcs) {
+        w.npcs = npcsOf(id);
+        const models = [...new Set(w.npcs.map((n) => n.model).filter(Boolean))];
+        const modelProgress = models.map(() => 0);
+        await Promise.all(models.map((model, index) => kit.load(model, {
+          onProgress: (p) => {
+            modelProgress[index] = Math.max(0, Math.min(1, p));
+            const average = modelProgress.length
+              ? modelProgress.reduce((sum, value) => sum + value, 0) / modelProgress.length
+              : 1;
+            onAreaProgress(0.78 + average * 0.2, "Preparing local characters");
+          }
+        })));
+      }
       if (id !== "home") { const i = recent.indexOf(id); if (i >= 0) recent.splice(i, 1); recent.push(id); while (recent.length > KEEP) cache.delete(recent.shift()); }
+      onAreaProgress(1, "Destination area ready");
       return cache.get(id);
     },
   };
