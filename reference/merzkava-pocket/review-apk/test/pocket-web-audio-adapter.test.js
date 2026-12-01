@@ -261,3 +261,20 @@ test("Pocket mixer changes retain the active audio-focus duck multiplier", async
   const restoredMusic = engine.calls.filter(call => call[0] === "volume" && call[1] === "pocketMusic").at(-1);
   assert.equal(restoredMusic[2], 0.5);
 });
+
+
+test("Pocket ambience can be re-enabled while paused and starts on resume", async () => {
+  const engine = fakeEngine();
+  const adapter = createPocketWebAudioAdapter({ engine });
+  await adapter.startStartupSequence();
+  await adapter.toggleNeedle();
+  await adapter.setAmbienceVolume(0);
+  assert.equal(adapter.getState().ambienceStatus, "idle");
+  await adapter.setAmbienceVolume(45);
+  assert.equal(adapter.getState().ambienceStatus, "idle");
+  await adapter.startPlayback();
+  assert.equal(adapter.getState().ambienceStatus, "playing");
+  assert.ok(engine.calls.some(call =>
+    call[0] === "play" && call[1]?.id === "pocket:vinyl-ambience"
+  ));
+});
