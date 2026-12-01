@@ -116,7 +116,7 @@ export function createPocketWebAudioAdapter({
         bus: "pocketMusic",
         loop: true,
         offset: restart ? 0 : offset,
-        volume: clamp(musicVolume),
+        volume: 1,
         fadeMs,
         isCurrent: () => !destroyed && token === generation
       });
@@ -138,7 +138,7 @@ export function createPocketWebAudioAdapter({
     try {
       await engine.play({
         id, url: assetBase + file, bus: "pocketMechanical",
-        loop: false, volume: clamp(effectsVolume), fadeMs: 0
+        loop: false, volume: 1, fadeMs: 0
       });
       return true;
     } catch {
@@ -155,7 +155,7 @@ export function createPocketWebAudioAdapter({
         url: assetBase + "vinyl-surface-noise.ogg",
         bus: "pocketAmbience",
         loop: true,
-        volume: clamp(ambienceVolume),
+        volume: 1,
         fadeMs: 450
       });
       ambienceActive = true;
@@ -231,7 +231,7 @@ export function createPocketWebAudioAdapter({
       if (status === "playing") return true;
       if (status === "paused" && currentTrackId) {
         try {
-          await engine.resumeTrack(currentTrackId, { volume: clamp(musicVolume), fadeMs: 180 });
+          await engine.resumeTrack(currentTrackId, { volume: 1, fadeMs: 180 });
           if (ambienceActive) {
             await engine.resumeTrack("pocket:vinyl-ambience", {
               volume: clamp(ambienceVolume), fadeMs: 180
