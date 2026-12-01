@@ -104,3 +104,11 @@ The Web Audio engine is only a tested-by-design foundation until its tests actua
 - The existing Android WebView asset client already exposes UUID-addressed imported WAV files at `https://pocket.local/custom-audio/<uuid>`, with canonical-path validation under the app-private music directory. The adapter now uses this exact endpoint for imported WAV records and retains the native track ID.
 - The adapter explicitly excludes `CRI_ADX` / `.adx` imports from its Web Audio playlist. The current importer preserves ADX as ADX for the CRI runtime; the endpoint serves WAV only. Advertising ADX as playable would cause a 404 and is therefore intentionally prevented.
 - This is still an adapter/test milestone, not production cutover. `main.js` still creates `createPocketAudioDirector`, the old CRI lifecycle and Android MediaSession/audio-focus path remain active, and no APK/device playback test has been performed.
+
+
+## Latest adapter validation
+
+- Added an explicit allowlist for custom Pocket records: only WAV records are exposed through the Web Audio adapter; CRI-only ADX records are omitted until a safe conversion path exists.
+- Imported WAV records resolve to the app's UUID-addressed same-origin endpoint. External/custom arbitrary URLs are rejected.
+- Latest CI run https://github.com/Antarezka/MWP/actions/runs/46758831329 completed successfully: **10/10 tests passed** (8 Pocket adapter tests + 2 Web Audio engine tests).
+- This validates adapter mapping and URL policy in Node with a fake AudioContext. It does not validate WebView fetch/CORS/stream behavior, Android playback, app wiring, or removal of CRI.
