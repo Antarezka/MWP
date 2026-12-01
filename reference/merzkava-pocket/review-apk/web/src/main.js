@@ -2184,6 +2184,10 @@ function navigate(destination) {
   if(!["home","game","daily-login","settings","player-list"].includes(destination))return;
   if(destination===currentRoute)return;
   routeHistory.push(currentRoute);
+  // Start the Pocket BGM hand-off as soon as Game is selected. The RPG loads
+  // its assets before revealing its own main menu, so the app theme must have
+  // time to fade away before the game menu music enters.
+  if(destination==="game") void audioDirector.stop(1100);
   renderPage(destination);
 
 }
