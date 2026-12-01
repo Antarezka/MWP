@@ -1,3 +1,4 @@
+// Launcher resource regression checks, including the current 192px WebP source dimensions.
 import test from "node:test";
 import assert from "node:assert/strict";
 import { existsSync } from "node:fs";
