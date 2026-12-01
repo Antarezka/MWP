@@ -61,3 +61,11 @@ The copied tree also contains seven Pocket ADX files under `web/public/cri-audio
 ## Current gate
 
 The Web Audio engine is only a tested-by-design foundation until its tests actually run. Production migration remains blocked on obtaining the authorized original Pocket/RPG audio sources in a browser-decodable format and reproducing Android audio-focus/media-session behavior. Do not remove CRI JNI, importer, adapters, or workflow steps until these gates are resolved.
+
+## Original Pocket asset preparation pipeline
+
+- Added `review-apk/scripts/prepare-web-audio-assets.sh`. It copies the four original OGG music files and two original MP3 mechanical cues from the source audio branch, converts the original vinyl-crackle ADX and seven creator-owned official-theme ADX files to OGG with FFmpeg, then validates all fourteen outputs with ffprobe.
+- Added root MWP workflow `.github/workflows/mwp-web-audio-assets.yml` to check out the source repository read-only, run the preparation script, and publish the generated assets as a short-retention CI artifact. The source repository is not modified.
+- The RPG's temporary MP3/WAV files are deliberately excluded from this pipeline. RPG production audio remains a separate asset gate.
+- The isolated Web Audio unit-test workflow completed successfully: https://github.com/Antarezka/MWP/actions/runs/46721430580
+- The asset-preparation workflow has been added but its run has not yet been confirmed. Do not treat its conversion output as validated until the workflow completes successfully.
