@@ -1,0 +1,514 @@
+name: Merzkava Pocket Android APK
+on:
+  push:
+    branches: [main, feat/daily-login-pixel-scene-frame11-mainline, fix/daily-login-japanese-shop-depth-2026-11-08, feat/claude-modular-appearance-expansion-2026-11-08, recovery/claude-full-updates-on-build-146-2026-11-09, feat/settings-vinyl-player-2026-11-09, fix/build196-vinyl-ambience-loader-2026-11-09, feat/role-based-profile-databased-toolbar-2026-11-09, fix/build239-manual-audio-floating-fox-splash, feat/pocket-audio-architecture-2026-11-11, fix/build362-audio-update-2026-11-11, fix/preserve-source-audio-rate-2026-11-11, fix/settings-updater-downloadmanager-build375-2026-11-11, fix/pocket-cri-native-renderer-2026-11-11, fix/build378-cri-default-renderer-2026-11-11, fix/build379-cri-distortion-2026-11-11, fix/audio-director-startup-sync-2026-11-12, fix/audio-ready-gate-build398-2026-11-12, fix/updater-public-download-filemanager-2026-11-12, fix/pocket-boot-audio-warmup-and-old-build-cleanup-2026-11-12, rpg/wip-v15]
+    paths:
+      - "review-apk/**"
+      - "docs/game/**"
+      - "signing/**"
+      - ".github/workflows/pocket-design-review-apk.yml"
+      # Included so repository-driven rebuilds can be triggered after encrypted key provisioning.
+  workflow_dispatch:
+  # Rebuild after removing the Yuma/Fox character integration.
+permissions:
+  contents: write
+concurrency:
+  group: merzkava-pocket-apk-cri-recovery-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - uses: android-actions/setup-android@v3
+        with:
+          packages: "platform-tools"
+          accept-android-sdk-licenses: true
+      - name: Install Android SDK platform, NDK and CMake
+        shell: bash
+        run: |
+          set -euo pipefail
+          SDK_ROOT="${ANDROID_SDK_ROOT:-$ANDROID_HOME}"
+          NDK_DIR="$SDK_ROOT/ndk/27.2.12479018"
+          for attempt in 1 2 3; do
+            echo "Android SDK install attempt $attempt/3"
+            if sdkmanager --install "platforms;android-35" "build-tools;35.0.0" "cmake;3.22.1" "ndk;27.2.12479018" &&
+               test -s "$NDK_DIR/source.properties"; then
+              break
+            fi
+            echo "SDK package install was incomplete; removing partial NDK download before retry."
+            rm -rf "$NDK_DIR" "$SDK_ROOT/.temp" "$SDK_ROOT/temp"
+            if [[ "$attempt" -eq 3 ]]; then
+              echo "::error::Android NDK 27.2.12479018 could not be installed after three clean attempts."
+              exit 1
+            fi
+            sleep 5
+          done
+          test -s "$NDK_DIR/source.properties"
+          grep -q "Pkg.Revision = 27.2.12479018" "$NDK_DIR/source.properties"
+      - name: Download and verify the private CRI ADX LE SDK
+        shell: bash
+        env:
+          GH_TOKEN: ${{ secrets.CRI_SDK_READ_TOKEN }}
+        run: |
+          set -euo pipefail
+          if [[ -z "${GH_TOKEN:-}" ]]; then
+            echo "::error::CRI_SDK_READ_TOKEN is required to download the private CRI SDK."
+            exit 1
+          fi
+          SDK_DIR="$RUNNER_TEMP/cri-sdk"
+          mkdir -p "$SDK_DIR"
+          gh release download cri-sdk-temp \
+            --repo Antarezka/open-innovation-lab \
+            --pattern "cri_adx2le_sdk_v2.31.01.zip" \
+            --dir "$SDK_DIR" --clobber
+          ZIP="$SDK_DIR/cri_adx2le_sdk_v2.31.01.zip"
+          EXPECTED="a8996d1096ecab760c1fedd5a32a7bcb5013c1894bd555d19c6b33f765ccc5b4"
+          echo "$EXPECTED  $ZIP" | sha256sum --check -
+          mkdir -p "$SDK_DIR/unpacked"
+          unzip -q "$ZIP" -d "$SDK_DIR/unpacked"
+          echo "Inspecting CRI SDK Android package layout (paths only):"
+          find "$SDK_DIR/unpacked" -type f \( -iname 'libcri_ware_android*le.so' -o -name 'cri_le_atom_android.h' -o -name 'cri_le_atom_ex.h' \) -print | sort
+          ARM64_LIB="$(find "$SDK_DIR/unpacked" -type f -iname 'libcri_ware_android*le.so' | grep -E '/arm64-v8a/' | head -n1)"
+          ARM32_LIB="$(find "$SDK_DIR/unpacked" -type f -iname 'libcri_ware_android*le.so' | grep -E '/armeabi-v7a/' | head -n1)"
+          HEADER_DIR="$(find "$SDK_DIR/unpacked" -type f -name 'cri_le_atom_android.h' -printf '%h\n' | head -n1)"
+          test -n "$ARM64_LIB" && test -s "$ARM64_LIB"
+          test -n "$ARM32_LIB" && test -s "$ARM32_LIB"
+          test -n "$HEADER_DIR" && test -s "$HEADER_DIR/cri_le_atom_ex.h"
+          CRI_ROOT="$SDK_DIR/normalized"
+          mkdir -p "$CRI_ROOT/include" "$CRI_ROOT/libs/arm64-v8a" "$CRI_ROOT/libs/armeabi-v7a"
+          cp -a "$HEADER_DIR/." "$CRI_ROOT/include/"
+          cp "$ARM64_LIB" "$CRI_ROOT/libs/arm64-v8a/libcri_ware_android_le.so"
+          cp "$ARM32_LIB" "$CRI_ROOT/libs/armeabi-v7a/libcri_ware_android_LE.so"
+          mkdir -p review-apk/app/src/main/jniLibs/arm64-v8a review-apk/app/src/main/jniLibs/armeabi-v7a
+          cp "$CRI_ROOT/libs/arm64-v8a/libcri_ware_android_le.so" review-apk/app/src/main/jniLibs/arm64-v8a/
+          cp "$CRI_ROOT/libs/armeabi-v7a/libcri_ware_android_LE.so" review-apk/app/src/main/jniLibs/armeabi-v7a/
+          echo "CRI_SDK_ROOT=$CRI_ROOT" >> "$GITHUB_ENV"
+          echo "Verified and normalized CRI ADX LE 2.31.01 Android libraries and headers for ARM64 and ARMv7."
+
+      - name: Print CRI Android buffering and thread-model documentation from the pinned SDK
+        shell: bash
+        continue-on-error: true
+        run: |
+          set +e
+          H="$CRI_SDK_ROOT/include/cri_le_atom_android.h"
+          echo "::group::cri_le_atom_android.h buffering and hardware-property docs"
+          grep -n -B14 -E 'criAtom_(SetSoundStartBufferingTime|SetSoundBufferingTime|ApplyHardwareProperties)_ANDROID\(' "$H"
+          echo "::endgroup::"
+          echo "::group::cri_le_atom_ex.h CriAtomExThreadModel"
+          sed -n '/typedef enum CriAtomExThreadModelTag/,/} CriAtomExThreadModel;/p' "$CRI_SDK_ROOT/include/cri_le_atom_ex.h"
+          echo "::endgroup::"
+      - name: Install web dependencies
+        working-directory: review-apk
+        run: npm install
+      - name: Bundle Pocket CRI ADX music, official themes and effects
+        shell: bash
+        run: |
+          set -euo pipefail
+          CRI_AUDIO_DIR="review-apk/web/public/cri-audio"
+          mkdir -p "$CRI_AUDIO_DIR"
+          git fetch --no-tags origin main:refs/remotes/origin/main
+
+          copy_adx() {
+            local source_name="$1"
+            local target_name="$2"
+            git show "origin/chore/pocket-audio-folder-2026-11-09:review-apk/web/public/audio/${source_name}" > "$CRI_AUDIO_DIR/${target_name}"
+            test -s "$CRI_AUDIO_DIR/${target_name}"
+            echo "Bundled ${target_name} directly from ${source_name}"
+          }
+
+          copy_official_theme() {
+            local number="$1"
+            local target_name="merzkava-official-theme-${number}.adx"
+            git show "origin/main:Merzkava Official Theme - ${number}.adx" > "$CRI_AUDIO_DIR/${target_name}"
+            test -s "$CRI_AUDIO_DIR/${target_name}"
+            echo "Bundled creator-owned official theme ${number} as ${target_name}"
+          }
+
+          copy_adx "Happy-1a_dragdropdo.adx" "Happy-1a.adx"
+          copy_adx "chill-1a_dragdropdo.adx" "chill-1a.adx"
+          copy_adx "Retroatrical-a1_dragdropdo.adx" "Retroatrical-1.adx"
+          copy_adx "Retroatrical-2_dragdropdo.adx" "Retroatrical-2.adx"
+          copy_adx "needle drop+vinyls crackle_dragdropdo.adx" "needle-drop.adx"
+          copy_adx "organic vinyl record crackle_dragdropdo.adx" "vinyl-surface-noise.adx"
+          copy_adx "record placement_dragdropdo.adx" "record-placement.adx"
+
+          for number in 1 2 3 4 5 6 7; do
+            copy_official_theme "$number"
+          done
+
+          python3 - "$CRI_AUDIO_DIR" <<'PY'
+          from pathlib import Path
+          import sys
+
+          audio_dir = Path(sys.argv[1])
+          expected = {
+              "Happy-1a.adx",
+              "chill-1a.adx",
+              "Retroatrical-1.adx",
+              "Retroatrical-2.adx",
+              "needle-drop.adx",
+              "vinyl-surface-noise.adx",
+              "record-placement.adx",
+              *(f"merzkava-official-theme-{number}.adx" for number in range(1, 8)),
+          }
+          actual = {path.name for path in audio_dir.glob("*.adx")}
+          if actual != expected:
+              raise SystemExit(
+                  f"Expected exactly fourteen CRI ADX assets; found {sorted(actual)}"
+              )
+
+          for name in sorted(expected):
+              data = (audio_dir / name).read_bytes()
+              if len(data) < 32:
+                  raise SystemExit(f"{name}: ADX file is truncated or too small")
+              if int.from_bytes(data[0:2], "big") != 0x8000:
+                  raise SystemExit(f"{name}: invalid ADX signature")
+              if data[4] != 3:
+                  raise SystemExit(f"{name}: unsupported ADX encoding type {data[4]}; expected 3")
+              channels = data[7]
+              sample_rate = int.from_bytes(data[8:12], "big")
+              if channels not in (1, 2):
+                  raise SystemExit(f"{name}: Pocket requires mono/stereo; got {channels} channels")
+              if sample_rate < 8000 or sample_rate > 192000:
+                  raise SystemExit(f"{name}: unsupported ADX sample rate {sample_rate} Hz")
+              print(
+                  f"{name}: CRI ADX encoding={data[4]}, "
+                  f"{sample_rate} Hz, {channels} channel(s), {len(data)} bytes"
+              )
+          PY
+
+      - name: Run Pocket test suite
+        working-directory: review-apk
+        run: npm test
+      - name: Verify native-only CRI audio sources and bundled ADX assets
+        shell: bash
+        run: |
+          set -euo pipefail
+          test -s review-apk/web/src/audio-player.js
+          test -s review-apk/web/src/cri-audio-deck.js
+          if grep -R -n -E "new[[:space:]]+Audio[[:space:]]*\(|AudioContext|webkitAudioContext|canPlayType|createElement[^;]*audio|<audio" review-apk/web/src review-apk/web/public; then
+            echo "::error::A WebView/browser audio playback path remains. All BGM and FX must go through PocketCriAudioRuntime."
+            exit 1
+          fi
+          if grep -R -n -E "playPocketAudio|playPocketSound|startPocketAmbience|pausePocketAudio|stopPocketAudio|setPocketAudioVolume" review-apk/web/src --exclude=audio-player.js; then
+            echo "::error::An app module bypasses the centralized Pocket audio controller."
+            exit 1
+          fi
+          if grep -R -n -E "\\b(MediaPlayer|SoundPool|AudioTrack|MediaRecorder)\\b" review-apk/app/src/main/java; then
+            echo "::error::A second Android playback engine was found. CRI AtomEx must own all audio output."
+            exit 1
+          fi
+          if grep -R -n -E "(this|scene|game)\\.sound\\.(play|add)|new[[:space:]]+Phaser\\.Sound" review-apk/web/src; then
+            echo "::error::A Phaser sound path bypasses the CRI audio handler."
+            exit 1
+          fi
+          for asset in Happy-1a.adx chill-1a.adx Retroatrical-1.adx Retroatrical-2.adx needle-drop.adx record-placement.adx vinyl-surface-noise.adx; do
+            test -s "review-apk/web/public/cri-audio/$asset"
+          done
+          grep -q 'PocketCriAudioRuntime' review-apk/app/src/main/java/com/merzkava/pocket/review/PocketNativeBridge.java
+          grep -q 'PocketAudioImporter' review-apk/app/src/main/java/com/merzkava/pocket/review/PocketNativeBridge.java
+          grep -q 'CHANNEL_MUSIC' review-apk/app/src/main/java/com/merzkava/pocket/review/PocketCriAudioRuntime.java
+          grep -q 'CHANNEL_VINYL_CRACKLE' review-apk/app/src/main/java/com/merzkava/pocket/review/PocketCriAudioRuntime.java
+          grep -q 'CHANNEL_STYLUS' review-apk/app/src/main/java/com/merzkava/pocket/review/PocketCriAudioRuntime.java
+          grep -q 'CHANNEL_RECORD' review-apk/app/src/main/java/com/merzkava/pocket/review/PocketCriAudioRuntime.java
+          grep -q 'CHANNEL_DOOR_CHIME' review-apk/app/src/main/java/com/merzkava/pocket/review/PocketCriAudioRuntime.java
+          grep -q 'CHANNEL_DOOR_RATTLE' review-apk/app/src/main/java/com/merzkava/pocket/review/PocketCriAudioRuntime.java
+          grep -q 'GAME_CHANNEL_MUSIC = 6' review-apk/app/src/main/java/com/merzkava/pocket/review/PocketCriAudioRuntime.java
+          grep -q 'GAME_CHANNEL_AMBIENCE = 11' review-apk/app/src/main/java/com/merzkava/pocket/review/PocketCriAudioRuntime.java
+          grep -q 'GAME_CHANNEL_CINEMATIC = 17' review-apk/app/src/main/java/com/merzkava/pocket/review/PocketCriAudioRuntime.java
+          grep -q 'GAME_CHANNELS' review-apk/app/src/main/java/com/merzkava/pocket/review/PocketCriAudioRuntime.java
+          grep -q 'criGamePlay' review-apk/app/src/main/java/com/merzkava/pocket/review/PocketNativeBridge.java
+          grep -q 'criGameSfx' review-apk/app/src/main/java/com/merzkava/pocket/review/PocketNativeBridge.java
+          grep -q 'criGameDuck' review-apk/app/src/main/java/com/merzkava/pocket/review/PocketNativeBridge.java
+          grep -q 'gameSetMusicDuck' review-apk/app/src/main/java/com/merzkava/pocket/review/PocketCriAudioRuntime.java
+          grep -q 'requestMusicFocus();' review-apk/app/src/main/java/com/merzkava/pocket/review/PocketCriAudioRuntime.java
+          grep -q 'gameResumeAfterFocusLoss' review-apk/app/src/main/java/com/merzkava/pocket/review/PocketCriAudioRuntime.java
+          grep -Fq 'GAME_BGM_ASSETS.put("menu", "(Beiming Familia) Bgm-day cycle 3.mp3")' review-apk/app/src/main/java/com/merzkava/pocket/review/PocketCriAudioRuntime.java
+          grep -Fq 'GAME_BGM_ASSETS.put("day", "The Unfortunate Sleeping God.mp3")' review-apk/app/src/main/java/com/merzkava/pocket/review/PocketCriAudioRuntime.java
+          grep -Fq 'GAME_SFX_ASSETS.put("sound_pressure", "sound pressure.wav")' review-apk/app/src/main/java/com/merzkava/pocket/review/PocketCriAudioRuntime.java
+          grep -Fq 'GAME_SFX_ASSETS.put("guanghuang_show_start_up", "guanghuang show_start up.wav")' review-apk/app/src/main/java/com/merzkava/pocket/review/PocketCriAudioRuntime.java
+          grep -q 'copyBundledGameAudio()' review-apk/app/src/main/java/com/merzkava/pocket/review/PocketCriAudioRuntime.java
+          grep -q 'pocket:audio-effect' review-apk/web/src/main.js
+          grep -q 'door-chime' review-apk/web/src/daily-login.js
+          grep -q 'door-rattle' review-apk/web/src/daily-login.js
+          grep -q 'kChannelCount = 18' review-apk/app/src/main/cpp/cri_audio_jni.cpp
+          grep -q 'CRIATOMEX_INVALID_PLAYBACK_ID' review-apk/app/src/main/cpp/cri_audio_jni.cpp
+          grep -q 'criAtomExPlayer_SetNumChannels' review-apk/app/src/main/cpp/cri_audio_jni.cpp
+          grep -q 'criAtomExPlayer_SetSamplingRate' review-apk/app/src/main/cpp/cri_audio_jni.cpp
+          grep -q 'CRIATOMEXPLAYER_STATUS_STOP' review-apk/app/src/main/cpp/cri_audio_jni.cpp
+          grep -q 'CRIATOMEXPLAYER_STATUS_PLAYEND' review-apk/app/src/main/cpp/cri_audio_jni.cpp
+          grep -q 'gLoopMonitorThread = std::thread' review-apk/app/src/main/cpp/cri_audio_jni.cpp
+          grep -q 'CRI default configuration uses the MULTI thread model' review-apk/app/src/main/cpp/cri_audio_jni.cpp
+          grep -q 'chrono::milliseconds(16)' review-apk/app/src/main/cpp/cri_audio_jni.cpp
+          grep -q 'criAtomExVoicePool_AllocateAdxVoicePool' review-apk/app/src/main/cpp/cri_audio_jni.cpp
+          grep -q 'criAtomDbas_Create' review-apk/app/src/main/cpp/cri_audio_jni.cpp
+          grep -q 'criAtomDbas_SetDefaultConfig' review-apk/app/src/main/cpp/cri_audio_jni.cpp
+          grep -q 'dbasConfig.max_streams = kWaveMaxStreams' review-apk/app/src/main/cpp/cri_audio_jni.cpp
+          grep -q 'dbasConfig.max_bps = kWaveMaxBitrate' review-apk/app/src/main/cpp/cri_audio_jni.cpp
+          grep -Fq 'kCustomWaveMaxBitrate = 192000 * 2 * 16' review-apk/app/src/main/cpp/cri_audio_jni.cpp
+          grep -q 'kWaveMaxStreams = kChannelCount' review-apk/app/src/main/cpp/cri_audio_jni.cpp
+          grep -q 'wavePoolConfig.num_voices = kChannelCount' review-apk/app/src/main/cpp/cri_audio_jni.cpp
+          grep -q 'PocketAdxDecoder.decodeToWav' review-apk/app/src/main/java/com/merzkava/pocket/review/PocketCriAudioRuntime.java
+          grep -q 'criAtomExPlayer_SetData(player, memoryAdx->data()' review-apk/app/src/main/cpp/cri_audio_jni.cpp
+          grep -q 'criAtomPlayer_SetPreviousDataAgain(player)' review-apk/app/src/main/cpp/cri_audio_jni.cpp
+          grep -q 'voicePoolConfig.player_config.streaming_flag = CRI_FALSE' review-apk/app/src/main/cpp/cri_audio_jni.cpp
+          grep -q 'criAtomDbas_Destroy' review-apk/app/src/main/cpp/cri_audio_jni.cpp
+          grep -q 'criAtomExVoicePool_AllocateWaveVoicePool' review-apk/app/src/main/cpp/cri_audio_jni.cpp
+          grep -q 'criAtomExTween_MoveTo' review-apk/app/src/main/cpp/cri_audio_jni.cpp
+          grep -q 'criAtomExPlayer_Update' review-apk/app/src/main/cpp/cri_audio_jni.cpp
+          grep -q 'readAudioMetadata' review-apk/app/src/main/java/com/merzkava/pocket/review/PocketCriAudioRuntime.java
+          test -s review-apk/app/src/main/cpp/cri_audio_jni.cpp
+          if grep -q 'criAtomEx_ExecuteMain[[:space:]]*(' review-apk/app/src/main/cpp/cri_audio_jni.cpp; then
+             echo "::error::Pocket must not pump the CRI server while the CRI MULTI server thread is active."
+             exit 1
+           fi
+          grep -q "gLoopMonitorRunning" review-apk/app/src/main/cpp/cri_audio_jni.cpp
+          test -s review-apk/app/src/main/cpp/CMakeLists.txt
+          grep -q 'BUILT_IN.put("vinyl-crackle", "vinyl-surface-noise.adx")' review-apk/app/src/main/java/com/merzkava/pocket/review/PocketCriAudioRuntime.java
+          grep -q 'BUILT_IN.put("stylus-drop", "needle-drop.adx")' review-apk/app/src/main/java/com/merzkava/pocket/review/PocketCriAudioRuntime.java
+          grep -q 'BUILT_IN.put("record-placement", "record-placement.adx")' review-apk/app/src/main/java/com/merzkava/pocket/review/PocketCriAudioRuntime.java
+          echo "Verified: CRI owns BGM, simultaneous vinyl crackle, stylus and record SFX, door FX, import playback and Tween fades."
+          GAME_BANK="review-apk/app/src/main/assets/cri-game-audio"
+          EXPECTED_GAME_BGM=(menu.adx beatmap1.adx beatmap2.adx beatmap3.adx beatmap4.adx beatmap5.adx day.adx)
+          MISSING_GAME_BGM=()
+          for asset in "${EXPECTED_GAME_BGM[@]}"; do
+            if [[ ! -s "$GAME_BANK/$asset" ]]; then MISSING_GAME_BGM+=("$asset"); fi
+          done
+          if (( ${#MISSING_GAME_BGM[@]} > 0 )); then
+            echo "::warning::The RPG CRI channel/API wiring is present, but the seven owner-supplied game BGM ADX files are not all packaged: ${MISSING_GAME_BGM[*]}. They are not replaced with Pocket official themes."
+          else
+            python3 - "$GAME_BANK" <<'PY'
+          from pathlib import Path
+          import sys
+          bank = Path(sys.argv[1])
+          for name in ("menu.adx", "beatmap1.adx", "beatmap2.adx", "beatmap3.adx", "beatmap4.adx", "beatmap5.adx", "day.adx"):
+              data = (bank / name).read_bytes()
+              if len(data) < 32 or int.from_bytes(data[0:2], "big") != 0x8000 or data[4] != 3:
+                  raise SystemExit(f"{name}: invalid/truncated ADX or unsupported encoding")
+              if data[7] not in (1, 2):
+                  raise SystemExit(f"{name}: expected mono/stereo ADX")
+              rate = int.from_bytes(data[8:12], "big")
+              if not 8000 <= rate <= 192000:
+                  raise SystemExit(f"{name}: invalid sample rate {rate}")
+              print(f"{name}: {rate} Hz, {data[7]} channel(s), {len(data)} bytes")
+          PY
+          fi
+      - name: Build Pocket web shell
+        working-directory: review-apk
+        run: npm run build
+      - name: Remove source audio from web distribution and retain fourteen CRI ADX files
+        shell: bash
+        run: |
+          set -euo pipefail
+          DIST="review-apk/dist"
+          CRI_AUDIO="$DIST/cri-audio"
+
+          # Pocket source OGG/MP3/WAV files are excluded from the web distribution.
+          # Four temporary RPG test samples are staged later by Gradle under assets/cri-game-audio.
+          # Pocket CRI playback uses fourteen bundled ADX assets: original tracks, official themes and effects.
+          rm -rf "$DIST/audio"
+          find "$DIST" -type f -iregex '.*\.\(ogg\|mp3\|wav\|m4a\|aac\|flac\|opus\|wma\|aiff\)' -delete
+
+          LEGACY_AUDIO="$(find "$DIST" -type f -iregex '.*\.\(ogg\|mp3\|wav\|m4a\|aac\|flac\|opus\|wma\|aiff\)' -print)"
+          if [[ -n "$LEGACY_AUDIO" ]]; then
+            printf '%s\n' "$LEGACY_AUDIO"
+            echo "::error::Legacy source audio is still present in the app distribution."
+            exit 1
+          fi
+
+          ADX_COUNT="$(find "$CRI_AUDIO" -maxdepth 1 -type f -name '*.adx' | wc -l)"
+          test "$ADX_COUNT" -eq 14
+          OUTSIDE_ADX="$(find "$DIST" -type f -name '*.adx' ! -path "$CRI_AUDIO/*" -print)"
+          if [[ -n "$OUTSIDE_ADX" ]]; then
+            printf '%s\n' "$OUTSIDE_ADX"
+            echo "::error::ADX files must be bundled only under assets/cri-audio."
+            exit 1
+          fi
+          echo "Verified: fourteen CRI ADX files retained; no legacy audio sources are packaged."
+
+      - name: Render CSS launcher icon with Takumi
+        working-directory: review-apk
+        run: npm run render:launcher-icon
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: "8.9"
+      - name: Compile Pocket Java and native CRI source
+        working-directory: review-apk
+        run: gradle --no-daemon :app:externalNativeBuildDebug :app:compileDebugJavaWithJavac
+      - name: Set version and artifact identity
+        shell: bash
+        run: |
+          set -euo pipefail
+          HASH="$(git rev-parse --short=7 "$GITHUB_SHA")"
+          BUILD_NUMBER="$GITHUB_RUN_NUMBER"
+          ARTIFACT_NAME="Merzkava-Pocket-Build-${BUILD_NUMBER}-${HASH}"
+          {
+            echo "POCKET_VERSION=v.0.01.007-${HASH}"
+            echo "POCKET_BUILD_NUMBER=${BUILD_NUMBER}"
+            echo "POCKET_COMMIT=${HASH}"
+            echo "POCKET_ARTIFACT_NAME=${ARTIFACT_NAME}"
+          } >> "$GITHUB_ENV"
+      - name: Prepare persistent Pocket signing key
+        shell: bash
+        env:
+          POCKET_SIGNING_PASSWORD: ${{ secrets.POCKET_SIGNING_PASSWORD }}
+        run: |
+          set -euo pipefail
+          if [[ -z "$POCKET_SIGNING_PASSWORD" ]]; then
+            echo "::error::Add the POCKET_SIGNING_PASSWORD GitHub Actions secret."
+            exit 1
+          fi
+          if [[ ! -f "signing/merzkava-pocket-upload.jks.gpg" ]]; then
+            echo "::error::The encrypted Pocket signing key is missing. Run the 'Create Pocket signing key' workflow first."
+            exit 1
+          fi
+          PASSPHRASE_FILE="$RUNNER_TEMP/pocket-keystore-passphrase"
+          KEYSTORE_FILE="$RUNNER_TEMP/merzkava-pocket-upload.jks"
+          umask 077
+          printf '%s' "$POCKET_SIGNING_PASSWORD" > "$PASSPHRASE_FILE"
+          gpg --batch --yes --pinentry-mode loopback --passphrase-file "$PASSPHRASE_FILE" --decrypt --output "$KEYSTORE_FILE" "signing/merzkava-pocket-upload.jks.gpg"
+          rm -f "$PASSPHRASE_FILE"
+          test -s "$KEYSTORE_FILE"
+          keytool -list -keystore "$KEYSTORE_FILE" -storetype JKS -storepass "$POCKET_SIGNING_PASSWORD" -alias "merzkava-pocket-upload" >/dev/null
+          keytool -certreq -alias "merzkava-pocket-upload" -keystore "$KEYSTORE_FILE" -storetype JKS -storepass "$POCKET_SIGNING_PASSWORD" -keypass "$POCKET_SIGNING_PASSWORD" -file "$RUNNER_TEMP/pocket-signing-check.csr" >/dev/null 2>&1
+          rm -f "$RUNNER_TEMP/pocket-signing-check.csr"
+          {
+            echo "POCKET_KEYSTORE_PATH=$KEYSTORE_FILE"
+            echo "POCKET_KEY_ALIAS=merzkava-pocket-upload"
+          } >> "$GITHUB_ENV"
+      - name: Build Android APK
+        working-directory: review-apk
+        env:
+          POCKET_KEYSTORE_PATH: ${{ env.POCKET_KEYSTORE_PATH }}
+          POCKET_STORE_PASSWORD: ${{ secrets.POCKET_SIGNING_PASSWORD }}
+          POCKET_KEY_ALIAS: ${{ env.POCKET_KEY_ALIAS }}
+          POCKET_KEY_PASSWORD: ${{ secrets.POCKET_SIGNING_PASSWORD }}
+        run: gradle --no-daemon :app:assembleDebug -PpocketVersion="$POCKET_VERSION" -PpocketVersionCode="$((10000 + GITHUB_RUN_NUMBER))"
+      - name: Verify APK package and signature
+        shell: bash
+        run: |
+          set -euo pipefail
+          APK="review-apk/app/build/outputs/apk/debug/app-debug.apk"
+          "$ANDROID_HOME/build-tools/35.0.0/apksigner" verify --verbose --print-certs "$APK"
+          "$ANDROID_HOME/build-tools/35.0.0/aapt" dump badging "$APK" | grep -F "package: name='com.merzkava.pocket'"
+          unzip -l "$APK" | grep -F "lib/arm64-v8a/libcri_ware_android_le.so"
+          unzip -l "$APK" | grep -F "lib/armeabi-v7a/libcri_ware_android_LE.so"
+          unzip -l "$APK" | grep -F "lib/arm64-v8a/libpocket_cri_audio.so"
+          for asset in Happy-1a.adx chill-1a.adx Retroatrical-1.adx Retroatrical-2.adx needle-drop.adx record-placement.adx vinyl-surface-noise.adx \
+            merzkava-official-theme-1.adx merzkava-official-theme-2.adx merzkava-official-theme-3.adx \
+            merzkava-official-theme-4.adx merzkava-official-theme-5.adx merzkava-official-theme-6.adx \
+            merzkava-official-theme-7.adx; do
+            unzip -l "$APK" | grep -F "assets/cri-audio/$asset"
+          done
+          ADX_COUNT="$(unzip -Z1 "$APK" | grep -Ec '^assets/cri-audio/[^/]+\.adx$' || true)"
+          test "$ADX_COUNT" -eq 14
+          unzip -Z1 "$APK" | grep -Fx "assets/cri-game-audio/(Beiming Familia) Bgm-day cycle 3.mp3"
+          unzip -Z1 "$APK" | grep -Fx "assets/cri-game-audio/The Unfortunate Sleeping God.mp3"
+          unzip -Z1 "$APK" | grep -Fx "assets/cri-game-audio/sound pressure.wav"
+          unzip -Z1 "$APK" | grep -Fx "assets/cri-game-audio/guanghuang show_start up.wav"
+          RPG_AUDIO_IN_APK=`unzip -Z1 "$APK" | grep -E '^assets/cri-game-audio/.*[.]mp3$|^assets/cri-game-audio/.*[.]wav$' | sort || true`
+          EXPECTED_RPG_AUDIO_IN_APK=`printf '%s\n' 'assets/cri-game-audio/(Beiming Familia) Bgm-day cycle 3.mp3' 'assets/cri-game-audio/The Unfortunate Sleeping God.mp3' 'assets/cri-game-audio/sound pressure.wav' 'assets/cri-game-audio/guanghuang show_start up.wav' | sort`
+          if [[ "$RPG_AUDIO_IN_APK" != "$EXPECTED_RPG_AUDIO_IN_APK" ]]; then
+            printf 'Expected RPG test audio:\n%s\nFound:\n%s\n' "$EXPECTED_RPG_AUDIO_IN_APK" "$RPG_AUDIO_IN_APK"
+            echo "::error::The APK does not contain exactly the four temporary RPG audio test files."
+            exit 1
+          fi
+          LEGACY_AUDIO=`unzip -Z1 "$APK" | grep -Ei '[.]ogg$|[.]mp3$|[.]wav$|[.]m4a$|[.]aac$|[.]flac$|[.]opus$|[.]wma$|[.]aiff$' | grep -v '^assets/cri-game-audio/' || true`
+          if [[ -n "$LEGACY_AUDIO" ]]; then
+            printf '%s\n' "$LEGACY_AUDIO"
+            echo "::error::Unexpected legacy audio was found outside the dedicated RPG test audio asset folder."
+            exit 1
+          fi
+          OUTSIDE_ADX="$(unzip -Z1 "$APK" | grep -E '\.adx$' | grep -v '^assets/cri-audio/' || true)"
+          if [[ -n "$OUTSIDE_ADX" ]]; then
+            printf '%s\n' "$OUTSIDE_ADX"
+            echo "::error::Unexpected ADX file outside the CRI audio asset folder."
+            exit 1
+          fi
+      - name: Rename APK
+        run: |
+          mkdir -p dist
+          cp review-apk/app/build/outputs/apk/debug/app-debug.apk "dist/$POCKET_ARTIFACT_NAME.apk"
+          test -s dist/merzkava-pocket-shimaenaga.ico
+          test -s dist/merzkava-pocket-shimaenaga.png
+          ls -lh dist
+      - name: Clean up signing material
+        if: always()
+        shell: bash
+        run: |
+          rm -f "$RUNNER_TEMP/merzkava-pocket-upload.jks" "$RUNNER_TEMP/pocket-keystore-passphrase" "$RUNNER_TEMP/pocket-signing-check.csr"
+          rm -rf "$RUNNER_TEMP/cri-sdk"
+
+      - name: Publish public Pocket update release
+        if: github.ref != 'refs/heads/rpg/wip-v15'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          APK_PATH="dist/$POCKET_ARTIFACT_NAME.apk"
+          TAG="pocket-build-$POCKET_BUILD_NUMBER"
+          MANIFEST_PATH="dist/pocket-update.json"
+          NOTES_PATH="dist/pocket-release-notes.md"
+          PREVIOUS_TAG="$(git tag --list 'pocket-build-*' --sort=-version:refname | head -n1)"
+          if [[ -n "$PREVIOUS_TAG" ]]; then
+            NOTES_JSON="$(git log "$PREVIOUS_TAG..$GITHUB_SHA" --pretty=format:%s | jq -Rsc 'split("\n") | map(select(length > 0))')"
+          else
+            NOTES_JSON="$(git log -n 12 "$GITHUB_SHA" --pretty=format:%s | jq -Rsc 'split("\n") | map(select(length > 0))')"
+          fi
+          if [[ "$NOTES_JSON" == "[]" ]]; then
+            NOTES_JSON='["Maintenance and compatibility updates for Merzkava Pocket."]'
+          fi
+          APK_SIZE="$(stat -c%s "$APK_PATH")"
+          APK_SHA256="$(sha256sum "$APK_PATH" | awk '{print $1}')"
+          DOWNLOAD_URL="https://github.com/$GITHUB_REPOSITORY/releases/download/$TAG/$POCKET_ARTIFACT_NAME.apk"
+          jq -n \
+            --arg packageName "com.merzkava.pocket" \
+            --arg tag "$TAG" \
+            --arg versionName "$POCKET_VERSION" \
+            --arg commit "$POCKET_COMMIT" \
+            --arg apkName "$POCKET_ARTIFACT_NAME.apk" \
+            --arg downloadUrl "$DOWNLOAD_URL" \
+            --arg sha256 "$APK_SHA256" \
+            --argjson buildNumber "$POCKET_BUILD_NUMBER" \
+            --argjson apkSizeBytes "$APK_SIZE" \
+            --argjson notes "$NOTES_JSON" \
+            '{packageName:$packageName,tag:$tag,buildNumber:$buildNumber,versionName:$versionName,commit:$commit,apkName:$apkName,downloadUrl:$downloadUrl,apkSizeBytes:$apkSizeBytes,sha256:$sha256,notes:$notes}' \
+            > "$MANIFEST_PATH"
+          {
+            echo "## Merzkava Pocket Build #$POCKET_BUILD_NUMBER"
+            echo
+            echo "- Version: $POCKET_VERSION"
+            echo "- Commit: $POCKET_COMMIT"
+            echo "- APK size: $(numfmt --to=iec-i --suffix=B "$APK_SIZE")"
+            echo "- SHA-256: `$APK_SHA256`"
+            echo
+            echo "### What's new"
+            printf '%s' "$NOTES_JSON" | jq -r '.[] | "- " + .'
+            echo
+            echo "The APK is signed with the persistent Merzkava Pocket release key."
+          } > "$NOTES_PATH"
+          gh release create "$TAG" "$APK_PATH" "$MANIFEST_PATH" \
+            --title "Merzkava Pocket Build #$POCKET_BUILD_NUMBER" \
+            --notes-file "$NOTES_PATH" \
+            --latest
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ${{ env.POCKET_ARTIFACT_NAME }}
+          path: |
+            dist/${{ env.POCKET_ARTIFACT_NAME }}.apk
+            dist/merzkava-pocket-shimaenaga.ico
+            dist/merzkava-pocket-shimaenaga.png
+          if-no-files-found: error
+          retention-days: 30
+

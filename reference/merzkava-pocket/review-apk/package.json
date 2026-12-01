@@ -1,0 +1,19 @@
+{
+  "name": "merzkava-pocket-android-shell",
+  "private": true,
+  "version": "0.2.0",
+  "type": "module",
+  "scripts": {
+    "build": "node scripts/build-third-party-notices.mjs && vite build",
+    "dev": "vite --host 0.0.0.0",
+    "render:launcher-icon": "node scripts/render-shimaenaga-icon.mjs",
+    "test": "node --test test/*.test.js"
+  },
+  "dependencies": {
+    "animejs": "4.5.0"
+  },
+  "devDependencies": {
+    "takumi-js": "2.19.0",
+    "vite": "6.4.1"
+  }
+}

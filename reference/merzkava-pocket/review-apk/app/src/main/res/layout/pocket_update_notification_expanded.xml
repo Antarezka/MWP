@@ -1,0 +1,40 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+ android:id="@+id/pocket_update_notification_root" android:layout_width="match_parent"
+ android:layout_height="wrap_content" android:orientation="vertical"
+ android:paddingStart="16dp" android:paddingEnd="16dp" android:paddingTop="13dp"
+ android:paddingBottom="14dp" android:background="@drawable/pocket_update_notification_dark">
+ <TextView android:id="@+id/pocket_update_notification_brand" android:layout_width="match_parent"
+  android:layout_height="wrap_content" android:text="MERZKAVA  /  POCKET" android:textColor="#D5BE84"
+  android:textSize="8sp" android:textStyle="bold" android:letterSpacing="0.14" android:maxLines="1"/>
+ <TextView android:id="@+id/pocket_update_notification_eyebrow" android:layout_width="match_parent"
+  android:layout_height="wrap_content" android:layout_marginTop="3dp" android:text="UPDATE NOTICE"
+  android:textColor="#BFC7B9" android:textSize="7sp" android:letterSpacing="0.13" android:maxLines="1"/>
+ <TextView android:id="@+id/pocket_update_notification_title" android:layout_width="match_parent"
+  android:layout_height="wrap_content" android:layout_marginTop="4dp" android:text="A new build is ready"
+  android:textColor="#F2EDDC" android:textSize="16sp" android:textStyle="bold" android:maxLines="1"/>
+ <TextView android:id="@+id/pocket_update_notification_build" android:layout_width="match_parent"
+  android:layout_height="wrap_content" android:layout_marginTop="4dp" android:text="BUILD #232"
+  android:textColor="#D5BE84" android:textSize="10sp" android:maxLines="1"/>
+ <TextView android:id="@+id/pocket_update_notification_summary" android:layout_width="match_parent"
+  android:layout_height="wrap_content" android:layout_marginTop="4dp"
+  android:text="APK 13.0 MB · Open Pocket Settings to install" android:textColor="#BFC7B9"
+  android:textSize="10sp" android:maxLines="2"/>
+ <View android:layout_width="match_parent" android:layout_height="1dp"
+  android:layout_marginTop="9dp" android:layout_marginBottom="7dp" android:background="#7F9A8066"/>
+ <TextView android:id="@+id/pocket_update_notification_notes" android:layout_width="match_parent"
+  android:layout_height="wrap_content" android:text="Review the update notes in Pocket Settings."
+  android:textColor="#BFC7B9" android:textSize="10sp" android:lineSpacingExtra="2dp" android:maxLines="4"/>
+ <ProgressBar android:id="@+id/pocket_update_notification_progress"
+  style="@android:style/Widget.ProgressBar.Horizontal" android:layout_width="match_parent"
+  android:layout_height="2dp" android:layout_marginTop="9dp" android:max="100"
+  android:progress="0" android:progressTint="#EFFE59" android:progressBackgroundTint="#55FFFFFF"
+  android:visibility="gone" />
+ <TextView android:id="@+id/pocket_update_notification_action" android:layout_width="wrap_content"
+  android:layout_height="wrap_content" android:layout_marginTop="9dp" android:paddingStart="14dp"
+  android:paddingEnd="14dp" android:paddingTop="7dp" android:paddingBottom="7dp"
+  android:background="@drawable/pocket_update_notification_action" android:text="DOWNLOAD UPDATE"
+  android:textColor="#17191B" android:textSize="9sp" android:textStyle="bold"
+  android:letterSpacing="0.06" android:gravity="center" android:clickable="true"
+  android:focusable="true" />
+</LinearLayout>
