@@ -36,6 +36,7 @@ const storedVolume = (key, fallback) => {
 
 export function createPocketWebAudioAdapter({
   engine,
+  native = globalThis.PocketNative,
   assetBase = "/audio/",
   onState = () => {},
   onPlaybackCycle = () => {},
@@ -59,7 +60,18 @@ export function createPocketWebAudioAdapter({
   const custom = new Map();
   const effectIds = new Set();
 
-  const notify = () => onState({
+  const notify = () => {
+    const track = allTracks().find(item => item.id === selectedTrack);
+    let positionMs = 0;
+    try { positionMs = Math.max(0, Math.round((engine.currentTime?.(currentTrackId) || 0) * 1000)); } catch {}
+    try {
+      native?.updateWebAudioMediaState?.(
+        track?.title || "Happy-1a",
+        status,
+        positionMs
+      );
+    } catch {}
+    onState({
     track: selectedTrack,
     title: allTracks().find(track => track.id === selectedTrack)?.title || "Happy-1a",
     status,
@@ -77,7 +89,8 @@ export function createPocketWebAudioAdapter({
     needleDown: status === "playing",
     motorRunning: status === "playing",
     tracks: allTracks()
-  });
+    });
+  };
 
   function allTracks() {
     return [
@@ -113,6 +126,7 @@ export function createPocketWebAudioAdapter({
     currentTrackId = "pocket:music";
     setStatus("preparing");
     try {
+      try { native?.requestWebAudioFocus?.(); } catch {}
       await engine.play({
         id: currentTrackId,
         url: track.url,
@@ -338,6 +352,7 @@ export function createPocketWebAudioAdapter({
       engine.stop("pocket:vinyl-ambience", fadeMs);
       ambienceActive = false;
       setStatus("idle");
+      try { native?.releaseWebAudioFocus?.(); } catch {}
     },
     destroy() {
       if (destroyed) return;
@@ -348,6 +363,8 @@ export function createPocketWebAudioAdapter({
       for (const id of effectIds) engine.stop(id, 0);
       effectIds.clear();
       status = "idle";
+      try { native?.updateWebAudioMediaState?.("", "idle", 0); } catch {}
+      try { native?.releaseWebAudioFocus?.(); } catch {}
     },
     async resumeAudioContext() {
       try { return await engine.resume(); }
