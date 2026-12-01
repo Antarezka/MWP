@@ -11,6 +11,8 @@ on:
       - "reference/merzkava-pocket/review-apk/test/pocket-web-audio-adapter.test.js"
       - "reference/merzkava-pocket/review-apk/app/src/main/java/com/merzkava/pocket/review/MainActivity.java"
       - "reference/merzkava-pocket/review-apk/app/src/main/java/com/merzkava/pocket/review/PocketNativeBridge.java"
+      - "reference/merzkava-pocket/review-apk/web/src/game/**"
+      - "reference/merzkava-pocket/review-apk/test/game-loading-progress.test.js"
       - ".github/workflows/mwp-web-audio-migration.yml"
   pull_request:
     branches:
@@ -18,6 +20,8 @@ on:
     paths:
       - "reference/merzkava-pocket/review-apk/web/src/web-audio-engine.js"
       - "reference/merzkava-pocket/review-apk/test/web-audio-engine.test.js"
+      - "reference/merzkava-pocket/review-apk/web/src/game/**"
+      - "reference/merzkava-pocket/review-apk/test/game-loading-progress.test.js"
       - ".github/workflows/mwp-web-audio-migration.yml"
   workflow_dispatch:
 
