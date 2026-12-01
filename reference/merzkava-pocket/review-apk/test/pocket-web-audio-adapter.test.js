@@ -204,3 +204,47 @@ test("Pocket adapter can resume its Web Audio context after Android Activity res
   assert.equal(await adapter.resumeAudioContext(), true);
   assert.ok(engine.calls.some(call => call[0] === "context-resume"));
 });
+
+
+test("Pocket mixer gain is applied once at the bus, not again at each source", async () => {
+  const engine = fakeEngine();
+  const adapter = createPocketWebAudioAdapter({ engine });
+  await adapter.startPlayback();
+  const music = engine.calls.find(call => call[0] === "play" && call[1].id === "pocket:music");
+  assert.equal(music[1].volume, 1);
+  const musicBus = engine.calls.find(call => call[0] === "volume" && call[1] === "pocketMusic");
+  assert.equal(musicBus[2], 0.68);
+});
+
+test("Pocket audio focus loss pauses music and ambience, then transient gain resumes them", async () => {
+  const engine = fakeEngine();
+  const adapter = createPocketWebAudioAdapter({ engine });
+  await adapter.startStartupSequence();
+  assert.equal(await adapter.handleAudioFocusChange("loss-transient"), true);
+  assert.equal(adapter.getState().status, "paused");
+  assert.ok(engine.calls.some(call => call[0] === "pause" && call[1] === "pocket:music"));
+  assert.ok(engine.calls.some(call => call[0] === "pause" && call[1] === "pocket:vinyl-ambience"));
+  assert.equal(await adapter.handleAudioFocusChange("gain"), true);
+  assert.equal(adapter.getState().status, "playing");
+  assert.ok(engine.calls.some(call => call[0] === "resume" && call[1] === "pocket:music"));
+  assert.ok(engine.calls.some(call => call[0] === "resume" && call[1] === "pocket:vinyl-ambience"));
+});
+
+test("Pocket audio focus ducking preserves the user's selected mixer levels", async () => {
+  const engine = fakeEngine();
+  const adapter = createPocketWebAudioAdapter({ engine });
+  assert.equal(await adapter.handleAudioFocusChange("duck"), true);
+  const values = engine.calls.filter(call => call[0] === "volume").slice(-3);
+  assert.deepEqual(values.map(call => [call[1], call[2]]), [
+    ["pocketMusic", 0.17],
+    ["pocketAmbience", 0.085],
+    ["pocketMechanical", 0.19]
+  ]);
+  await adapter.handleAudioFocusChange("gain");
+  const restored = engine.calls.filter(call => call[0] === "volume").slice(-3);
+  assert.deepEqual(restored.map(call => [call[1], call[2]]), [
+    ["pocketMusic", 0.68],
+    ["pocketAmbience", 0.34],
+    ["pocketMechanical", 0.76]
+  ]);
+});
