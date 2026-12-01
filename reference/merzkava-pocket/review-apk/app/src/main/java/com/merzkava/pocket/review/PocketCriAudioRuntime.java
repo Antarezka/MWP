@@ -45,7 +45,7 @@ import java.util.concurrent.atomic.AtomicLong;
 import org.json.JSONObject;
 
 /**
- * One CRI AtomEx runtime owns every sound emitted by Pocket.
+ * Native CRI AtomEx runtime for remaining RPG/native channels. Pocket vinyl playback is migrating to Web Audio.
  * All commands are serialized before entering JNI; channels are isolated players
  * inside the same CRI mixer, not independent Android/WebView audio engines.
  */
