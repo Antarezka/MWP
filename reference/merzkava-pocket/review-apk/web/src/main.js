@@ -95,7 +95,7 @@ function applyFloatingRenderMode(mode) {
   engine.pauseOnDocumentHidden = mode !== "window";
   if (bubbleVisualSuspended) engine.pause();
   else engine.resume();
-  // The CRI player keeps running in every window mode; only this visual RAF is
+  // Pocket Web Audio keeps running in every window mode; only this visual RAF is
   // suspended while the TV bubble hides the WebView.
   activeTurntableMotion?.setRenderEnabled(!bubbleVisualSuspended);
   activeRpg?.setSuspended(bubbleVisualSuspended);
@@ -559,7 +559,7 @@ function syncAudioUI() {
           : state.isPlaying && !state.needleDown
             ? "MOTOR SPIN-UP · STYLUS RAISED"
             : state.isPlaying
-              ? "PLAYING · CRI AUDIO"
+              ? "PLAYING · WEB AUDIO"
               : state.isPaused
                 ? "PAUSED · NEEDLE LIFTED"
                 : "NEEDLE LIFTED · READY";
@@ -814,7 +814,7 @@ function mountAudioSettings() {
     if (!changed) return;
     pendingRecordPlacement = trackId;
     if (vinylDesigns.getState().mode === "auto") vinylDesigns.rotateRandom("track-change");
-    // Keep the sleeve parked until the selected CRI stream reports PLAYING.
+    // Keep the sleeve parked until the selected Web Audio source reports PLAYING.
     syncAudioUI();
   });
   importOverlay?.querySelector("[data-audio-import-close]")?.addEventListener("click",hideImportOverlay);
@@ -1644,7 +1644,7 @@ function showSplash() {
   const animations=[];
   const complete=()=>{
     if(cancelled)return;
-    // Startup sound order: splash -> record placement cue -> CRI BGM fade-in.
+    // Startup sound order: splash -> record placement cue -> Web Audio BGM fade-in.
     audioDirector.startStartupSequence();
     renderHome();
   };
@@ -1852,7 +1852,7 @@ function renderPage(destination, transitionDuration=420) {
       <details class="legal-credits">
         <summary><span>LEGAL & CREDITS</span><small>LICENCES · ATTRIBUTIONS · OPEN-SOURCE NOTICES</small></summary>
         <div class="legal-credits-body">
-          <p><b>VINYL SURFACE NOISE</b> · “Warm organic vinyl record crackle #6” — Sdanezis / Pixabay. Converted for use as a CRI-managed loop under the Pixabay Content License; not offered as a standalone audio file. <span class="legal-source-credit">SOURCE · PIXABAY / SDANEZIS</span></p>
+          <p><b>VINYL SURFACE NOISE</b> · “Warm organic vinyl record crackle #6” — Sdanezis / Pixabay. Converted for use as a Web Audio-managed loop under the Pixabay Content License; not offered as a standalone audio file. <span class="legal-source-credit">SOURCE · PIXABAY / SDANEZIS</span></p>
           <p><b>DAILY LOGIN WEATHER</b> · Weather data by <a href="https://open-meteo.com/" target="_blank" rel="noopener">Open-Meteo</a>, using a representative reference point from the phone IANA time zone. No GPS, IP geolocation, Android location service or location permission is used. Weather data is CC BY 4.0; the free API is for non-commercial use. <span class="legal-source-credit">SOURCE · OPEN-METEO / IANA TZDB</span></p>
           <p><b>CRI ADX LE RUNTIME</b> · This application includes CRI ADX LE runtime libraries. You may not reverse engineer, decompile nor disassemble these runtime libraries. You may not reuse these runtime libraries and/or any part thereof for your software development. CRI Middleware retains all rights to its runtime libraries.</p>
       <p>Pocket music, turntable cues, and vinyl ambience use isolated browser Web Audio buses. Supported imported WAV records are routed through Pocket's private same-origin endpoint (WebView streaming still needs validation); CRI-only ADX imports are not listed as playable.</p>
