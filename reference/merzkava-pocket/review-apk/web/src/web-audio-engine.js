@@ -101,9 +101,9 @@ export function createWebAudioEngine({
     item.gain.gain.setValueAtTime(item.gain.gain.value, t);
     if (duration > 0) {
       item.gain.gain.linearRampToValueAtTime(0, t + duration);
-      item.source.stop(t + duration + 0.02);
+      try { item.source.stop(t + duration + 0.02); } catch {}
     } else {
-      item.source.stop();
+      try { item.source.stop(); } catch {}
     }
     return true;
   }
