@@ -331,3 +331,24 @@ test("Pocket transient focus loss during loading cancels stale playback and rest
   assert.equal(musicPlayCount, 2, "focus gain should create one fresh music source after the pending request was cancelled");
   assert.ok(playCount >= musicPlayCount, "mechanical and ambience cues may add their own sources");
 });
+
+test("Pocket Web Audio keeps Android focus and MediaSession synchronized in floating modes", async () => {
+  const engine = fakeEngine();
+  const nativeCalls = [];
+  const native = {
+    requestWebAudioFocus() { nativeCalls.push(["focus-request"]); return true; },
+    releaseWebAudioFocus() { nativeCalls.push(["focus-release"]); },
+    updateWebAudioMediaState(title, state, position) {
+      nativeCalls.push(["media", title, state, position]);
+    }
+  };
+  const adapter = createPocketWebAudioAdapter({ engine, native });
+  assert.equal(await adapter.startPlayback(), true);
+  assert.ok(nativeCalls.some(call => call[0] === "focus-request"));
+  assert.ok(nativeCalls.some(call => call[0] === "media" && call[2] === "playing"));
+  assert.equal(await adapter.resumeAudioContext(), true);
+  assert.ok(engine.calls.some(call => call[0] === "context-resume"));
+  await adapter.stop(0);
+  assert.ok(nativeCalls.some(call => call[0] === "focus-release"));
+  assert.ok(nativeCalls.some(call => call[0] === "media" && call[2] === "idle"));
+});
