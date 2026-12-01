@@ -18,11 +18,32 @@ function bake(img, sp) {
   return { img: base, white, w, h };
 }
 /** load (and recolour) the portraits for these species; resolves when every one is ready */
-export function loadMonsterArt(base, species) {
-  const root = base + "game-art/monsters/", jobs = [], raw = new Map();
+export function loadMonsterArt(base, species, onProgress = () => {}) {
+  const root = base + "game-art/monsters/", raw = new Map();
+  const unique = [...new Map(species.map((sp) => [keyOf(sp), sp])).values()];
+  let completed = 0;
+  const total = Math.max(1, unique.length);
   const getRaw = (art) => { if (!raw.has(art)) raw.set(art, loadImg(`${root}${art}.png`)); return raw.get(art); };
-  for (const sp of species) { const k = keyOf(sp); if (store.get(k) && store.get(k) !== "loading") continue; store.set(k, "loading"); jobs.push(getRaw(sp.art).then((img) => store.set(k, img ? bake(img, sp) : null))); }
-  return Promise.all(jobs);
+  onProgress(0, "Preparing creature portraits");
+  const jobs = [];
+  for (const sp of unique) {
+    const k = keyOf(sp), existing = store.get(k);
+    if (existing && existing !== "loading") {
+      completed += 1;
+      continue;
+    }
+    store.set(k, "loading");
+    jobs.push(getRaw(sp.art).then((img) => {
+      store.set(k, img ? bake(img, sp) : null);
+      completed += 1;
+      onProgress(completed / total, "Preparing creature portraits");
+    }));
+  }
+  onProgress(completed / total, "Preparing creature portraits");
+  return Promise.all(jobs).then((result) => {
+    onProgress(1, "Creature portraits ready");
+    return result;
+  });
 }
 export const monsterSprite = (sp) => { const s = store.get(keyOf(sp)); return s && s !== "loading" ? s : null; };
 
