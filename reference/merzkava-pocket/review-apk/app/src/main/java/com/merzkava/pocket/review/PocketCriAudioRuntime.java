@@ -183,6 +183,8 @@ public final class PocketCriAudioRuntime {
     private volatile String mediaPlaybackStatus = "idle";
     private volatile long currentMusicDurationMs;
     private volatile long mediaPositionBaseMs;
+    private volatile long webAudioPositionMs;
+    private volatile boolean webAudioMediaMode;
     private volatile long lastMediaNotificationUpdateAt;
     private volatile File currentMusicFile;
     private volatile AudioMetadata currentMusicMetadata;
@@ -1155,6 +1157,7 @@ public final class PocketCriAudioRuntime {
     }
 
     private long currentMediaPositionMs() {
+        if (webAudioMediaMode) return Math.max(0L, webAudioPositionMs);
         long duration = currentMusicDurationMs;
         if (duration <= 0L || !initialized || disposed) return 0L;
         long elapsed = nativeGetTime(CHANNEL_MUSIC);
@@ -1710,6 +1713,46 @@ public final class PocketCriAudioRuntime {
             case 4: return "error";
             default: return "idle";
         }
+    }
+
+    /** Request Android audio focus for browser-based Pocket playback. */
+    public boolean requestWebAudioFocus() {
+        if (!initialize()) return false;
+        requestMusicFocus();
+        return focusHeld;
+    }
+
+    /** Release focus only when neither the Pocket native channels nor RPG channels are active. */
+    public void releaseWebAudioFocus() {
+        if (musicStreamActive || ambienceStreamActive) return;
+        if (initialized && !disposed) {
+            for (int channel : GAME_CHANNELS) {
+                int status = nativeGetStatus(channel);
+                if (status == 1 || status == 2) return;
+            }
+        }
+        abandonMusicFocus();
+    }
+
+    /** Keep Android's media notification/session synchronized with the Web Audio vinyl player. */
+    public void updateWebAudioMediaState(String title, String state, long positionMs) {
+        final String safeTitle = title == null ? "" : title.trim();
+        final String safeState = state == null ? "idle" : state.trim().toLowerCase(Locale.ROOT);
+        final long safePosition = Math.max(0L, positionMs);
+        mainHandler.post(() -> {
+            if (disposed) return;
+            webAudioMediaMode = true;
+            currentTrackTitle = safeTitle;
+            mediaPlaybackStatus = safeState;
+            webAudioPositionMs = safePosition;
+            currentMusicDurationMs = 0L;
+            if ("idle".equals(safeState) || "error".equals(safeState)) {
+                webAudioMediaMode = false;
+                currentTrackTitle = "";
+                mediaPlaybackStatus = "idle";
+            }
+            updateMediaNotification();
+        });
     }
 
     private void requestMusicFocus() {
