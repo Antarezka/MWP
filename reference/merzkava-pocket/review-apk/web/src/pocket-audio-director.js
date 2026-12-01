@@ -58,6 +58,7 @@ export function createPocketAudioDirector({
       title:String(item.title || "Untitled record").slice(0,80),
       extension:String(item.extension || "WAV").toUpperCase(),
       mimeType:String(item.mimeType || "audio/wav"),
+      url:String(item.url || ""),
       custom:true
     }));
 
