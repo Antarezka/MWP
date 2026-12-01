@@ -52,6 +52,7 @@ export function createPocketWebAudioAdapter({
   let currentTrackId = null;
   let ambienceActive = false;
   let resumeAfterFocusLoss = false;
+  let focusDucked = false;
   let destroyed = false;
   let generation = 0;
   const custom = new Map();
@@ -299,13 +300,13 @@ export function createPocketWebAudioAdapter({
     async setMusicVolume(value) {
       musicVolume = Math.max(0, Math.min(100, Math.round(Number(value) || 0)));
       persist("mp-audio-music-volume", musicVolume);
-      engine.setBusVolume("pocketMusic", clamp(musicVolume), 120);
+      engine.setBusVolume("pocketMusic", clamp(musicVolume) * (focusDucked ? 0.25 : 1), 120);
       notify();
     },
     async setAmbienceVolume(value) {
       ambienceVolume = Math.max(0, Math.min(100, Math.round(Number(value) || 0)));
       persist("mp-audio-ambience-volume", ambienceVolume);
-      engine.setBusVolume("pocketAmbience", clamp(ambienceVolume), 120);
+      engine.setBusVolume("pocketAmbience", clamp(ambienceVolume) * (focusDucked ? 0.25 : 1), 120);
       if (ambienceVolume === 0 && ambienceActive) {
         engine.stop("pocket:vinyl-ambience", 180);
         ambienceActive = false;
@@ -315,7 +316,7 @@ export function createPocketWebAudioAdapter({
     async setEffectsVolume(value) {
       effectsVolume = Math.max(0, Math.min(100, Math.round(Number(value) || 0)));
       persist("mp-audio-effects-volume", effectsVolume);
-      engine.setBusVolume("pocketMechanical", clamp(effectsVolume), 120);
+      engine.setBusVolume("pocketMechanical", clamp(effectsVolume) * (focusDucked ? 0.25 : 1), 120);
       notify();
     },
     async stop(fadeMs = 250) {
@@ -352,12 +353,14 @@ export function createPocketWebAudioAdapter({
         return true;
       }
       if (action === "duck") {
+        focusDucked = true;
         engine.setBusVolume("pocketMusic", clamp(musicVolume) * 0.25, 150);
         engine.setBusVolume("pocketAmbience", clamp(ambienceVolume) * 0.25, 150);
         engine.setBusVolume("pocketMechanical", clamp(effectsVolume) * 0.25, 150);
         return true;
       }
       if (action === "gain") {
+        focusDucked = false;
         engine.setBusVolume("pocketMusic", clamp(musicVolume), 180);
         engine.setBusVolume("pocketAmbience", clamp(ambienceVolume), 180);
         engine.setBusVolume("pocketMechanical", clamp(effectsVolume), 180);
