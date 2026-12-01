@@ -91,6 +91,7 @@ export function createPocketWebAudioAdapter({
   function setStatus(value, message = "") {
     status = value;
     error = value === "error" ? String(message || "Web Audio playback failed.") : "";
+    if (value === "error" && startupSequence !== "idle") startupSequence = "error";
     pausePending = false;
     notify();
   }
@@ -220,6 +221,7 @@ export function createPocketWebAudioAdapter({
     updateCustomTracks,
     selectTrack(id) {
       if (!allTracks().some(track => track.id === id) || id === selectedTrack) return false;
+      startupSequence = "idle";
       if (currentTrackId) engine.stop(currentTrackId, 180);
       void playTrack(id, { restart: true });
       return true;
@@ -241,10 +243,21 @@ export function createPocketWebAudioAdapter({
       return playTrack(selectedTrack, { restart: false });
     },
     async startStartupSequence() {
+      if (startupSequence !== "idle") return false;
+      startupSequence = "music";
+      notify();
       const ok = await playTrack(selectedTrack, { restart: true, fadeMs: 700 });
-      if (!ok) return false;
+      if (!ok) {
+        startupSequence = "error";
+        notify();
+        return false;
+      }
+      startupSequence = "record-placement";
+      notify();
       await playEffect("record-placement");
       await startAmbience();
+      startupSequence = "complete";
+      notify();
       return true;
     },
     async toggleNeedle() {
