@@ -30,6 +30,11 @@ const audioDirector = createPocketAudioDirector({
     if (vinylDesigns.getState().mode === "auto") vinylDesigns.rotateRandom("track-end");
   }
 });
+// Android may suspend Web Audio while the Activity is backgrounded. Keep this
+// lifecycle hook optional until the Web Audio adapter replaces the CRI director.
+window.addEventListener("pocket:native-resume", () => {
+  void audioDirector.resumeAudioContext?.();
+});
 // Begin the sequential, low-priority boot cache pass before login/splash completes.
 // It does not start audio or alter the CRI renderer; startup playback queues behind it.
 try { native?.criPrewarmMusicLibrary?.(audioDirector.getState().track); } catch {}
