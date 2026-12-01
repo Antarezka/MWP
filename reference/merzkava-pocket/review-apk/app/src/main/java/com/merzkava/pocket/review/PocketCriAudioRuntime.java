@@ -1737,7 +1737,7 @@ public final class PocketCriAudioRuntime {
     /** Keep Android's media notification/session synchronized with the Web Audio vinyl player. */
     public void updateWebAudioMediaState(String title, String state, long positionMs) {
         final String safeTitle = title == null ? "" : title.trim();
-        final String safeState = state == null ? "idle" : state.trim().toLowerCase(Locale.ROOT);
+        final String safeState = state == null ? "idle" : state.trim().toLowerCase(java.util.Locale.ROOT);
         final long safePosition = Math.max(0L, positionMs);
         mainHandler.post(() -> {
             if (disposed) return;
