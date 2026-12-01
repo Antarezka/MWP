@@ -231,9 +231,14 @@ export function createPocketWebAudioAdapter({
       if (status === "paused" && currentTrackId) {
         try {
           await engine.resumeTrack(currentTrackId, { volume: clamp(musicVolume), fadeMs: 180 });
+          if (ambienceActive) {
+            await engine.resumeTrack("pocket:vinyl-ambience", {
+              volume: clamp(ambienceVolume), fadeMs: 180
+            });
+          }
           setStatus("playing");
           return true;
-        } catch { setStatus("error"); return false; }
+        } catch (cause) { setStatus("error", cause?.message); return false; }
       }
       return playTrack(selectedTrack, { restart: false });
     },
@@ -249,8 +254,10 @@ export function createPocketWebAudioAdapter({
         pausePending = true;
         notify();
         const ok = engine.pause(currentTrackId);
-        if (ok) setStatus("paused");
-        else { pausePending = false; notify(); }
+        if (ok) {
+          if (ambienceActive) engine.pause("pocket:vinyl-ambience");
+          setStatus("paused");
+        } else { pausePending = false; notify(); }
         return ok;
       }
       return this.startPlayback();
