@@ -26,22 +26,9 @@ const vinylDesigns = createVinylDesignController({ onChange: syncAudioUI });
 const webAudioEngine = createWebAudioEngine();
 const audioDirector = createPocketWebAudioAdapter({
   engine: webAudioEngine,
+  native,
   customTracks: readNativeMusicLibrary(),
-  onState: state => {
-    syncAudioUI();
-    try {
-      native?.updateWebAudioMediaState?.(
-        state.title,
-        state.status,
-        Math.round(webAudioEngine.currentTime("pocket:music") * 1000)
-      );
-      if (state.status === "preparing" || state.status === "playing") {
-        native?.requestWebAudioFocus?.();
-      } else {
-        native?.releaseWebAudioFocus?.();
-      }
-    } catch {}
-  },
+  onState: syncAudioUI,
   onPlaybackCycle: () => {
     if (vinylDesigns.getState().mode === "auto") vinylDesigns.rotateRandom("track-end");
   }
