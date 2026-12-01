@@ -1,9 +1,10 @@
 /**
  * Pocket Web Audio adapter.
  *
- * This is the browser-side replacement boundary for the old CRI director.
- * It is deliberately dependency-injected and is not wired into main.js until
- * the generated asset bundle and Android import/media bridge are integrated.
+ * This is the browser-side Pocket playback director. It replaces the CRI
+ * director for Pocket's built-in music and supported imported WAV tracks.
+ * RPG playback and CRI build dependencies remain separate until their own
+ * migration and Android validation are complete.
  */
 export const POCKET_WEB_AUDIO_TRACKS = Object.freeze({
   happy: "happy.ogg",
