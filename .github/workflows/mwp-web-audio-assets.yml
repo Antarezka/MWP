@@ -29,6 +29,10 @@ jobs:
           repository: Antarezka/Merzkava-Pocket
           ref: main
           path: source-pocket-main
+      - name: Install FFmpeg
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y ffmpeg
       - name: Prepare original Pocket audio for Web Audio
         run: |
           set -euo pipefail
