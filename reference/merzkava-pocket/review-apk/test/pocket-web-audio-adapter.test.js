@@ -153,3 +153,17 @@ test("Pocket adapter restores the saved record and mixer levels on creation", ()
     else delete globalThis.localStorage;
   }
 });
+
+
+test("Pocket pause and resume keeps vinyl ambience in sync with music", async () => {
+  const engine = fakeEngine();
+  const adapter = createPocketWebAudioAdapter({ engine });
+  assert.equal(await adapter.startStartupSequence(), true);
+  assert.equal(adapter.getState().ambienceStatus, "playing");
+  assert.equal(await adapter.toggleNeedle(), true);
+  assert.ok(engine.calls.some(call => call[0] === "pause" && call[1] === "pocket:music"));
+  assert.ok(engine.calls.some(call => call[0] === "pause" && call[1] === "pocket:vinyl-ambience"));
+  assert.equal(await adapter.startPlayback(), true);
+  assert.ok(engine.calls.some(call => call[0] === "resume" && call[1] === "pocket:music"));
+  assert.ok(engine.calls.some(call => call[0] === "resume" && call[1] === "pocket:vinyl-ambience"));
+});
