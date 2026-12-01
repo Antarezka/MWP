@@ -210,8 +210,8 @@ public final class PocketNativeBridge {
                 if (track == null) continue;
                 JSONObject copy = new JSONObject(track.toString());
                 String id = copy.optString("id", "").toLowerCase(Locale.ROOT);
-                String extension = copy.optString("extension", "").toLowerCase(Locale.ROOT);
-                if (id.matches("[a-f0-9-]{36}") && "wav".equals(extension)) {
+                String mimeType = copy.optString("mimeType", "").toLowerCase(Locale.ROOT);
+                if (id.matches("[a-f0-9-]{36}") && "audio/wav".equals(mimeType)) {
                     File wav = new File(new File(activity.getFilesDir(), "music"), id + ".wav");
                     if (wav.isFile()) copy.put("url", MainActivity.CUSTOM_AUDIO_BASE_URL + id);
                 }
