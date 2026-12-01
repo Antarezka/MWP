@@ -234,11 +234,13 @@ export function createPocketWebAudioAdapter({
       if (status === "playing") return true;
       if (status === "paused" && currentTrackId) {
         try {
-          await engine.resumeTrack(currentTrackId, { volume: 1, fadeMs: 180 });
+          const resumed = await engine.resumeTrack(currentTrackId, { volume: 1, fadeMs: 180 });
+          if (!resumed) return playTrack(selectedTrack, { restart: false, fadeMs: 180 });
           if (ambienceActive) {
-            await engine.resumeTrack("pocket:vinyl-ambience", {
+            const ambienceResumed = await engine.resumeTrack("pocket:vinyl-ambience", {
               volume: 1, fadeMs: 180
             });
+            if (!ambienceResumed && ambienceVolume > 0) await startAmbience();
           } else if (ambienceVolume > 0) {
             await startAmbience();
           }
@@ -347,10 +349,15 @@ export function createPocketWebAudioAdapter({
     async handleAudioFocusChange(change) {
       const action = String(change || "").toLowerCase();
       if (action === "loss" || action === "loss-transient") {
-        resumeAfterFocusLoss = action === "loss-transient" && status === "playing";
+        resumeAfterFocusLoss = action === "loss-transient" &&
+          (status === "playing" || status === "preparing");
         if (status === "playing" && currentTrackId) {
           engine.pause(currentTrackId);
           if (ambienceActive) engine.pause("pocket:vinyl-ambience");
+          setStatus("paused");
+        } else if (status === "preparing") {
+          // Invalidate an in-flight fetch/decode so it cannot start after focus is gone.
+          ++generation;
           setStatus("paused");
         }
         return true;
