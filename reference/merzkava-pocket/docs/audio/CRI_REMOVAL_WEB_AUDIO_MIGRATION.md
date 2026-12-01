@@ -171,3 +171,16 @@ The Web Audio engine is only a tested-by-design foundation until its tests actua
 - The adapter also keeps the duck multiplier active if the user moves a mixer slider during an interruption.
 - GitHub Actions [46763696094](https://github.com/Antarezka/MWP/actions/runs/46763696094) passed **23/23 JavaScript tests**, including focus-loss/recovery and mixer-duck coverage.
 - The Android Java change has been reviewed against the existing runtime's imports and callback flow. The latest Vite production bundle also passed in [46763696137](https://github.com/Antarezka/MWP/actions/runs/46763696137), including checks for all 14 generated assets. The MWP branch still has no verified Android APK compile/device run. MediaSession metadata/notification ownership is not yet decoupled from the CRI runtime.
+
+
+### Pocket ambience re-enable while paused
+
+- Fixed a mixer/lifecycle edge case: if the user turns vinyl ambience off and then turns it back on while the record is paused, resuming playback now restarts the ambience loop instead of leaving the music playing alone.
+- Regression coverage: [46764208657](https://github.com/Antarezka/MWP/actions/runs/46764208657) passed **24/24 tests**.
+
+### One-shot Web Audio source completion
+
+- Added an optional `onEnded` callback for non-looping Web Audio sources. This lets callers release one-shot effect handles when the browser reports the source has finished, rather than retaining every mechanical cue ID until app shutdown.
+- Pocket mechanical cues now use this completion callback to remove finished IDs from the adapter's active-effect set.
+- Regression coverage: [46764398278](https://github.com/Antarezka/MWP/actions/runs/46764398278) passed **25/25 tests**.
+- Neither change switches production playback to Web Audio. The current `main.js` still creates the CRI-backed director; Android MediaSession extraction and actual WebView/APK playback remain open gates.
