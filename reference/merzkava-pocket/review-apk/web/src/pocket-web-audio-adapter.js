@@ -51,6 +51,7 @@ export function createPocketWebAudioAdapter({
   let startupSequence = "idle";
   let currentTrackId = null;
   let ambienceActive = false;
+  let resumeAfterFocusLoss = false;
   let destroyed = false;
   let generation = 0;
   const custom = new Map();
@@ -338,6 +339,33 @@ export function createPocketWebAudioAdapter({
     async resumeAudioContext() {
       try { return await engine.resume(); }
       catch { return false; }
+    },
+    async handleAudioFocusChange(change) {
+      const action = String(change || "").toLowerCase();
+      if (action === "loss" || action === "loss-transient") {
+        resumeAfterFocusLoss = action === "loss-transient" && status === "playing";
+        if (status === "playing" && currentTrackId) {
+          engine.pause(currentTrackId);
+          if (ambienceActive) engine.pause("pocket:vinyl-ambience");
+          setStatus("paused");
+        }
+        return true;
+      }
+      if (action === "duck") {
+        engine.setBusVolume("pocketMusic", clamp(musicVolume) * 0.25, 150);
+        engine.setBusVolume("pocketAmbience", clamp(ambienceVolume) * 0.25, 150);
+        engine.setBusVolume("pocketMechanical", clamp(effectsVolume) * 0.25, 150);
+        return true;
+      }
+      if (action === "gain") {
+        engine.setBusVolume("pocketMusic", clamp(musicVolume), 180);
+        engine.setBusVolume("pocketAmbience", clamp(ambienceVolume), 180);
+        engine.setBusVolume("pocketMechanical", clamp(effectsVolume), 180);
+        const shouldResume = resumeAfterFocusLoss;
+        resumeAfterFocusLoss = false;
+        return shouldResume ? this.startPlayback() : true;
+      }
+      return false;
     },
     // Exposed for deterministic tests and future media-session integration.
     playEffect,
