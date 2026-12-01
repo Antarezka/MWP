@@ -130,3 +130,10 @@ The Web Audio engine is only a tested-by-design foundation until its tests actua
 - Persisted selected track and Pocket mixer values using the existing localStorage keys, preserving user preferences across app restarts.
 - Added two adapter tests for the synchronous selection contract and UI state shape. GitHub Actions run [46760386254](https://github.com/Antarezka/MWP/actions/runs/46760386254) completed successfully: **13/13 tests passed** (10 Pocket adapter tests + 3 Web Audio engine tests).
 - This does not wire the adapter into `main.js`, replace Android MediaSession/audio focus, or remove CRI. The app continues using the existing CRI runtime until those compatibility gates are complete.
+
+
+## Preference restoration verification
+
+- The Web Audio adapter now restores the selected record and all three mixer values from the existing Pocket localStorage keys at construction time, applies those levels to the dedicated Web Audio buses before playback, and hydrates the imported WAV playlist before the first UI state read.
+- A regression test caught that the initial implementation had not actually invoked the extracted custom-track hydrator or applied initial bus gains. The constructor path was corrected rather than weakening the test.
+- Final validation on commit `33e4d2626a07411efb81a11dd7fc2ec370471475`: [GitHub Actions run 46760888051](https://github.com/Antarezka/MWP/actions/runs/46760888051) **SUCCESS — 14/14 tests passed** (11 Pocket adapter tests + 3 Web Audio engine tests).
