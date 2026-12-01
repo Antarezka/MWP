@@ -184,3 +184,11 @@ The Web Audio engine is only a tested-by-design foundation until its tests actua
 - Pocket mechanical cues now use this completion callback to remove finished IDs from the adapter's active-effect set.
 - Regression coverage: [46764398278](https://github.com/Antarezka/MWP/actions/runs/46764398278) passed **25/25 tests**.
 - Neither change switches production playback to Web Audio. The current `main.js` still creates the CRI-backed director; Android MediaSession extraction and actual WebView/APK playback remain open gates.
+
+
+### Audio-focus interruption during pending loads
+
+- Fixed a race where Android audio focus could be lost while a Pocket track was still fetching/decoding. The adapter now invalidates the pending request, enters a paused state, and prevents the stale load from starting after focus has moved elsewhere.
+- On transient focus regain, if there is no paused Web Audio source to resume, the adapter starts a fresh source instead of incorrectly reporting playback as active with no sound.
+- Regression coverage: [46764567830](https://github.com/Antarezka/MWP/actions/runs/46764567830) passed **26/26 tests**, including a deliberately delayed track load interrupted by focus loss.
+- This is still JavaScript/fake-engine coverage. Native focus delivery has not yet been verified on an Android device.
