@@ -215,9 +215,14 @@ The Web Audio engine is only a tested-by-design foundation until its tests actua
 - **Validation boundary:** this is source-level transition inspection plus Node/fake-engine tests. It is not a live Android bubble/mini-window playback test. APK build and physical-device checks are still required to verify that Android does not suspend Web Audio unexpectedly while the Activity is backgrounded, and to verify touch/overlay behavior on-device.
 
 
-### Gameplay entry loading and BGM hand-off
+### Separate app-menu, game-menu, and gameplay BGM transitions
 
-- New Game and Continue now share a dedicated gameplay-entry loading transition. The Pocket/game-menu theme fades out first; the gameplay `day` track is not started until the destination world has been initialized, rendered for two frames, and the loading curtain has faded away.
+The two hand-offs are separate and must not be conflated:
+
+1. **App Main Menu → Game Main Menu:** selecting the Game route fades out only the app-shell Main Menu BGM (`audioDirector.stop(1100)`). The Game's initial loading scene runs; when `showMenu()` displays the RPG Game Main Menu, it starts the RPG's own `menu` BGM. That is the music heard while the Game Main Menu is open.
+2. **Game Main Menu → Gameplay:** selecting New Game or Continue fades out only the RPG Game Main Menu `menu` BGM (`music.stop(0.55)`). The gameplay-entry loading transition then prepares the character and destination world. The gameplay `day` BGM starts only after the destination world has been initialized, rendered for two frames, and the loading curtain has faded away.
+
+- New Game and Continue share that dedicated gameplay-entry loading transition. The app-shell Main Menu BGM is not part of this second hand-off.
 - Progress is reported by the character-model decoder, destination-area preparation (including zone creature portraits and NPC models), and gameplay initialization. The weighted progress aggregator is monotonic and clamps stage reports; its weights are an estimate of work share, not a byte-accurate estimate of remaining wall-clock time.
 - Continue preloads the saved destination area and constructs the engine directly on that world. It no longer starts gameplay music and then asynchronously travels from Home to the saved area.
 - The loading scene has a minimum presentation window, a fade-out, duplicate-entry protection, and Retry / Back to Menu handling if preparation fails.
