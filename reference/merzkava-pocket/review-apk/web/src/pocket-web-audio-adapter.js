@@ -255,6 +255,7 @@ export function createPocketWebAudioAdapter({
       if (status === "playing") return true;
       if (status === "paused" && currentTrackId) {
         try {
+          try { native?.requestWebAudioFocus?.(); } catch {}
           const resumed = await engine.resumeTrack(currentTrackId, { volume: 1, fadeMs: 180 });
           if (!resumed) return playTrack(selectedTrack, { restart: false, fadeMs: 180 });
           if (ambienceActive) {
