@@ -39,9 +39,32 @@ jobs:
           mkdir -p "$RUNNER_TEMP/web-audio-assets"
           bash mwp/reference/merzkava-pocket/review-apk/scripts/prepare-web-audio-assets.sh \
             source-pocket-audio source-pocket-main "$RUNNER_TEMP/web-audio-assets"
+      - name: Stage generated audio into the Vite public directory
+        run: |
+          set -euo pipefail
+          mkdir -p mwp/reference/merzkava-pocket/review-apk/web/public/audio
+          cp "$RUNNER_TEMP"/web-audio-assets/* mwp/reference/merzkava-pocket/review-apk/web/public/audio/
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Build Pocket WebView bundle with generated audio
+        working-directory: mwp/reference/merzkava-pocket/review-apk
+        run: |
+          set -euo pipefail
+          npm install --no-audit --no-fund
+          npm run build
+          test -s dist/audio/happy.ogg
+          test -s dist/audio/vinyl-surface-noise.ogg
+          test -s dist/audio/official-theme-7.ogg
       - uses: actions/upload-artifact@v4
         with:
           name: pocket-web-audio-assets
           path: ${{ runner.temp }}/web-audio-assets/
+          if-no-files-found: error
+          retention-days: 7
+      - uses: actions/upload-artifact@v4
+        with:
+          name: pocket-web-audio-dist
+          path: mwp/reference/merzkava-pocket/review-apk/dist/
           if-no-files-found: error
           retention-days: 7
