@@ -11,8 +11,11 @@ on:
       - "reference/merzkava-pocket/review-apk/test/pocket-web-audio-adapter.test.js"
       - "reference/merzkava-pocket/review-apk/app/src/main/java/com/merzkava/pocket/review/MainActivity.java"
       - "reference/merzkava-pocket/review-apk/app/src/main/java/com/merzkava/pocket/review/PocketNativeBridge.java"
+      - "reference/merzkava-pocket/review-apk/app/src/main/AndroidManifest.xml"
+      - "reference/merzkava-pocket/review-apk/app/src/main/res/**"
       - "reference/merzkava-pocket/review-apk/web/src/game/**"
       - "reference/merzkava-pocket/review-apk/test/game-loading-progress.test.js"
+      - "reference/merzkava-pocket/review-apk/test/android-launcher-icon.test.js"
       - ".github/workflows/mwp-web-audio-migration.yml"
   pull_request:
     branches:
@@ -20,6 +23,9 @@ on:
     paths:
       - "reference/merzkava-pocket/review-apk/web/src/web-audio-engine.js"
       - "reference/merzkava-pocket/review-apk/test/web-audio-engine.test.js"
+      - "reference/merzkava-pocket/review-apk/app/src/main/AndroidManifest.xml"
+      - "reference/merzkava-pocket/review-apk/app/src/main/res/**"
+      - "reference/merzkava-pocket/review-apk/test/android-launcher-icon.test.js"
       - "reference/merzkava-pocket/review-apk/web/src/game/**"
       - "reference/merzkava-pocket/review-apk/test/game-loading-progress.test.js"
       - ".github/workflows/mwp-web-audio-migration.yml"
@@ -36,6 +42,6 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: "22"
-      - name: Run isolated Web Audio engine tests
+      - name: Run Web Audio, gameplay loading, and Android launcher icon tests
         working-directory: reference/merzkava-pocket/review-apk
-        run: node --test test/web-audio-engine.test.js test/pocket-web-audio-adapter.test.js test/game-loading-progress.test.js
+        run: node --test test/web-audio-engine.test.js test/pocket-web-audio-adapter.test.js test/game-loading-progress.test.js test/android-launcher-icon.test.js
