@@ -26,7 +26,11 @@ export class GameEngine {
     const st = this.eco.state, w = this.world, sp = st.position && Number.isFinite(st.position.x) ? st.position : { x: (w.spawn.c + 0.5) * w.tile, y: (w.spawn.r + 0.5) * w.tile };
     this.player.x = sp.x; this.player.y = sp.y;
     this._bind(); this.resize();
-    this.refreshFacilities();
+    // A saved journey may begin in a non-home area. Apply that already-loaded
+    // destination like a completed area transition: place NPCs, center the
+    // camera, restore the player position and populate the area's mobs.
+    if (this.areaId !== "home") this._applyWorld(w, this.areaId, null, { pos: st.position });
+    else this.refreshFacilities();
     this.offChange = this.eco.on("change", () => this.refreshFacilities());
   }
   setAppearanceSheet(spec) { this.player.sheet = buildSheet(this.kit, spec, { scale: this.opts?.sheetScale || 0.8 }); }
