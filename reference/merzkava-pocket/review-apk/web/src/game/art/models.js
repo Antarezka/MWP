@@ -47,17 +47,32 @@ async function decode(url) {
 export class ModelKit {
   get cell() { return CELL; }
   constructor(root) { this.root = root.replace(/\/$/, ""); this.models = {}; this._rc = new Map(); }
-  async load(id) {
-    if (this.models[id]) return this.models[id];
+  async load(id, { onProgress = () => {} } = {}) {
+    if (this.models[id]) { onProgress(1, "Character model ready"); return this.models[id]; }
     const meta = await (await fetch(`${this.root}/models/${id}/model.json`)).json(), views = {};
-    await Promise.all(Object.entries(meta.views).map(async ([k, v]) => {
-      const o = { ...v, packed: await decode(`${this.root}/models/${id}/${v.file}`) };
-      if (v.blank) o.blankPacked = await decode(`${this.root}/models/${id}/${v.blank}`);
-      views[k] = o;
-    }));
+    const jobs = [];
+    for (const [k, v] of Object.entries(meta.views || {})) {
+      jobs.push(async () => {
+        const o = { ...v, packed: await decode(`${this.root}/models/${id}/${v.file}`) };
+        if (v.blank) o.blankPacked = await decode(`${this.root}/models/${id}/${v.blank}`);
+        views[k] = o;
+      });
+    }
     const walk = {};   // optional walking-pose views (one stride pose per direction, from the paired walking sheet)
-    if (meta.walk) await Promise.all(Object.entries(meta.walk).map(async ([k, v]) => { walk[k] = { ...v, packed: await decode(`${this.root}/models/${id}/${v.file}`) }; }));
-    return (this.models[id] = { id, meta, views, walk, info: MODEL_INFO[id] || { hip: 0.78 }, base: meta.base });
+    for (const [k, v] of Object.entries(meta.walk || {})) {
+      jobs.push(async () => { walk[k] = { ...v, packed: await decode(`${this.root}/models/${id}/${v.file}`) }; });
+    }
+    let completed = 0;
+    const total = Math.max(1, jobs.length);
+    onProgress(0, "Reading character model");
+    await Promise.all(jobs.map(async (job) => {
+      await job();
+      completed += 1;
+      onProgress(completed / total, "Loading character views");
+    }));
+    const model = (this.models[id] = { id, meta, views, walk, info: MODEL_INFO[id] || { hip: 0.78 }, base: meta.base });
+    onProgress(1, "Character model ready");
+    return model;
   }
   has(id) { return !!this.models[id]; }
   hasWalk(id) { const m = this.models[id]; return !!m && Object.keys(m.walk || {}).length > 0; }
