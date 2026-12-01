@@ -45,6 +45,12 @@
 .gl-bar>i{display:block;height:100%;width:0;border-radius:999px;background:repeating-linear-gradient(45deg,#ffb2c8 0 12px,#ffc9d9 12px 24px);transition:width .25s}
 .gl-msg{position:absolute;left:0;right:0;bottom:4%;text-align:center;font-size:13px;color:#9a6f86;font-weight:600;letter-spacing:.06em}
 .gl-pct{position:absolute;right:13%;bottom:9.9%;font-size:12px;font-weight:800;color:#8e5c78;mix-blend-mode:multiply}
+.gl-transition-kicker{margin-top:10px!important;font-size:10px!important;font-weight:800;letter-spacing:.18em;color:#94677f!important}
+.gl.gl-out{opacity:0;transition:opacity .32s ease;pointer-events:none}
+.gl-error-actions{position:absolute;left:8%;right:8%;bottom:15%;z-index:6;display:flex;justify-content:center;gap:10px}
+.gl-error-actions .gm-btn{min-width:112px;padding:9px 13px;font-size:10px;letter-spacing:.1em}
+@media(prefers-reduced-motion:reduce){.gl.gl-out{transition:none}}
+
 
 /* ---------- main menu ---------- */
 
