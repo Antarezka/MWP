@@ -111,11 +111,14 @@ export function createWebAudioEngine({
     return true;
   }
 
-  async function play({ id, url, bus, loop = false, offset = 0, volume = 1, fadeMs = 0 }) {
+  async function play({ id, url, bus, loop = false, offset = 0, volume = 1, fadeMs = 0, isCurrent = null }) {
     assertLive();
     if (!id || !url || !buses.has(bus)) throw new Error("Audio play requires id, url, and a valid bus.");
     await resume();
     const buffer = await load(id, url);
+    // A newer selection may supersede this request while fetch/decode is pending.
+    // Do not let a stale decode completion replace the currently selected track.
+    if (typeof isCurrent === "function" && !isCurrent()) return { id, duration: buffer.duration || 0, offset: 0, cancelled: true };
     stop(id, 0);
     const source = context.createBufferSource();
     const gain = context.createGain();
