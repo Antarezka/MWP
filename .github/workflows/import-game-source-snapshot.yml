@@ -1,6 +1,11 @@
 name: Import game source snapshot
 
 on:
+  push:
+    branches:
+      - rpg
+    paths:
+      - ".github/workflows/import-game-source-snapshot.yml"
   workflow_dispatch:
     inputs:
       source_sha:
@@ -25,8 +30,8 @@ jobs:
         uses: actions/checkout@v4
         with:
           repository: Antarezka/Merzkava-Pocket
-          ref: ${{ inputs.source_sha }}
-          path: /tmp/merzkava-source
+          ref: ${{ inputs.source_sha || '10449cb33dc24841cc76fdae528b5851c2480cb6' }}
+          path: source-snapshot
           lfs: true
           fetch-depth: 1
 
@@ -40,9 +45,9 @@ jobs:
             exit 1
           fi
           mkdir -p "$DEST"
-          rsync -a --exclude='.git' /tmp/merzkava-source/ "$DEST/"
+          rsync -a --exclude='.git' source-snapshot/ "$DEST/"
           echo "Copied files: $(find "$DEST" -type f | wc -l)"
-          echo "Source commit: ${{ inputs.source_sha }}"
+          echo "Source commit: ${{ inputs.source_sha || '10449cb33dc24841cc76fdae528b5851c2480cb6' }}"
 
       - name: Commit snapshot to MWP only
         shell: bash
