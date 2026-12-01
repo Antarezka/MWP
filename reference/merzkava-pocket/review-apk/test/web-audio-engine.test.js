@@ -79,3 +79,33 @@ test("Web Audio engine decodes different URLs even when a playback slot is reuse
   assert.deepEqual(fetched, ["/audio/happy.ogg", "/audio/chill.ogg"]);
   engine.dispose();
 });
+
+
+test("Web Audio engine discards a stale track load before it can replace a newer selection", async () => {
+  let resolveResponse;
+  let notifyFetch;
+  const fetchStarted = new Promise(resolve => { notifyFetch = resolve; });
+  const responsePromise = new Promise(resolve => { resolveResponse = resolve; });
+  const engine = createWebAudioEngine({
+    AudioContextCtor: FakeAudioContext,
+    fetchFn: async () => {
+      notifyFetch();
+      return responsePromise;
+    }
+  });
+  let current = true;
+  const pending = engine.play({
+    id: "pocket:music",
+    url: "/audio/slow-track.ogg",
+    bus: "pocketMusic",
+    loop: true,
+    isCurrent: () => current
+  });
+  await fetchStarted;
+  current = false;
+  resolveResponse({ ok: true, arrayBuffer: async () => new ArrayBuffer(8) });
+  const result = await pending;
+  assert.equal(result.cancelled, true);
+  assert.equal(engine.getState().active.includes("pocket:music"), false);
+  engine.dispose();
+});
