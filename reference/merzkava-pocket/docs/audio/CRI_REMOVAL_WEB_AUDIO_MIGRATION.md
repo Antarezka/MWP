@@ -69,3 +69,5 @@ The Web Audio engine is only a tested-by-design foundation until its tests actua
 - The RPG's temporary MP3/WAV files are deliberately excluded from this pipeline. RPG production audio remains a separate asset gate.
 - The isolated Web Audio unit-test workflow completed successfully: https://github.com/Antarezka/MWP/actions/runs/46721430580
 - The asset-preparation workflow has been added but its run has not yet been confirmed. Do not treat its conversion output as validated until the workflow completes successfully.
+
+- First asset-preparation workflow attempt failed because the runner did not have FFmpeg installed. The workflow was corrected to install FFmpeg before running the conversion script. A successful rerun is still required before treating converted files as validated.
