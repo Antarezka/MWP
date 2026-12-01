@@ -1,0 +1,55 @@
+name: Import game source snapshot
+
+on:
+  workflow_dispatch:
+    inputs:
+      source_sha:
+        description: "Exact source commit to import"
+        required: true
+        default: "10449cb33dc24841cc76fdae528b5851c2480cb6"
+
+permissions:
+  contents: write
+
+jobs:
+  import-snapshot:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout MWP branch
+        uses: actions/checkout@v4
+        with:
+          ref: rpg
+          fetch-depth: 1
+
+      - name: Checkout source snapshot
+        uses: actions/checkout@v4
+        with:
+          repository: Antarezka/Merzkava-Pocket
+          ref: ${{ inputs.source_sha }}
+          path: /tmp/merzkava-source
+          lfs: true
+          fetch-depth: 1
+
+      - name: Copy source into isolated reference folder
+        shell: bash
+        run: |
+          set -euo pipefail
+          DEST="reference/merzkava-pocket"
+          if [ -e "$DEST" ]; then
+            echo "::error::Destination already exists; refusing to overwrite."
+            exit 1
+          fi
+          mkdir -p "$DEST"
+          rsync -a --exclude='.git' /tmp/merzkava-source/ "$DEST/"
+          echo "Copied files: $(find "$DEST" -type f | wc -l)"
+          echo "Source commit: ${{ inputs.source_sha }}"
+
+      - name: Commit snapshot to MWP only
+        shell: bash
+        run: |
+          set -euo pipefail
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -- reference/merzkava-pocket
+          git commit -m "chore(rpg): import Merzkava Pocket source snapshot"
+          git push origin HEAD:rpg
