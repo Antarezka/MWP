@@ -6,7 +6,8 @@ import { playerRecordsMarkup, mountPlayerRecords } from "./player-records.js";
 import { getAccessDiagnostics, getDiagnosticWordFrames, formatDiagnosticFrame } from "./access-diagnostics.js";
 import { renderFoxSplashMarkup, mountFoxSplashMotion } from "./splash-screen/splash-screen.js";
 import { createTurntableMotion, createVinylDesignController, VINYL_STYLES } from "./audio-player.js";
-import { createPocketAudioDirector } from "./pocket-audio-director.js";
+import { createWebAudioEngine } from "./web-audio-engine.js";
+import { createPocketWebAudioAdapter } from "./pocket-web-audio-adapter.js";
 import "./splash-screen/splash-screen.css";
 
 const root = document.querySelector("#app");
@@ -22,10 +23,11 @@ let activeTurntableMotion = null;
 let activeRecordFlight = null;
 let pendingRecordPlacement = "";
 const vinylDesigns = createVinylDesignController({ onChange: syncAudioUI });
-const audioDirector = createPocketAudioDirector({
-  native,
+const webAudioEngine = createWebAudioEngine();
+const audioDirector = createPocketWebAudioAdapter({
+  engine: webAudioEngine,
   customTracks: readNativeMusicLibrary(),
-  onChange: syncAudioUI,
+  onState: syncAudioUI,
   onPlaybackCycle: () => {
     if (vinylDesigns.getState().mode === "auto") vinylDesigns.rotateRandom("track-end");
   }
@@ -38,9 +40,7 @@ window.addEventListener("pocket:native-resume", () => {
 window.addEventListener("pocket:audio-focus", event => {
   void audioDirector.handleAudioFocusChange?.(event.detail?.change);
 });
-// Begin the sequential, low-priority boot cache pass before login/splash completes.
-// It does not start audio or alter the CRI renderer; startup playback queues behind it.
-try { native?.criPrewarmMusicLibrary?.(audioDirector.getState().track); } catch {}
+// Web Audio loads and decodes the selected track on demand; no CRI prewarm call is needed.
 window.addEventListener("pocket:audio-effect", event => {
   const effect = String(event.detail?.effect || "").trim().toLowerCase();
   audioDirector.playEffect(effect);
