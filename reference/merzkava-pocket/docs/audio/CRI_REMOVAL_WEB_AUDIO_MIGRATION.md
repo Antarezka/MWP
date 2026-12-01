@@ -154,3 +154,10 @@ The Web Audio engine is only a tested-by-design foundation until its tests actua
 - The old CRI runtime names `door-chime` and `door-rattle`, but the source audio branch checked for this migration contains no corresponding source assets. The Web Audio adapter no longer aliases them to unrelated cues; they remain an explicit unresolved asset gap until the correct originals are supplied.
 - Pocket startup state now reports `music`, `record-placement`, and `complete` for the existing turntable UI. The latest adapter suite [46762948995](https://github.com/Antarezka/MWP/actions/runs/46762948995) passed **17/17 tests**.
 - This remains a compatibility foundation only. No production wiring or CRI removal has been performed.
+
+
+### Asynchronous track-selection race guard
+
+- The Web Audio engine now accepts an optional current-request guard and checks it after fetch/decode but before starting a source. Pocket supplies a generation guard so a slow, stale track load cannot start over a newer selection or after stop/dispose.
+- Regression coverage: [46763199480](https://github.com/Antarezka/MWP/actions/runs/46763199480) passed **18/18 tests**, including a deliberately delayed fetch that completes after its selection has been superseded.
+- This protects browser playback state, but does not replace native Android audio focus or MediaSession. Those still need a separate Android controller before Pocket can be switched over.
