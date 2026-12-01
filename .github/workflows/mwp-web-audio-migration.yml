@@ -9,6 +9,8 @@ on:
       - "reference/merzkava-pocket/review-apk/web/src/pocket-web-audio-adapter.js"
       - "reference/merzkava-pocket/review-apk/test/web-audio-engine.test.js"
       - "reference/merzkava-pocket/review-apk/test/pocket-web-audio-adapter.test.js"
+      - "reference/merzkava-pocket/review-apk/app/src/main/java/com/merzkava/pocket/review/MainActivity.java"
+      - "reference/merzkava-pocket/review-apk/app/src/main/java/com/merzkava/pocket/review/PocketNativeBridge.java"
       - ".github/workflows/mwp-web-audio-migration.yml"
   pull_request:
     branches:
