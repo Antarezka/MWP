@@ -9,6 +9,7 @@ import { ROSTER } from "./data/mobs.js";
 import { loadGameAssets } from "./loader.js";
 import { createGameUI, h } from "./ui.js";
 import { createAudio, createMusic } from "./game-audio.js";
+import { createWeightedProgress } from "./loading-progress.js";
 import { minuteOfDay } from "./data/clock.js";
 import { drawBreathing } from "./art/anim.js";
 import { DIRS, CELL } from "./art/models.js";
@@ -59,7 +60,7 @@ export function mountGame(host, { identity, storage = window.localStorage, base 
   }
   const ro = typeof ResizeObserver !== "undefined" ? new ResizeObserver(() => fit()) : null; ro?.observe(root); window.addEventListener("resize", fit); window.addEventListener("orientationchange", fit);
 
-  let opts = loadOpts(storage), assets = null, eco = null, engine = null, ui = null, screen = "loading", dead = false, backStack = [], appearance = null, exitConfirm = null, timers = [];
+  let opts = loadOpts(storage), assets = null, eco = null, engine = null, ui = null, screen = "loading", dead = false, backStack = [], appearance = null, exitConfirm = null, timers = [], playTransitionBusy = false, playTransitionToken = 0;
   fit(); const audio = createAudio(() => opts), music = createMusic({ base, getOpts: () => opts });   // game BGM / beat songs / effects: the app's CRIWARE engine, game channels only (see game-audio.js)
   const saveOpts = () => { try { storage.setItem(OPT_KEY, JSON.stringify(opts)); } catch {} audio.refresh(); music.refresh(); };
   const later = (fn, ms) => { const t = setInterval(fn, ms); timers.push(t); return t; };
@@ -81,6 +82,57 @@ export function mountGame(host, { identity, storage = window.localStorage, base 
       if (real >= 1 && shown > 0.995 && el > MIN) { fin = true; setTimeout(() => !dead && done(), 250); return; } requestAnimationFrame(raf); };
     requestAnimationFrame(raf);
   }
+
+  function createPlayLoading(mode = "new") {
+    const clouds = [0, 1, 2, 3].map((i) => h("div", { class: "gl-cloud", style: `top:${8 + i * 9}%;width:${90 + i * 26}px;height:${26 + i * 5}px;animation-duration:${38 + i * 11}s;animation-delay:-${i * 14}s` }));
+    const petals = Array.from({ length: 14 }, (_, i) => h("i", { class: "gl-petal", style: `left:${(i * 73) % 100}%;animation-duration:${7 + (i % 5) * 1.6}s;animation-delay:-${(i * 1.3) % 8}s;background:${["#ffb7c9", "#ffd0a8", "#ffe29a"][i % 3]}` }));
+    const herd = h("div", { class: "gl-herd" }, ANIMALS.map((a, i) => h("div", { class: "gl-animal", "data-i": i, style: `left:${8 + i * 4}%;animation-delay:-${i * 0.17}s`, html: SVG[a] })));
+    const bar = h("i"), pct = h("span", { class: "gl-pct" }, "0%");
+    const msg = h("div", { class: "gl-msg" }, "Preparing your journey…");
+    const title = mode === "continue" ? "RESTORING YOUR JOURNEY" : "PREPARING YOUR JOURNEY";
+    const subtitle = mode === "continue"
+      ? "The world is remembering where you left off."
+      : "The little world is getting ready for your first steps.";
+    const element = h("div", { class: "gl" },
+      ...clouds, ...petals,
+      h("div", { class: "gl-title" }, h("small", null, "MERZKAVA POCKET"), h("h1", null, "ちょっと待ってね"), h("p", null, subtitle), h("p", { class: "gl-transition-kicker" }, title)),
+      h("div", { class: "gl-meadow" }), herd, h("div", { class: "gl-bar" }, bar), pct, msg);
+    let target = 0, shown = 0, label = "Preparing your journey…", active = true, raf = 0;
+    const draw = () => {
+      if (!active) return;
+      shown += (target - shown) * 0.2;
+      if (target >= 1 && shown > 0.995) shown = 1;
+      const value = Math.max(0, Math.min(1, shown));
+      bar.style.width = (value * 100).toFixed(1) + "%";
+      pct.textContent = Math.floor(value * 100) + "%";
+      msg.textContent = label;
+      herd.querySelectorAll(".gl-animal").forEach((animal, i) => {
+        animal.style.left = `${Math.max(6, Math.min(94, 6 + value * 88 - i * 5.5))}%`;
+      });
+      raf = requestAnimationFrame(draw);
+    };
+    raf = requestAnimationFrame(draw);
+    return {
+      element,
+      update(value, nextLabel) {
+        if (!active) return;
+        target = Math.max(target, Math.max(0, Math.min(1, Number(value) || 0)));
+        if (nextLabel) label = String(nextLabel);
+      },
+      fail(retry, back) {
+        label = "We couldn't prepare this journey. Try again or return to the game menu.";
+        const actions = h("div", { class: "gl-error-actions" },
+          h("button", { class: "gm-btn sm", type: "button", onclick: retry }, "RETRY"),
+          h("button", { class: "gm-btn alt sm", type: "button", onclick: back }, "BACK TO MENU"));
+        element.append(actions);
+      },
+      dispose() {
+        active = false;
+        if (raf) cancelAnimationFrame(raf);
+      }
+    };
+  }
+  const nextFrame = () => new Promise((resolve) => requestAnimationFrame(() => resolve()));
 
   // ------------------------------------------------------------------ main menu
   function showMenu() {
@@ -204,18 +256,118 @@ export function mountGame(host, { identity, storage = window.localStorage, base 
   }
 
   // ------------------------------------------------------------------ play
-  function startNew(name, app) { const state = createNewState({ identity: id, name: id.role === "player" ? id.displayName : name, appearance: app, catalog: assets.catalog }); state.profile.appearance = app; beginPlay(state); }
-  async function continueGame(state) { beginPlay(state); }
+  function startNew(name, app) {
+    const state = createNewState({ identity: id, name: id.role === "player" ? id.displayName : name, appearance: app, catalog: assets.catalog });
+    state.profile.appearance = app;
+    void beginPlay(state, "new");
+  }
+  async function continueGame(state) { return beginPlay(state, "continue"); }
   let moodT = 0;   // the day theme plays at night too, a little softer
-  async function beginPlay(state) {
-    const app = normalizeAppearance(state.profile.appearance || defaultAppearance("burgundy8")); state.profile.appearance = app; await assets.kit.load(app.look); if (dead) return;
-    eco = new GameEconomy(assets.catalog, state, { storage, identity: id }); eco.tick(); eco.save(); appearance = app; clearTimers(); screenEl.replaceChildren(); screenEl.classList.add("gm-hidden"); canvas.classList.remove("gm-hidden"); hud.classList.remove("gm-hidden"); hud.replaceChildren(); layer.replaceChildren(); screen = "play";
-    for (const [v, f] of [["name", "name"], ["lvl", "lvl"], ["tq", "tab_quest"], ["ts", "tab_stats"], ["tl", "tab_log"], ["qb", "qbody"], ["hex", "quest_hex"], ["mob", "mob_plate"], ["mini", "mini"], ["auto", "auto"], ["autoon", "autoon"], ["cluster", "cluster"], ["dashf", "dashf"], ["dashb", "dashb"], ["press", "press"], ["dsk", "skills"], ["dnd", "nodes"], ["nav", "nav"], ["tapfx", "tapfx"], ["cons", "cons"], ["consIp", "consIp"], ["consAp", "consAp"]]) hud.style.setProperty("--i-" + v, `url("${new URL(`${base}game-art/hud/${f}.webp`, document.baseURI).href}")`);   // owner's HUD art (see public/game-art/hud/README.md)
-    hud.dataset.mbase = `${base}game-art/monsters/`;
-    music.play("day"); ui = createGameUI({ hud, layer, toastBox, eco, catalog: assets.catalog, identity: id, audio, music, getOpts: () => opts, getEngine: () => engine, onPause: (what) => { if (what === "options") showOptions(() => { screenEl.classList.add("gm-hidden"); screen = "play"; }); else saveAndMenu(); } });
-    engine = new GameEngine({ canvas, world: assets.world, areas: assets.areas, kit: assets.kit, appearance: appearanceToSpec(app), economy: eco, catalog: assets.catalog, ui, options: q(opts) }); engine.appSpec = appearanceToSpec(app); engine.start(); { const sa = eco.state.flags?.area; if (sa && sa !== "home") engine.travel(sa, null, { instant: true, pos: eco.state.position }); } if (opts.music > 0) audio.music(true);
-    clearInterval(moodT); moodT = setInterval(() => { if (!eco) return; const m = minuteOfDay(eco.now()) / 60; music.mood(m < 5.5 || m > 19.5 ? 0.65 : 1); }, 4000);
-    if (!state.flags.welcomed) { state.flags.welcomed = true; ui.say([`Welcome, ${state.profile.name}.`, "Tap anywhere to walk, and tap trees, rocks and weeds to gather. The big AUTO button (bottom right) hunts monsters for you."]); }
+  async function beginPlay(state, mode = "new") {
+    if (dead || playTransitionBusy) return;
+    playTransitionBusy = true;
+    const token = ++playTransitionToken, startedAt = performance.now();
+    const app = normalizeAppearance(state.profile.appearance || defaultAppearance("burgundy8"));
+    state.profile.appearance = app;
+    // The menu theme leaves before the loading transition. Gameplay music is
+    // deliberately held until the destination world has rendered underneath it.
+    music.stop(0.55);
+    const loading = createPlayLoading(mode);
+    setScreen("loading", loading.element);
+    await nextFrame();
+
+    const progress = createWeightedProgress(
+      { prepare: 0.05, appearance: 0.42, area: 0.41, initialize: 0.12 },
+      (value, label) => loading.update(value, label)
+    );
+    try {
+      progress.set("prepare", 1, mode === "continue" ? "Checking your saved journey" : "Preparing your new character");
+      const destinationArea = String(state.flags?.area || "home");
+      const [, startingWorld] = await Promise.all([
+        assets.kit.load(app.look, {
+          onProgress: (value, label) => progress.set("appearance", value, label || "Preparing your character")
+        }),
+        destinationArea === "home"
+          ? Promise.resolve(assets.world).then((world) => {
+              progress.set("area", 1, "Home area ready");
+              return world;
+            })
+          : assets.areas.get(destinationArea, {
+              onProgress: (value, label) => progress.set("area", value, label || "Preparing your destination")
+            })
+      ]);
+      if (dead || token !== playTransitionToken) return;
+      progress.set("initialize", 0.12, "Restoring your journey data");
+      eco = new GameEconomy(assets.catalog, state, { storage, identity: id });
+      eco.tick();
+      eco.save();
+      appearance = app;
+      clearTimers();
+      canvas.classList.remove("gm-hidden");
+      hud.classList.remove("gm-hidden");
+      hud.replaceChildren();
+      layer.replaceChildren();
+      for (const [v, f] of [["name", "name"], ["lvl", "lvl"], ["tq", "tab_quest"], ["ts", "tab_stats"], ["tl", "tab_log"], ["qb", "qbody"], ["hex", "quest_hex"], ["mob", "mob_plate"], ["mini", "mini"], ["auto", "auto"], ["autoon", "autoon"], ["cluster", "cluster"], ["dashf", "dashf"], ["dashb", "dashb"], ["press", "press"], ["dsk", "skills"], ["dnd", "nodes"], ["nav", "nav"], ["tapfx", "tapfx"], ["cons", "cons"], ["consIp", "consIp"], ["consAp", "consAp"]]) {
+        hud.style.setProperty("--i-" + v, `url("${new URL(`${base}game-art/hud/${f}.webp`, document.baseURI).href}")`);
+      }
+      hud.dataset.mbase = `${base}game-art/monsters/`;
+      ui = createGameUI({ hud, layer, toastBox, eco, catalog: assets.catalog, identity: id, audio, music, getOpts: () => opts, getEngine: () => engine, onPause: (what) => {
+        if (what === "options") showOptions(() => { screenEl.classList.add("gm-hidden"); screen = "play"; });
+        else saveAndMenu();
+      } });
+      progress.set("initialize", 0.48, "Assembling the gameplay interface");
+      if (startingWorld?.npcs) progress.set("initialize", 0.56, "Placing local characters");
+      engine = new GameEngine({
+        canvas, world: startingWorld, areas: assets.areas, kit: assets.kit,
+        appearance: appearanceToSpec(app), economy: eco, catalog: assets.catalog, ui, options: q(opts)
+      });
+      engine.appSpec = appearanceToSpec(app);
+      ui.areaTitle?.(destinationArea, startingWorld);
+      engine.start();
+      if (opts.music > 0) audio.music(true);
+      clearInterval(moodT);
+      moodT = setInterval(() => {
+        if (!eco) return;
+        const m = minuteOfDay(eco.now()) / 60;
+        music.mood(m < 5.5 || m > 19.5 ? 0.65 : 1);
+      }, 4000);
+      progress.set("initialize", 0.82, "Starting the world simulation");
+      await nextFrame();
+      await nextFrame();
+      if (dead || token !== playTransitionToken) return;
+      progress.finish("The world is ready");
+      const minimumRemaining = Math.max(0, 720 - (performance.now() - startedAt));
+      if (minimumRemaining > 0) await new Promise((resolve) => setTimeout(resolve, minimumRemaining));
+      await nextFrame();
+      loading.element.classList.add("gl-out");
+      await new Promise((resolve) => setTimeout(resolve, 340));
+      if (dead || token !== playTransitionToken) return;
+      loading.dispose();
+      screenEl.classList.add("gm-hidden");
+      screen = "play";
+      // Start the in-game theme only after the loading curtain has faded away
+      // and the first gameplay frames are already on the canvas.
+      music.play("day");
+      if (!state.flags.welcomed) {
+        state.flags.welcomed = true;
+        ui.say([`Welcome, ${state.profile.name}.`, "Tap anywhere to walk, and tap trees, rocks and weeds to gather. The big AUTO button (bottom right) hunts monsters for you."]);
+      }
+    } catch (error) {
+      console.error("game entry transition failed", error);
+      if (!dead && token === playTransitionToken) {
+        clearInterval(moodT);
+        if (engine) { engine.destroy(); engine = null; }
+        ui?.destroy(); ui = null; eco = null;
+        canvas.classList.add("gm-hidden");
+        hud.classList.add("gm-hidden");
+        loading.fail(() => { loading.dispose(); void beginPlay(state, mode); }, () => {
+          loading.dispose();
+          showMenu();
+        });
+      }
+    } finally {
+      playTransitionBusy = false;
+    }
   }
   function closeEngine() { clearInterval(moodT); if (engine) { try { eco.state.position = { x: Math.round(engine.player.x), y: Math.round(engine.player.y) }; eco.save(); } catch {} engine.destroy(); engine = null; } ui?.destroy(); ui = null; eco = null; hud.replaceChildren(); }
   function saveAndMenu() { closeEngine(); layer.replaceChildren(); showMenu(); }
