@@ -9,14 +9,14 @@ const reviewApkRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)),
 const appRoot = path.join(reviewApkRoot, "app", "src", "main");
 const resources = path.join(appRoot, "res");
 
-test("launcher manifest uses the new mipmap icon for normal and round launchers", async () => {
+test("launcher manifest uses the grimoire mipmap for normal and round launchers", async () => {
   const manifest = await readFile(path.join(appRoot, "AndroidManifest.xml"), "utf8");
   assert.match(manifest, /android:icon="@mipmap\/ic_launcher"/);
   assert.match(manifest, /android:roundIcon="@mipmap\/ic_launcher"/);
   assert.doesNotMatch(manifest, /@drawable\/ic_launcher(?:["])/);
 });
 
-test("adaptive launcher icon keeps transparent background and uses grimoire foreground", async () => {
+test("adaptive launcher icon keeps transparent background and uses the high-resolution grimoire foreground", async () => {
   const adaptive = await readFile(
     path.join(resources, "mipmap-anydpi-v26", "ic_launcher.xml"),
     "utf8"
@@ -30,7 +30,7 @@ test("adaptive launcher icon keeps transparent background and uses grimoire fore
   );
 });
 
-test("legacy launcher fallback is a transparent WebP and old vector default is removed", async () => {
+test("192px launcher assets are transparent WebP and the old vector default is removed", async () => {
   const fallbackPath = path.join(resources, "mipmap-nodpi", "ic_launcher.webp");
   const foregroundPath = path.join(resources, "drawable-nodpi", "ic_launcher_foreground.webp");
   const fallback = await readFile(fallbackPath);
@@ -43,11 +43,11 @@ test("legacy launcher fallback is a transparent WebP and old vector default is r
     assert.ok((bytes[20] & 0x10) !== 0, `${label} must retain alpha transparency`);
     const width = 1 + bytes[24] + (bytes[25] << 8) + (bytes[26] << 16);
     const height = 1 + bytes[27] + (bytes[28] << 8) + (bytes[29] << 16);
-    assert.equal(width, 144);
-    assert.equal(height, 144);
+    assert.equal(width, 192);
+    assert.equal(height, 192);
   }
 
-  assert.deepEqual(fallback, foreground, "legacy and adaptive layers should use the same artwork");
+  assert.deepEqual(fallback, foreground, "fallback and adaptive foreground should use the same artwork");
   assert.equal(
     existsSync(path.join(resources, "drawable", "ic_launcher.xml")),
     false,
