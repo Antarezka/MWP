@@ -6,6 +6,10 @@ on:
       - audio/web-audio-migration
     paths:
       - "reference/merzkava-pocket/review-apk/scripts/prepare-web-audio-assets.sh"
+      - "reference/merzkava-pocket/review-apk/web/src/**"
+      - "reference/merzkava-pocket/review-apk/test/**"
+      - "reference/merzkava-pocket/review-apk/package.json"
+      - "reference/merzkava-pocket/review-apk/vite.config.*"
       - ".github/workflows/mwp-web-audio-assets.yml"
   workflow_dispatch:
 
