@@ -19,9 +19,10 @@ class FakeAudioContext {
     this.currentTime = 0;
     this.state = "suspended";
     this.destination = {};
+    this.sources = [];
   }
   createGain() { return new FakeNode(); }
-  createBufferSource() { return new FakeNode(); }
+  createBufferSource() { const source = new FakeNode(); this.sources.push(source); return source; }
   async resume() { this.state = "running"; }
   async decodeAudioData() { return { duration: 90 }; }
   async close() { this.state = "closed"; }
@@ -107,5 +108,34 @@ test("Web Audio engine discards a stale track load before it can replace a newer
   const result = await pending;
   assert.equal(result.cancelled, true);
   assert.equal(engine.getState().active.includes("pocket:music"), false);
+  engine.dispose();
+});
+
+
+test("Web Audio engine reports non-looping source completion exactly once", async () => {
+  const contextRef = {};
+  const engine = createWebAudioEngine({
+    AudioContextCtor: class extends FakeAudioContext {
+      constructor() { super(); contextRef.context = this; }
+    },
+    fetchFn: async () => ({ ok: true, arrayBuffer: async () => new ArrayBuffer(8) })
+  });
+  const ended = [];
+  await engine.play({
+    id: "pocket:mechanical:record",
+    url: "/audio/record-placement.ogg",
+    bus: "pocketMechanical",
+    loop: false,
+    onEnded: detail => ended.push(detail)
+  });
+  assert.equal(contextRef.context.sources.length, 1);
+  contextRef.context.sources[0].onended();
+  assert.equal(ended.length, 1);
+  assert.deepEqual(ended[0], {
+    id: "pocket:mechanical:record",
+    url: "/audio/record-placement.ogg",
+    bus: "pocketMechanical"
+  });
+  assert.equal(engine.getState().active.includes("pocket:mechanical:record"), false);
   engine.dispose();
 });
