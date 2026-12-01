@@ -38,4 +38,4 @@ jobs:
           node-version: "22"
       - name: Run isolated Web Audio engine tests
         working-directory: reference/merzkava-pocket/review-apk
-        run: node --test test/web-audio-engine.test.js test/pocket-web-audio-adapter.test.js
+        run: node --test test/web-audio-engine.test.js test/pocket-web-audio-adapter.test.js test/game-loading-progress.test.js
