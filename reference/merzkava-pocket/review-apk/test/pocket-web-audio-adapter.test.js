@@ -278,3 +278,43 @@ test("Pocket ambience can be re-enabled while paused and starts on resume", asyn
     call[0] === "play" && call[1]?.id === "pocket:vinyl-ambience"
   ));
 });
+
+
+test("Pocket transient focus loss during loading cancels stale playback and restarts on focus gain", async () => {
+  const engine = fakeEngine();
+  let releaseFirstPlay;
+  let signalFirstPlay;
+  const firstPlayStarted = new Promise(resolve => { signalFirstPlay = resolve; });
+  const firstPlayGate = new Promise(resolve => { releaseFirstPlay = resolve; });
+  let playCount = 0;
+  engine.play = async options => {
+    engine.calls.push(["play", options]);
+    playCount += 1;
+    if (playCount === 1) {
+      signalFirstPlay();
+      await firstPlayGate;
+      if (typeof options.isCurrent === "function" && !options.isCurrent()) {
+        return { id: options.id, cancelled: true };
+      }
+    }
+    return { id: options.id, cancelled: false };
+  };
+  engine.resumeTrack = async (id, options) => {
+    engine.calls.push(["resume", id, options]);
+    return false;
+  };
+
+  const adapter = createPocketWebAudioAdapter({ engine });
+  const pendingStart = adapter.startPlayback();
+  await firstPlayStarted;
+  assert.equal(adapter.getState().status, "preparing");
+  assert.equal(await adapter.handleAudioFocusChange("loss-transient"), true);
+  assert.equal(adapter.getState().status, "paused");
+  releaseFirstPlay();
+  await pendingStart;
+  assert.equal(adapter.getState().status, "paused");
+
+  assert.equal(await adapter.handleAudioFocusChange("gain"), true);
+  assert.equal(adapter.getState().status, "playing");
+  assert.equal(playCount, 2, "focus gain should create a fresh source after the pending request was cancelled");
+});
