@@ -124,6 +124,12 @@ export function createPocketWebAudioAdapter({
       });
       if (destroyed || token !== generation) return false;
       setStatus("playing");
+      // Match the original deck behavior: the stylus contacts the running
+      // record, then vinyl surface noise joins the music on its own bus.
+      await playEffect("stylus-drop");
+      if (!destroyed && token === generation && ambienceVolume > 0) {
+        await startAmbience();
+      }
       return true;
     } catch (cause) {
       if (token === generation) setStatus("error", cause?.message);
