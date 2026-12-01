@@ -2184,9 +2184,9 @@ function navigate(destination) {
   if(!["home","game","daily-login","settings","player-list"].includes(destination))return;
   if(destination===currentRoute)return;
   routeHistory.push(currentRoute);
-  // Start the Pocket BGM hand-off as soon as Game is selected. The RPG loads
-  // its assets before revealing its own main menu, so the app theme must have
-  // time to fade away before the game menu music enters.
+  // This stops only the app-shell Main Menu BGM. The RPG's own Main Menu
+  // BGM is started separately by game/index.js when its main menu is shown,
+  // after the game's initial loading scene has completed.
   if(destination==="game") void audioDirector.stop(1100);
   renderPage(destination);
 
