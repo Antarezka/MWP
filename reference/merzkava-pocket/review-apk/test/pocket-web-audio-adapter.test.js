@@ -181,3 +181,17 @@ test("Pocket adapter uses distinct converted original mechanical cues and does n
   assert.ok(urls.includes("/audio/record-placement.ogg"));
   assert.equal(urls.length, 2);
 });
+
+
+test("Pocket startup sequence publishes music, record-placement, and completion states", async () => {
+  const observed = [];
+  const adapter = createPocketWebAudioAdapter({
+    engine: fakeEngine(),
+    onState: state => observed.push(state.startupSequence)
+  });
+  assert.equal(await adapter.startStartupSequence(), true);
+  assert.ok(observed.includes("music"));
+  assert.ok(observed.includes("record-placement"));
+  assert.equal(adapter.getState().startupSequence, "complete");
+  assert.equal(await adapter.startStartupSequence(), false);
+});
