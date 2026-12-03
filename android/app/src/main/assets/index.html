@@ -267,6 +267,277 @@ button,input{font:inherit}
 .enter-homepage{width:100%;min-height:43px;margin-top:15px;border:1px solid #718f80;border-radius:4px;background:linear-gradient(120deg,#c6c5a8,#7e9888);color:#1b2c27;font:800 10px Arial,sans-serif;letter-spacing:.2em}
 @media(max-width:370px){.mwp-jh-hero{height:210px}.mwp-jh-title{font-size:52px}.mwp-jh-grid{gap:7px}.mwp-jh-tile{padding:11px}.mwp-jh-wide{gap:9px}.mwp-jh-wide .mwp-jh-tile-meta{font-size:6px;letter-spacing:.08em}}
 @media(prefers-reduced-motion:reduce){.mwp-jh-cloud,.mwp-jh-bird{animation:none!important}.homepage-flow.active{animation:none}}
+
+/* MWP Application Settings + classic vinyl audio player */
+.mwp-settings{display:none;position:fixed;inset:0;z-index:82;overflow-y:auto;overscroll-behavior:contain;background:linear-gradient(160deg,#101b1d,#1a2929 52%,#101719);color:#e7dcc4;font-family:Georgia,"Noto Serif",serif;padding:calc(18px + env(safe-area-inset-top)) 16px calc(88px + env(safe-area-inset-bottom))}
+.mwp-settings.active{display:block;animation:mwp-settings-in .42s ease both}
+@keyframes mwp-settings-in{from{opacity:0;transform:translateY(10px);filter:blur(3px)}to{opacity:1;transform:translateY(0);filter:blur(0)}}
+.mwp-settings-head{display:flex;align-items:center;gap:13px;max-width:560px;margin:0 auto 20px}
+.mwp-settings-back{width:38px;height:38px;flex:none;border:1px solid #a98d5b66;background:#172426;color:#d2b77f;font-size:20px}
+.mwp-settings-heading{flex:1}.mwp-settings-kicker{font:8px Arial,sans-serif;letter-spacing:3px;color:#b79b68}.mwp-settings-title{margin:4px 0 0;font-size:24px;font-weight:400;letter-spacing:1px}
+.mwp-audio-card{max-width:560px;margin:0 auto 18px;border:1px solid #a98d5b66;background:linear-gradient(145deg,#243333eF,#111b1df5);box-shadow:0 15px 38px #0005,inset 0 0 0 4px #ffffff05;overflow:hidden}
+.mwp-audio-card-head{display:flex;justify-content:space-between;align-items:center;padding:15px 16px;border-bottom:1px solid #c2a66d2b}
+.mwp-audio-card-head strong{font:10px Arial,sans-serif;letter-spacing:2px;color:#e0c58d}.mwp-audio-card-head small{font:8px Arial,sans-serif;letter-spacing:1px;color:#82918a}
+.mwp-audio-stage{padding:19px 16px 15px;display:grid;grid-template-columns:minmax(0,1fr) 104px;gap:14px;align-items:center}
+.mwp-turntable{position:relative;width:min(100%,270px);aspect-ratio:1.42;border-radius:8px;background:linear-gradient(145deg,#43504a,#182323 48%,#101718);border:1px solid #8d805f88;box-shadow:inset 0 2px 8px #ffffff16,0 8px 18px #0005;display:grid;place-items:center}
+.mwp-platter{position:relative;width:min(78%,190px);aspect-ratio:1;border-radius:50%;background:radial-gradient(circle,#7d8178 0 3%,#202627 4% 8%,#3a4140 9% 10%,#171d1e 11% 100%);box-shadow:0 0 0 7px #111819,0 0 0 8px #a48b5d88,0 5px 13px #000a;display:grid;place-items:center}
+.mwp-vinyl-disc{position:relative;width:93%;height:93%;border-radius:50%;background:repeating-radial-gradient(circle at 50% 50%,#101516 0 2px,#252c2b 2.5px 3px,#111718 3.5px 5px);box-shadow:inset 0 0 14px #000;display:grid;place-items:center;transform:rotate(0deg);will-change:transform}
+.mwp-vinyl-disc:after{content:"";position:absolute;inset:7%;border:1px solid #ffffff0d;border-radius:50%}
+.mwp-vinyl-label{position:relative;z-index:1;width:36%;aspect-ratio:1;border-radius:50%;background:radial-gradient(circle,#e7d4a2 0 3%,#9b3d2b 4% 10%,#d8c28e 11% 100%);border:2px solid #e7d6ab;box-shadow:0 0 0 2px #332a1c;color:#422f24;display:grid;place-items:center;text-align:center;padding:4px;font:700 5px/1.15 Arial,sans-serif;letter-spacing:.15px;overflow:hidden;overflow-wrap:anywhere}
+.mwp-spindle{position:absolute;z-index:3;width:7px;height:7px;border-radius:50%;background:#d8c28e;border:1px solid #66583e}
+.mwp-tonearm{position:absolute;z-index:4;right:8%;top:9%;width:42%;height:10px;transform-origin:88% 50%;transform:rotate(-18deg);transition:transform .72s cubic-bezier(.2,.7,.2,1)}
+.mwp-tonearm-pivot{position:absolute;right:0;top:-5px;width:20px;height:20px;border-radius:50%;background:radial-gradient(circle,#d6c18c 0 18%,#5d5748 22% 52%,#171c1c 56%);border:1px solid #b49a64}
+.mwp-tonearm-arm{position:absolute;right:12px;top:3px;width:calc(100% - 16px);height:4px;border-radius:5px;background:linear-gradient(#d8d1bb,#777a70 55%,#252b29);box-shadow:0 1px 2px #000}
+.mwp-tonearm-head{position:absolute;left:0;top:0;width:17px;height:10px;border-radius:2px;background:#bba16b;border:1px solid #332f25;transform:rotate(-10deg)}
+.mwp-tonearm-tip{position:absolute;left:2px;bottom:-4px;width:2px;height:5px;background:#eee1b9}
+.mwp-audio-card.is-playing .mwp-tonearm,.mwp-audio-card.is-starting .mwp-tonearm{transform:rotate(9deg)}
+.mwp-turntable-controls{display:flex;flex-direction:column;gap:9px;align-items:stretch}
+.mwp-audio-status-light{width:7px;height:7px;border-radius:50%;background:#59675e;box-shadow:0 0 0 3px #ffffff09;align-self:flex-end}
+.mwp-audio-card.is-playing .mwp-audio-status-light{background:#d6b66e;box-shadow:0 0 10px #d6b66e}
+.mwp-audio-main-button{min-height:43px;border:1px solid #c2a66d;background:linear-gradient(135deg,#d8c394,#8f7042);color:#1b211e;font:800 9px Arial,sans-serif;letter-spacing:1.4px}
+.mwp-audio-main-button:disabled{opacity:.45}
+.mwp-audio-secondary{min-height:34px;border:1px solid #b49a6455;background:#172323;color:#d7c49a;font:8px Arial,sans-serif;letter-spacing:1px}
+.mwp-audio-now{padding:0 17px 15px;text-align:center}
+.mwp-audio-now small{display:block;font:8px Arial,sans-serif;letter-spacing:2px;color:#8d9b8e}
+.mwp-audio-now strong{display:block;margin-top:5px;color:#f0dfbd;font-size:16px;font-weight:400;overflow-wrap:anywhere}
+.mwp-audio-now span{display:block;margin-top:5px;color:#b49a64;font:8px Arial,sans-serif;letter-spacing:1.5px}
+.mwp-audio-progress{width:100%;height:3px;margin-top:12px;background:#ffffff18;appearance:none}
+.mwp-audio-progress::-webkit-progress-bar{background:#ffffff18}.mwp-audio-progress::-webkit-progress-value{background:#c5a66b}
+.mwp-audio-volumes{display:grid;grid-template-columns:1fr 1fr;gap:12px;padding:14px 17px;border-top:1px solid #c2a66d2b}
+.mwp-audio-volumes label{font:8px Arial,sans-serif;letter-spacing:1px;color:#b7b39d}
+.mwp-audio-volumes output{float:right;color:#e2c98f}
+.mwp-audio-volumes input{width:100%;accent-color:#c3a46b;margin:10px 0 0}
+.mwp-audio-library{padding:16px;border-top:1px solid #c2a66d2b}
+.mwp-audio-library-head{display:flex;justify-content:space-between;align-items:center;margin-bottom:12px}
+.mwp-audio-library-head strong{font:9px Arial,sans-serif;letter-spacing:2px;color:#ddc48f}
+.mwp-audio-library-head small{font:8px Arial,sans-serif;color:#8a998e}
+.mwp-audio-track-list{display:grid;gap:7px}
+.mwp-audio-track{display:flex;align-items:center;gap:10px;width:100%;padding:9px;border:1px solid #a98d5b33;background:#182424;color:#e0d3b8;text-align:left}
+.mwp-audio-track.selected{border-color:#c5a66b;background:#2b3029}
+.mwp-audio-track-index{width:28px;height:28px;display:grid;place-items:center;border:1px solid #a98d5b55;color:#c5a66b;font:9px Arial,sans-serif}
+.mwp-audio-track-copy{flex:1;min-width:0}.mwp-audio-track-copy strong{display:block;font:10px Arial,sans-serif;overflow-wrap:anywhere}.mwp-audio-track-copy small{display:block;margin-top:4px;color:#87948b;font:8px Arial,sans-serif}
+.mwp-audio-track-state{font:9px Arial,sans-serif;color:#c5a66b}
+.mwp-audio-empty{padding:15px;border:1px dashed #a98d5b55;color:#9ca89b;font:9px/1.7 Arial,sans-serif;text-align:center}
+.mwp-audio-format{margin:13px 0 0;color:#839187;font:8px/1.7 Arial,sans-serif;text-align:center}
+@media(max-width:390px){.mwp-audio-stage{grid-template-columns:minmax(0,1fr) 88px;gap:9px;padding:14px 10px 12px}.mwp-turntable{width:100%}.mwp-audio-main-button{font-size:8px}.mwp-audio-volumes{gap:8px;padding:12px}}
+@media(prefers-reduced-motion:reduce){.mwp-settings.active{animation:none}.mwp-tonearm{transition:none}}
+
+
+/* Merzkava Pocket vinyl label collection: 20 original centre-label variants. */
+/* Vinyl label system — twenty circular, clipped centre-label compositions. */
+.mwp-vinyl-disc{container-type:inline-size}
+.mwp-vinyl-label,.mini-label{
+  position:absolute;left:50%;top:50%;width:56%;aspect-ratio:1;
+  transform:translate(-50%,-50%);display:grid;grid-template-rows:auto 1fr auto auto;
+  align-content:center;justify-items:center;gap:1.4%;padding:7.5%;
+  overflow:hidden;isolation:isolate;border:1px solid #292820;border-radius:50%;
+  text-align:center;box-shadow:0 0 0 2px #c8b78a45,inset 0 0 0 1px #ffffff35;
+  color:#302c25;background:#e7dfc9;
+}
+.mwp-vinyl-label>* ,.mini-label>*{position:relative;z-index:1;min-width:0;max-width:100%}
+.mwp-vinyl-label:before,.mwp-vinyl-label:after,.mini-label:before,.mini-label:after{
+  content:"";position:absolute;inset:0;border-radius:inherit;pointer-events:none;z-index:0;
+}
+.mwp-vinyl-label .label-micro,.mini-label .label-micro{
+  display:block;max-width:100%;overflow:hidden;white-space:nowrap;text-overflow:clip;
+  font:600 clamp(3px,4.1cqi,5.4px)/1.15 Arial,sans-serif;letter-spacing:.07em;
+}
+.mwp-vinyl-label .label-word,.mini-label .label-word{
+  display:block;align-self:center;max-width:100%;font:700 clamp(5px,8.5cqi,10px)/1.02 Georgia,serif;
+  text-align:center;letter-spacing:.005em;overflow-wrap:anywhere;
+}
+.mwp-vinyl-label .label-side,.mini-label .label-side{
+  display:block;max-width:100%;font:600 clamp(3px,3.9cqi,5px)/1.15 Arial,sans-serif;
+  letter-spacing:.045em;white-space:nowrap;
+}
+.mwp-vinyl-label .label-info,.mini-label .label-info{
+  display:block;max-width:100%;overflow:hidden;white-space:nowrap;text-overflow:clip;
+  font:500 clamp(2.8px,3.25cqi,4.3px)/1.15 Arial,sans-serif;letter-spacing:.04em;opacity:.82;
+}
+.mwp-vinyl-label .label-mark,.mini-label .label-mark{
+  position:absolute;left:8%;top:23%;z-index:0;font:800 clamp(15px,29cqi,35px)/.9 Arial,sans-serif;
+  opacity:.17;pointer-events:none;
+}
+.mwp-vinyl-label .label-hole,.mini-label .label-hole{
+  position:absolute;z-index:4;left:50%;top:50%;width:4px;height:4px;transform:translate(-50%,-50%);
+  border:1px solid #d7c69a;border-radius:50%;background:#111513;box-shadow:0 0 0 1px #1118;
+}
+:root[data-theme="light"] .mwp-vinyl-label .label-hole,
+:root[data-theme="light"] .mini-label .label-hole{border-color:#f8f5e9;background:#30352f}
+.mwp-vinyl-label.style-r01,.mini-label.style-r01{
+  background:linear-gradient(90deg,#eee8d8 0 52%,#ed7d29 52% 100%);color:#514c40;
+  border-color:#a18e6d;box-shadow:0 0 0 2px #a18e6d55,inset 0 0 0 1px #fff9;
+}
+.style-r01 .label-word{align-self:center;text-align:left;font:800 clamp(5px,8cqi,9px)/.95 Arial,sans-serif}
+.style-r01 .label-mark{display:none}
+.mwp-vinyl-label.style-r02,.mini-label.style-r02{
+  background:#bfd3d7;color:#18364a;border-color:#52718a;
+  box-shadow:0 0 0 2px #52718a35,inset 0 0 0 1px #ffffff55;
+}
+.style-r02:before{
+  background:radial-gradient(circle at 17% 22%,#31588b 0 1px,transparent 1.7px),
+    radial-gradient(circle at 77% 28%,#31588b 0 1.2px,transparent 1.8px),
+    radial-gradient(circle at 83% 78%,#31588b 0 1.5px,transparent 2px),
+    radial-gradient(circle at 22% 80%,#31588b 0 1px,transparent 1.7px);
+  opacity:.74;
+}
+.style-r02 .label-word{font:700 clamp(6px,10cqi,12px)/1 Georgia,serif}
+.mwp-vinyl-label.style-r03,.mini-label.style-r03{
+  background:#c8342c;color:#251c19;border:1px solid #e6bc45;
+  box-shadow:0 0 0 2px #c8342c,0 0 0 3px #efc848;
+}
+.style-r03 .label-mark{left:4%;top:16%;font-size:clamp(23px,38cqi,46px);color:#efc848;opacity:.8}
+.style-r03 .label-word{font:800 clamp(5px,7.6cqi,9px)/.96 Arial,sans-serif;letter-spacing:.04em}
+.mwp-vinyl-label.style-r04,.mini-label.style-r04{
+  background:radial-gradient(circle,#bd3a3e 0,#a52d31 70%);color:#f1d69a;border-color:#d8b76c;
+  box-shadow:0 0 0 2px #d4ae6866,inset 0 0 0 1px #f7d98b;
+}
+.style-r04:before{inset:7%;border:1px solid #e6c578}
+.style-r04:after{inset:13%;border:1px dotted #e6c57866}
+.style-r04 .label-word{font:700 clamp(5px,8cqi,10px)/.98 Georgia,serif;letter-spacing:.06em}
+.mwp-vinyl-label.style-r05,.mini-label.style-r05{
+  background:#e9c3c8;color:#4f3037;border-color:#ba8490;
+  box-shadow:0 0 0 2px #e9c3c855,inset 0 0 0 1px #fff8;
+}
+.style-r05:before{background:repeating-linear-gradient(145deg,transparent 0 10px,#fff3 10px 11px,transparent 11px 17px);opacity:.6}
+.style-r05 .label-word{font:italic 600 clamp(7px,11cqi,14px)/.84 Georgia,serif;letter-spacing:-.07em}
+.style-r05 .label-mark{display:none}
+.mwp-vinyl-label.style-r06,.mini-label.style-r06{
+  background:linear-gradient(180deg,#d6d9bb 0 52%,#b0bd9f 53% 72%,#8ca58c 73% 100%);
+  color:#3e4536;border-color:#80896c;
+}
+.style-r06:before{
+  background:radial-gradient(ellipse at 25% 68%,#879c7a 0 17%,transparent 18%),
+    radial-gradient(ellipse at 79% 66%,#718d78 0 22%,transparent 23%),
+    linear-gradient(180deg,transparent 55%,#d6c29a 56% 61%,transparent 62%);
+  opacity:.82;
+}
+.style-r06:after{inset:8%;border:1px solid #697557}
+.style-r06 .label-mark{top:12%;left:41%;font-size:clamp(11px,18cqi,22px);color:#b65c46;opacity:.8}
+.style-r06 .label-word{font:700 clamp(5px,7.3cqi,9px)/1 Georgia,serif}
+.mwp-vinyl-label.style-r07,.mini-label.style-r07{
+  background:#e6e4da;color:#373a38;border-color:#b6b5aa;box-shadow:0 0 0 1px #fff8,inset 0 0 0 2px #c9c8be;
+}
+.style-r07 .label-micro{letter-spacing:.025em}
+.style-r07 .label-word{font:italic 500 clamp(7px,11cqi,14px)/1 Georgia,serif;letter-spacing:-.04em}
+.style-r07 .label-side{width:82%;padding-top:3%;border-top:1px solid #8a8d85}
+.mwp-vinyl-label.style-r08,.mini-label.style-r08{
+  background:radial-gradient(circle at 50% 42%,#314c78,#263b63 72%);color:#f2e4bd;border-color:#e6d5a2;
+  box-shadow:0 0 0 2px #263b63,0 0 0 3px #d7c28d,inset 0 0 0 1px #ffffff25;
+}
+.style-r08:before{inset:7%;border:1px solid #e6d5a277}
+.style-r08:after{inset:12%;border:1px dotted #e6d5a255}
+.style-r08 .label-micro{color:#d2c49c}
+.style-r08 .label-word{font:700 clamp(5px,8cqi,10px)/.96 Georgia,serif;letter-spacing:.07em}
+.mwp-vinyl-label.style-r09,.mini-label.style-r09{
+  background:#e4d9bd;color:#702a36;border-color:#9b665f;box-shadow:0 0 0 2px #e4d9bd,inset 0 0 0 1px #9b665f;
+}
+.style-r09:before{inset:9%;border:1px solid #9b665f}
+.style-r09 .label-word{font:700 clamp(7px,10.5cqi,13px)/1 Georgia,serif}
+.style-r09 .label-side{color:#8b4550}
+.mwp-vinyl-label.style-r10,.mini-label.style-r10{
+  background:linear-gradient(180deg,#edb77d 0 42%,#df8b78 43% 64%,#e8d7ad 65% 100%);
+  color:#593f3a;border-color:#c77b67;
+}
+.style-r10:before{inset:58% 0 auto;height:1px;background:#fff9;box-shadow:0 4px #fff7,0 8px #fff5}
+.style-r10 .label-word{font:800 clamp(5px,7.8cqi,9px)/.95 Arial,sans-serif;letter-spacing:.07em}
+.mwp-vinyl-label.style-r11,.mini-label.style-r11{
+  background:radial-gradient(circle at 65% 28%,#4c6d8e,#282747 72%);color:#d4edf0;border-color:#73c4c5;
+  box-shadow:0 0 0 2px #1a2038,0 0 8px #57cbd477,inset 0 0 0 1px #fff2;
+}
+.style-r11:before{inset:8%;border:1px solid #65c1cb;box-shadow:inset 0 0 0 5px #ffffff08}
+.style-r11 .label-mark{left:37%;top:16%;font-size:clamp(12px,20cqi,24px);color:#8ee8e4;opacity:.5}
+.style-r11 .label-word{font:700 clamp(6px,9cqi,11px)/1 Georgia,serif}
+.mwp-vinyl-label.style-r12,.mini-label.style-r12{
+  background:radial-gradient(circle at 55% 40%,#e1e7d2,#cbd8bf 80%);color:#375541;border-color:#768a6b;
+}
+.style-r12:before{
+  inset:8%;border:1px solid #8b9b76;
+  background:radial-gradient(ellipse at 18% 30%,#8ca17b 0 1px,transparent 2px),
+    radial-gradient(ellipse at 82% 70%,#8ca17b 0 1px,transparent 2px);
+}
+.style-r12 .label-mark{left:37%;top:14%;color:#557b62;opacity:.42}
+.style-r12 .label-word{font:700 clamp(6px,9cqi,11px)/1 Georgia,serif}
+.mwp-vinyl-label.style-r13,.mini-label.style-r13{
+  background:#f0d5d8;color:#75434d;border-color:#c28d96;
+  box-shadow:0 0 0 2px #f0d5d855,inset 0 0 0 1px #fff9;
+}
+.style-r13:before{
+  background:radial-gradient(circle at 18% 25%,#c58b96 0 2px,transparent 2.7px),
+    radial-gradient(circle at 83% 32%,#c58b96 0 1.5px,transparent 2px),
+    radial-gradient(circle at 25% 82%,#c58b96 0 1.8px,transparent 2.4px),
+    radial-gradient(circle at 78% 77%,#c58b96 0 2px,transparent 2.7px);
+  opacity:.6;
+}
+.style-r13 .label-mark{left:40%;top:15%;font-size:clamp(12px,20cqi,24px);color:#ba7e8a;opacity:.8}
+.style-r13 .label-word{font:700 clamp(7px,10.5cqi,13px)/1 Georgia,serif}
+.style-r13 .label-side{padding-bottom:2%;border-bottom:1px solid #ba8b90}
+.mwp-vinyl-label.style-r14,.mini-label.style-r14{
+  background:#d8e1dc;color:#1d4861;border-color:#567b8c;
+}
+.style-r14:before{
+  background:repeating-radial-gradient(circle at 50% 110%,transparent 0 5px,#537c8b35 5.5px 6.3px,transparent 7px 12px);
+  opacity:.82;
+}
+.style-r14 .label-mark{left:33%;top:15%;font:700 clamp(13px,23cqi,28px)/1 Georgia,serif;color:#2f7189;opacity:.62}
+.style-r14 .label-word{font:700 clamp(5px,7cqi,8.5px)/1 Arial,sans-serif}
+.mwp-vinyl-label.style-r15,.mini-label.style-r15{
+  background:repeating-linear-gradient(12deg,#d8c8a8 0 2px,#dfd1b7 2px 5px);color:#38372e;border-color:#a99776;
+}
+.style-r15:before{
+  background:radial-gradient(circle at 20% 22%,#6f6652 0 .35px,transparent .8px),
+    radial-gradient(circle at 72% 73%,#6f6652 0 .4px,transparent .9px);
+  opacity:.3;
+}
+.style-r15 .label-mark{left:73%;top:62%;font:700 clamp(8px,13cqi,16px)/1 Georgia,serif;color:#9b4239;opacity:.72}
+.style-r15 .label-word{font:700 clamp(7px,10cqi,12px)/1 Georgia,serif}
+.mwp-vinyl-label.style-r16,.mini-label.style-r16{
+  background:#c9cbc5;color:#343a36;border-color:#727a76;
+}
+.style-r16:before{
+  inset:8%;border:1px dashed #707773;border-radius:50%;
+  background:repeating-linear-gradient(0deg,transparent 0 6px,#59645c14 6px 7px),
+    repeating-linear-gradient(90deg,transparent 0 7px,#59645c12 7px 8px);
+}
+.style-r16:after{inset:16%;border:1px solid #747b7566}
+.style-r16 .label-micro,.style-r16 .label-side,.style-r16 .label-info{font-family:monospace;letter-spacing:.015em}
+.style-r16 .label-word{font:700 clamp(5px,8.5cqi,10px)/1 monospace;letter-spacing:.02em}
+.mwp-vinyl-label.style-r17,.mini-label.style-r17{
+  background:radial-gradient(circle,#43244f,#30183c 68%);color:#f6d8ff;border-color:#fa55cf;
+  box-shadow:0 0 0 2px #1a1633,0 0 9px #ec38bb88;
+}
+.style-r17:before{inset:10%;border:1px solid #5de5ea;box-shadow:0 0 7px #47dce788}
+.style-r17:after{inset:16%;border:1px dashed #fa55cf77}
+.style-r17 .label-word{font:700 clamp(7px,10cqi,12px)/1 Georgia,serif;text-shadow:0 0 4px #ff64d4}
+.mwp-vinyl-label.style-r18,.mini-label.style-r18{
+  background:radial-gradient(circle at 35% 25%,#c5d3ae,#6f917e 78%);color:#203b32;border:2px solid #b99a62;
+  box-shadow:0 0 0 2px #344b3a,inset 0 0 0 1px #e6d5a6;
+}
+.style-r18:before{inset:8%;border:1px solid #c4a66b}
+.style-r18:after{inset:14%;border:1px dotted #d7c18a88}
+.style-r18 .label-mark{left:38%;top:16%;color:#e5d39e;opacity:.64}
+.style-r18 .label-word{font:700 clamp(6px,9cqi,11px)/1 Georgia,serif}
+.mwp-vinyl-label.style-r19,.mini-label.style-r19{
+  background:radial-gradient(circle,#c1a05b 0,#8e6b34 72%,#503b22 100%);color:#211e17;border:2px solid #dfc77f;
+  box-shadow:0 0 0 2px #171716,inset 0 0 0 1px #f5e5ad;
+}
+.style-r19:before{inset:7%;border:1px solid #f1d996;box-shadow:inset 0 0 0 3px #ffffff16}
+.style-r19:after{inset:15%;border:1px solid #e9d18b55}
+.style-r19 .label-word{font:700 clamp(5px,7.5cqi,9px)/.96 Georgia,serif;letter-spacing:.09em}
+.mwp-vinyl-label.style-r20,.mini-label.style-r20{
+  background:radial-gradient(circle at 42% 35%,#526578,#18283a 72%);color:#dce7eb;border-color:#b9c8ca;
+  box-shadow:0 0 0 2px #18212c,0 0 0 3px #7d929b;
+}
+.style-r20:before{inset:12%;border:1px solid #d0d8dc;transform:rotate(-30deg);box-shadow:inset 0 0 0 7px #ffffff08}
+.style-r20:after{
+  inset:22%;border:1px dashed #b5d8ed8a;
+  background:radial-gradient(circle at 15% 20%,#edf5f5 0 1px,transparent 1.8px),
+    radial-gradient(circle at 84% 62%,#edf5f5 0 1px,transparent 1.8px);
+}
+.style-r20 .label-mark{color:#d9f1ff;opacity:.48}
+.style-r20 .label-word{font:700 clamp(7px,10cqi,12px)/1 Georgia,serif;text-shadow:0 0 4px #b5d8ed}
+
+.mwp-vinyl-label{width:56%;max-width:none;}
 </style>
 </head>
 <body>
@@ -602,9 +873,50 @@ button,input{font:inherit}
 
 </div>
 </main>
+<section class="mwp-settings" id="mwp-settings" aria-label="Application Settings" aria-hidden="true">
+ <header class="mwp-settings-head"><button class="mwp-settings-back" id="mwp-settings-back" type="button" aria-label="Back to homepage">‹</button><div class="mwp-settings-heading"><div class="mwp-settings-kicker">系统设置 · PREFERENCES</div><h1 class="mwp-settings-title">Application Settings</h1></div></header>
+ <article class="mwp-audio-card" id="mwp-audio-card">
+  <div class="mwp-audio-card-head"><strong>CLASSIC AUDIO PLAYER</strong><small>MERZKAVA · ANALOG ARCHIVE</small></div>
+  <div class="mwp-audio-stage">
+   <div class="mwp-turntable" aria-label="Animated vinyl turntable">
+    <div class="mwp-platter"><div class="mwp-vinyl-disc" id="mwp-vinyl-disc"><div class="mwp-vinyl-label vinyl-label style-r04" id="mwp-vinyl-label"><span class="label-micro">MERZKAVA · ANALOG ARCHIVE</span><span class="label-word">MWP RECORD</span><span class="label-side">SIDE A</span><span class="label-info">33⅓ RPM</span><span class="label-mark" aria-hidden="true">✦</span><span class="label-hole" aria-hidden="true"></span></div></div></div>
+    <div class="mwp-spindle"></div>
+    <div class="mwp-tonearm"><i class="mwp-tonearm-pivot"></i><i class="mwp-tonearm-arm"></i><i class="mwp-tonearm-head"><i class="mwp-tonearm-tip"></i></i></div>
+   </div>
+   <div class="mwp-turntable-controls"><i class="mwp-audio-status-light"></i><button class="mwp-audio-main-button" id="mwp-audio-toggle" type="button">LOWER NEEDLE</button><button class="mwp-audio-secondary" id="mwp-audio-prev" type="button">PREVIOUS</button><button class="mwp-audio-secondary" id="mwp-audio-next" type="button">NEXT TRACK</button></div>
+  </div>
+  <div class="mwp-audio-now"><small>NOW ON THE PLATTER</small><strong id="mwp-audio-title">No record selected</strong><span id="mwp-audio-status">NEEDLE LIFTED · READY</span><progress class="mwp-audio-progress" id="mwp-audio-progress" max="100" value="0"></progress></div>
+  <div class="mwp-audio-volumes"><label>MUSIC VOLUME <output id="mwp-music-volume-value">68%</output><input id="mwp-music-volume" type="range" min="0" max="100" value="68"></label><label>SOUND EFFECTS <output id="mwp-sfx-volume-value">76%</output><input id="mwp-sfx-volume" type="range" min="0" max="100" value="76"></label></div>
+  <div class="mwp-audio-library"><div class="mwp-audio-library-head"><strong>RECORD RACK</strong><small id="mwp-audio-count">0 RECORDS</small></div><div class="mwp-audio-track-list" id="mwp-audio-track-list"><div class="mwp-audio-empty">Your record rack is waiting for your music files.</div></div><p class="mwp-audio-format">SUPPORTED FORMATS · OPUS · M4A · MP3 · OGG<br>Music files will be added from your GitHub BGM library.</p></div>
+ </article>
+</section>
+
 <script>
 (()=>{
 const $=id=>document.getElementById(id);
+const VINYL_STYLES = [
+  { id:"r01", number:"01", name:"Non-standard Geometry", micro:"MERZKAVA · NON-STANDARD PRESS", mark:"01", word:"NIGHT\nSIGNAL", side:"A — 33⅓ RPM", info:"MSK–001 · STEREO" },
+  { id:"r02", number:"02", name:"Pale Blue Ink", micro:"AIR RECORDS · TOKYO", mark:"", word:"水色の午後", side:"SIDE 1", info:"RAL–8801 / 33⅓" },
+  { id:"r03", number:"03", name:"Alfa Signal Red", micro:"ALFA · MERZKAVA SOUND", mark:"1", word:"CITY\nAFTERGLOW", side:"STEREO 33⅓", info:"PRESSING No. 03" },
+  { id:"r04", number:"04", name:"Classic Red Seal", micro:"MERZKAVA · ANALOG ARCHIVE", mark:"", word:"CBS\nMOONLIGHT", side:"SIDE A · 33⅓ RPM", info:"TOKYO · PRESSING 04–A" },
+  { id:"r05", number:"05", name:"Pink Script", micro:"FLAT FACE · EDITION 05", mark:"", word:"soft\nreverie", side:"FACE A", info:"MINI LP SERIES · 33⅓" },
+  { id:"r06", number:"06", name:"Illustrated Label", micro:"CROWN · MERZKAVA RECORDS", mark:"✦", word:"風の記憶", side:"CROWN · SIDE A", info:"ORL–0606 · MADE IN JP" },
+  { id:"r07", number:"07", name:"Quiet Mono", micro:"QUIET ROOM SERIES", mark:"", word:"stillness", side:"A / 33⅓", info:"PIANO · TAPE · ROOM TONE" },
+  { id:"r08", number:"08", name:"Deep Jazz Navy", micro:"BLUE NOTE MOOD · No. 08", mark:"", word:"MIDNIGHT\nSESSION", side:"SIDE A — STEREO", info:"TAKE 03 · 33⅓ RPM" },
+  { id:"r09", number:"09", name:"Showa Burgundy", micro:"昭和音盤 · MERZKAVA", mark:"", word:"夢の余白", side:"A面 · 33⅓回転", info:"SHOWA ARCHIVE / 009" },
+  { id:"r10", number:"10", name:"City Pop Sunset", micro:"SUNSET SOUND · TOKYO BAY", mark:"", word:"SUMMER\nWINDOW", side:"SIDE A · 33⅓", info:"MERZKAVA CITY SERIES" },
+  { id:"r11", number:"11", name:"Tokyo Night Radio", micro:"TOKYO NIGHT RADIO · 011", mark:"◉", word:"深夜放送", side:"FM 00:17 · SIDE A", info:"AFTER HOURS / STEREO" },
+  { id:"r12", number:"12", name:"Botanical Green", micro:"BOTANICAL SOUND LIBRARY", mark:"✧", word:"青葉の庭", side:"SIDE A · FIELD 12", info:"WIND / LEAVES / WATER" },
+  { id:"r13", number:"13", name:"Sakura Letterpress", micro:"SAKURA PRESS · 春季限定", mark:"✿", word:"花明かり", side:"SIDE A", info:"SPRING EDITION · 33⅓" },
+  { id:"r14", number:"14", name:"Seigaiha Wave", micro:"WAVE MOTION · JAPAN", mark:"〰", word:"潮騒 / SHIOSAI", side:"A SIDE · 33⅓ RPM", info:"OCEANIC STUDY No. 14" },
+  { id:"r15", number:"15", name:"Washi / Wabi-sabi", micro:"KŌZO PAPER · HAND NUMBERED", mark:"朱", word:"木漏れ日", side:"SIDE A — 15/100", info:"HAND-PRESSED · 33⅓" },
+  { id:"r16", number:"16", name:"Technical Matrix", micro:"MATRIX / MASTERING LOG", mark:"", word:"MKV—016", side:"A / 33⅓ / STEREO", info:"45° 17' · CUT 02 · PRESS 16" },
+  { id:"r17", number:"17", name:"Synth Neon", micro:"NEON FUTURE · DIGITAL CITY", mark:"", word:"電脳夢", side:"SIDE A / 17", info:"LASER CUT · SYNTH ARCHIVE" },
+  { id:"r18", number:"18", name:"Jade Archive", micro:"JADE HOUSE · SPIRIT TONES", mark:"✦", word:"翠玉の音", side:"A面 · 33⅓ RPM", info:"JADE SERIES · No. 018" },
+  { id:"r19", number:"19", name:"Gold Foil Edition", micro:"GOLD MASTER · COLLECTOR PRESS", mark:"", word:"ETERNAL\nPATH", side:"SIDE A · No. 019", info:"LIMITED ARCHIVE / 33⅓" },
+  { id:"r20", number:"20", name:"Cosmic Silver", micro:"COSMIC SOUND OBJECT · 020", mark:"✧", word:"星屑航路", side:"SIDE A · ORBIT 33⅓", info:"STELLAR PRESSING / STEREO" }
+];
+let lastVinylStyleId='';
 const stage=$('card-stage'),rotor=$('card-rotor'),idInput=$('account-id'),password=$('account-password');
 let developer=false,axis='y',angle=0,pointer=null,registrationMode=false,busy=false,callNumber=0,rememberedDeveloperId='';
 const pending=new Map();
@@ -968,6 +1280,14 @@ let homeToastTimer=0;
 document.querySelectorAll('[data-home-entry]').forEach(button=>{
  button.addEventListener('click',()=>{
   const key=button.dataset.homeEntry||'home';
+  if(key==='settings'){
+   const homepage=$('homepage-flow'),settings=$('mwp-settings');
+   homepage.classList.remove('active');homepage.setAttribute('aria-hidden','true');
+   settings.classList.add('active');settings.setAttribute('aria-hidden','false');
+   document.querySelectorAll('.mwp-jh-nav').forEach(item=>item.classList.toggle('active',item.dataset.homeEntry==='settings'));
+   settings.querySelector('#mwp-settings-back')?.focus();
+   return;
+  }
   const toast=$('mwp-jh-toast');
   toast.textContent=homeEntryMessages[key]||'Menu selected.';
   toast.classList.add('show');
@@ -986,6 +1306,114 @@ $('donate-entry').addEventListener('click',()=>{
  }
 });
 })();
+
+/* MWP standard HTMLAudioElement vinyl player. No CRIWare dependency. */
+(()=>{
+ const settings=document.getElementById("mwp-settings"),home=document.getElementById("homepage-flow");
+ const card=document.getElementById("mwp-audio-card"),disc=document.getElementById("mwp-vinyl-disc");
+ if(!settings||!card||!disc)return;
+ const $=id=>document.getElementById(id);
+ const tracks=[];
+ const allowed={opus:["audio/ogg; codecs=opus","audio/ogg"],ogg:["audio/ogg; codecs=vorbis","audio/ogg"],m4a:["audio/mp4; codecs=mp4a.40.2","audio/mp4"],mp3:["audio/mpeg"]};
+ const audioProbe=document.createElement("audio");
+ const supported=ext=>(allowed[ext]||[]).some(type=>audioProbe.canPlayType(type)!=="");
+ const read=(key,fallback)=>{try{const n=localStorage.getItem(key);return n===null?fallback:Number(n)}catch{return fallback}};
+ const write=(key,value)=>{try{localStorage.setItem(key,String(value))}catch{}};
+ let musicVolume=Math.max(0,Math.min(100,read("mwp-audio-volume",68))),sfxVolume=Math.max(0,Math.min(100,read("mwp-sfx-volume",76)));
+ const music=new Audio();music.preload="metadata";music.loop=false;music.volume=musicVolume/100;
+ const needleSfx=new Audio("audio/sfx/needle-drop.mp3"),placeSfx=new Audio("audio/sfx/record-placement.mp3"),crackle=new Audio("audio/sfx/vinyl-surface-noise.ogg");
+ [needleSfx,placeSfx,crackle].forEach(a=>{a.preload="auto";a.volume=sfxVolume/100});
+ crackle.loop=true;
+ let selected=-1,playing=false,starting=false,fadeToken=0,raf=0,angle=0,speed=0,targetSpeed=0,lastFrame=0;
+ const reduced=()=>window.matchMedia?.("(prefers-reduced-motion: reduce)").matches??false;
+ const title=$("mwp-audio-title"),status=$("mwp-audio-status"),toggle=$("mwp-audio-toggle"),list=$("mwp-audio-track-list"),progress=$("mwp-audio-progress");
+ const state=()=>{card.classList.toggle("is-playing",playing);card.classList.toggle("is-starting",starting);toggle.textContent=playing||starting?"LIFT NEEDLE":"LOWER NEEDLE";toggle.disabled=!tracks.length;$("mwp-audio-prev").disabled=!tracks.length;$("mwp-audio-next").disabled=!tracks.length;status.textContent=!tracks.length?"WAITING FOR YOUR BGM FILES":playing?"PLAYING · VINYL IN MOTION":starting?"STYLUS CONTACT · PREPARING":"NEEDLE LIFTED · READY"};
+ const setVolume=()=>{music.volume=musicVolume/100;needleSfx.volume=sfxVolume/100;placeSfx.volume=sfxVolume/100;crackle.volume=sfxVolume/100*(playing ? 0.16 : 1)};
+ function playSfx(audio){if(!sfxVolume)return;try{audio.currentTime=0;audio.play().catch(()=>{})}catch{}}
+ function motion(now){raf=0;if(!lastFrame)lastFrame=now;const dt=Math.min(.05,(now-lastFrame)/1000);lastFrame=now;speed+=(targetSpeed-speed)*(1-Math.exp(-dt/(targetSpeed>speed?.48:.32)));angle=(angle+speed*dt*6)%360;disc.style.transform="rotate("+angle+"deg)";if(Math.abs(targetSpeed-speed)>.15||targetSpeed>0)raf=requestAnimationFrame(motion);else{speed=0;lastFrame=0}}
+ function setSpin(on){targetSpeed=on&&!reduced()?33.333:0;if(!raf&&(targetSpeed>0||speed>.15)){lastFrame=0;raf=requestAnimationFrame(motion)}}
+ function stopCrackle(){crackle.pause();try{crackle.currentTime=0}catch{}}
+ function fade(audio,to,duration,token){return new Promise(resolve=>{const from=audio.volume,start=performance.now();const step=now=>{if(token!==fadeToken){resolve();return}const p=Math.min(1,(now-start)/duration);audio.volume=from+(to-from)*p;if(p<1)requestAnimationFrame(step);else resolve()};requestAnimationFrame(step)})}
+ async function choose(index,manual=false){if(!tracks.length)return;if(index<0)index=tracks.length-1;if(index>=tracks.length)index=0;const token=++fadeToken;if(!music.paused){await fade(music,0,260,token);if(token!==fadeToken)return}music.pause();needleSfx.pause();stopCrackle();playing=false;starting=false;selected=index;music.volume=musicVolume/100;music.src=tracks[index].src;music.load();title.textContent=tracks[index].title;setRecordLabel(index);void loadTrackMetadata(index);render();state();if(manual){playSfx(placeSfx);animateRecordPlacement(index)}}
+ function animateRecordPlacement(index){if(reduced())return;const source=list.querySelector('[data-track-index="'+index+'"]');const target=disc.getBoundingClientRect();if(!source||!target.width)return;const from=source.getBoundingClientRect(),ghost=document.createElement("div");ghost.className="mwp-vinyl-disc";ghost.style.cssText="position:fixed;z-index:1200;left:"+from.left+"px;top:"+from.top+"px;width:42px;height:42px;pointer-events:none";document.body.append(ghost);const dx=target.left+target.width/2-(from.left+from.width/2),dy=target.top+target.height/2-(from.top+from.height/2);ghost.animate([{transform:"translate(0,0) scale(.65) rotate(0deg)",opacity:1},{transform:"translate("+dx+"px,"+dy+"px) scale(1.25) rotate(270deg)",opacity:.9}],{duration:680,easing:"cubic-bezier(.2,.7,.2,1)"}).onfinish=()=>ghost.remove()}
+ function render(){if(!tracks.length){list.innerHTML='<div class="mwp-audio-empty">Your record rack is waiting for your music files.<br>Upload your own tracks to the GitHub BGM folder when ready.</div>';$("mwp-audio-count").textContent="0 RECORDS";return}list.innerHTML=tracks.map((track,i)=>'<button class="mwp-audio-track '+(i===selected?"selected":"")+'" type="button" data-track-index="'+i+'"><span class="mwp-audio-track-index">'+String(i+1).padStart(2,"0")+'</span><span class="mwp-audio-track-copy"><strong>'+escapeText(track.title)+'</strong><small>'+escapeText(track.artist||track.album||track.extension.toUpperCase())+' · '+(i===selected?"ON PLATTER":"RECORD")+'</small></span><span class="mwp-audio-track-state">'+(i===selected?"◉":"＋")+'</span></button>').join("");$("mwp-audio-count").textContent=tracks.length+" RECORD"+(tracks.length===1?"":"S")}
+ function escapeText(value){return String(value).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]))}
+ function parseID3(buffer){
+  const b=new Uint8Array(buffer),out={title:"",artist:"",album:""};
+  const decode=(bytes,enc)=>{try{const label=enc===1?"utf-16":enc===2?"utf-16be":enc===3?"utf-8":"windows-1252";return new TextDecoder(label).decode(bytes).replace(/\0/g,"").trim()}catch{return ""}};
+  const sync=(a,o)=>((a[o]&127)<<21)|((a[o+1]&127)<<14)|((a[o+2]&127)<<7)|(a[o+3]&127);
+  const normal=(a,o)=>((a[o]<<24)|(a[o+1]<<16)|(a[o+2]<<8)|a[o+3])>>>0;
+  if(b.length>=10&&b[0]===73&&b[1]===68&&b[2]===51){
+   const ver=b[3],limit=Math.min(b.length,10+sync(b,6));let p=10;
+   if((b[5]&64)&&p+4<limit){const ext=ver===4?sync(b,p):normal(b,p);p+=4+ext}
+   while(p+(ver===2?6:10)<=limit){
+    const id=String.fromCharCode(...b.subarray(p,p+(ver===2?3:4)));if(!id.replace(/\0/g,""))break;
+    const size=ver===2?((b[p+3]<<16)|(b[p+4]<<8)|b[p+5]):ver===4?sync(b,p+4):normal(b,p+4);
+    const head=ver===2?6:10,start=p+head,end=start+size;if(!size||end>limit)break;
+    const key=({TT2:"title",TIT2:"title",TP1:"artist",TPE1:"artist",TAL:"album",TALB:"album"})[id];
+    if(key&&!out[key])out[key]=decode(b.subarray(start+1,end),b[start]);
+    p=end;
+   }
+  }
+  if(!out.title&&!out.artist&&b.length>=128){const p=b.length-128;if(b[p]===84&&b[p+1]===65&&b[p+2]===71){const d=b.subarray(p+3,p+125);out.title=decode(d.subarray(0,30),0);out.artist=decode(d.subarray(30,60),0);out.album=decode(d.subarray(60,90),0)}}
+  return out;
+ }
+ function setRecordLabel(index){
+  const track=tracks[index];if(!track)return;
+  if(!track.labelStyleId){
+   const choices=VINYL_STYLES.filter(style=>style.id!==lastVinylStyleId);
+   track.labelStyleId=choices[Math.floor(Math.random()*choices.length)].id;
+  }
+  const style=VINYL_STYLES.find(item=>item.id===track.labelStyleId)||VINYL_STYLES[0];
+  lastVinylStyleId=style.id;
+  const clean=(value,fallback,max)=>String(value||fallback).trim().slice(0,max);
+  const name=clean(track.title,"UNTITLED RECORD",32);
+  const artist=clean(track.artist,style.micro,32);
+  const album=clean(track.album,"SIDE "+String.fromCharCode(65+(index%2)),28);
+  const label=$("mwp-vinyl-label");
+  label.className="mwp-vinyl-label vinyl-label "+("style-"+style.id);
+  label.innerHTML='<span class="label-micro">'+escapeText(artist)+'</span><span class="label-word">'+escapeText(name)+'</span><span class="label-side">'+escapeText(album)+'</span><span class="label-info">'+escapeText(track.extension.toUpperCase()+" · 33⅓ RPM")+'</span><span class="label-mark" aria-hidden="true">'+escapeText(style.mark||"")+'</span><span class="label-hole" aria-hidden="true"></span>';
+  label.title=[track.title,track.artist,track.album,style.name].filter(Boolean).join(" — ");
+ }
+ async function loadTrackMetadata(index){
+  const track=tracks[index];if(!track||track.metadataLoaded)return;
+  track.metadataLoaded=true;
+  try{
+   const response=await fetch(track.src,{cache:"force-cache"});if(!response.ok)throw new Error("metadata unavailable");
+   const meta=parseID3(await response.arrayBuffer());
+   if(selected!==index)return;
+   track.artist=meta.artist||track.artist||"";track.album=meta.album||track.album||"";
+   if(meta.title)track.title=meta.title;
+   title.textContent=track.title;setRecordLabel(index);render();
+  }catch{if(selected===index)setRecordLabel(index)}
+ }
+ async function startPlayback(){if(selected<0||!tracks.length)return false;fadeToken++;const token=fadeToken;starting=true;state();playSfx(needleSfx);await new Promise(resolve=>{let done=false;const finish=()=>{if(done)return;done=true;needleSfx.removeEventListener("ended",finish);resolve()};needleSfx.addEventListener("ended",finish,{once:true});setTimeout(finish,1100)});if(token!==fadeToken)return false;try{music.volume=0;await music.play();playing=true;starting=false;state();setSpin(true);crackle.volume=sfxVolume/100*.16;if(sfxVolume)crackle.play().catch(()=>{});await fade(music,musicVolume/100,700,token);return true}catch{starting=false;state();return false}}
+ async function pausePlayback(){fadeToken++;const token=fadeToken;starting=false;playing=false;needleSfx.pause();state();await fade(music,0,360,token);music.pause();music.volume=musicVolume/100;stopCrackle();setSpin(false);state()}
+ toggle.addEventListener("click",()=>{if(playing||starting)pausePlayback();else startPlayback()});
+ $("mwp-audio-prev").addEventListener("click",()=>choose(selected-1,true));
+ $("mwp-audio-next").addEventListener("click",()=>choose(selected+1,true));
+ list.addEventListener("click",event=>{const button=event.target.closest("[data-track-index]");if(!button)return;choose(Number(button.dataset.trackIndex),true)});
+ music.addEventListener("ended",async()=>{if(!tracks.length)return;const next=(selected+1)%tracks.length;await choose(next,false);if(selected===next)await startPlayback()});
+ music.addEventListener("timeupdate",()=>{if(Number.isFinite(music.duration)&&music.duration>0)progress.value=music.currentTime/music.duration*100});
+ music.addEventListener("error",()=>{playing=false;starting=false;stopCrackle();setSpin(false);status.textContent="THIS RECORD COULD NOT BE DECODED";state()});
+ $("mwp-music-volume").value=musicVolume;$("mwp-sfx-volume").value=sfxVolume;$("mwp-music-volume-value").textContent=musicVolume+"%";$("mwp-sfx-volume-value").textContent=sfxVolume+"%";
+ $("mwp-music-volume").addEventListener("input",event=>{musicVolume=Number(event.target.value);music.volume=musicVolume/100;$("mwp-music-volume-value").textContent=musicVolume+"%";write("mwp-audio-volume",musicVolume)});
+ $("mwp-sfx-volume").addEventListener("input",event=>{sfxVolume=Number(event.target.value);setVolume();$("mwp-sfx-volume-value").textContent=sfxVolume+"%";write("mwp-sfx-volume",sfxVolume)});
+ async function loadTrackManifest(){try{const response=await fetch("audio/bgm/manifest.json",{cache:"no-store"});if(!response.ok)throw new Error("manifest unavailable");const data=await response.json();if(Array.isArray(data.tracks)){for(const entry of data.tracks){const src=String(entry.src||"").trim(),extension=String(entry.extension||src.split(".").pop()||"").toLowerCase().replace(/^\./,"");if(!["opus","m4a","mp3","ogg"].includes(extension)||!supported(extension)||!src||/^https?:/i.test(src)||src.includes(".."))continue;tracks.push({title:String(entry.title||src.split("/").pop()),src,extension})}}}catch{}render();state();if(tracks.length)await choose(0,false)}
+ render();state();void loadTrackManifest();
+ window.addEventListener("pagehide",()=>{fadeToken++;music.pause();needleSfx.pause();stopCrackle();if(raf)cancelAnimationFrame(raf)});
+ window.MWP_AUDIO_FORMAT_SUPPORT=Object.fromEntries(["opus","m4a","mp3","ogg"].map(ext=>[ext,supported(ext)]));
+})();
+document.getElementById("mwp-settings-back")?.addEventListener("click",()=>{
+ const settings=document.getElementById("mwp-settings"),home=document.getElementById("homepage-flow");
+ settings.classList.remove("active");settings.setAttribute("aria-hidden","true");home.classList.add("active");home.setAttribute("aria-hidden","false");
+ document.querySelectorAll(".mwp-jh-nav").forEach(item=>item.classList.remove("active"));
+ const homeNav=document.querySelector('.mwp-jh-nav[data-home-entry="home"]');if(homeNav)homeNav.classList.add("active");
+});
+
 </script>
+
+
+
 </body>
 </html>
