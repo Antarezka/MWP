@@ -66,7 +66,7 @@ Authentication and connectivity checks must run in native Android code, not in H
 - The current Player registration method can add a Player ID to the local vault. If Player IDs are intended to be issued only by the Developer, this registration path should be restricted or replaced with a trusted provisioning/import flow before release.
 - MWP uses one local Developer account with the fixed account ID `Kōrzova`.
 - On a fresh installation, the first Developer sign-in with `Kōrzova` provisions the password entered by the owner and immediately converts it into a salted Argon2id verifier in the encrypted vault.
-- On an existing installation with one legacy Developer account, entering `Kōrzova` with the existing correct password performs a one-time local ID migration. The verifier remains unchanged; a different password must be changed through an authenticated credential-change flow.
+- On an existing installation with one legacy Developer account, the first login submitted as `Kōrzova` replaces the legacy ID and password verifier in one local migration. The owner enters the intended new password once; native Android hashes it with Argon2id and stores only the verifier in the encrypted vault. The unknown legacy password is not required.
 - Never put a Developer password, a reusable password hash, or a fixed pepper in Git. Do not ship a universal Developer password or shared credential across installations.
 
 ## 7. Backup, recovery, and tamper considerations
