@@ -216,11 +216,7 @@ button,input{font:inherit}
 .mwp-jh-cloud.c4{top:51%;width:100%;height:74px;left:-55%;opacity:.36;animation:mwp-jh-cloud-drift 105s linear infinite reverse}
 .mwp-jh-cloud.glow{top:27%;height:45px;opacity:.5;background:radial-gradient(ellipse,#e2d8b999 0%,#bdc9b977 35%,transparent 72%);filter:blur(18px);animation:mwp-jh-cloud-drift 70s linear infinite}
 @keyframes mwp-jh-cloud-drift{from{transform:translateX(-15vw)}to{transform:translateX(190vw)}}
-.mwp-jh-bird{position:absolute;z-index:2;fill:#070d10;opacity:.84;filter:drop-shadow(0 1px 2px #d4d1bb22)}
-.mwp-jh-bird.b1{width:122px;top:20%;left:-28%;animation:mwp-jh-bird-flight 40s linear infinite}
-.mwp-jh-bird.b2{width:83px;top:29%;left:-22%;opacity:.7;animation:mwp-jh-bird-flight 54s linear infinite 8s}
-.mwp-jh-bird.b3{width:52px;top:16%;left:-17%;opacity:.64;animation:mwp-jh-bird-flight 47s linear infinite 19s}
-@keyframes mwp-jh-bird-flight{0%{transform:translateX(0) translateY(0) scale(.9)}40%{transform:translateX(48vw) translateY(-13px) scale(1)}75%{transform:translateX(110vw) translateY(8px) scale(.94)}100%{transform:translateX(155vw) translateY(-3px) scale(.9)}}
+40%{transform:translateX(48vw) translateY(-13px) scale(1)}75%{transform:translateX(110vw) translateY(8px) scale(.94)}100%{transform:translateX(155vw) translateY(-3px) scale(.9)}}
 .mwp-jh-haze{position:absolute;left:-10%;right:-10%;bottom:0;height:31%;background:linear-gradient(180deg,transparent,#9cafa333 38%,#10191ad9 100%);filter:blur(20px)}
 .mwp-jh-vignette{position:absolute;inset:0;background:linear-gradient(90deg,#08111466,transparent 25%,transparent 75%,#08111466),linear-gradient(180deg,#090f1666,transparent 34%,#0b1112bb 100%)}
 .mwp-jh-content{position:relative;z-index:3;width:min(100%,460px);margin:0 auto}
@@ -273,7 +269,7 @@ button,input{font:inherit}
 .mwp-jh-toast.show{opacity:1;transform:translate(-50%,0)}
 .enter-homepage{width:100%;min-height:43px;margin-top:15px;border:1px solid #718f80;border-radius:4px;background:linear-gradient(120deg,#c6c5a8,#7e9888);color:#1b2c27;font:800 10px Arial,sans-serif;letter-spacing:.2em}
 @media(max-width:370px){.mwp-jh-hero{height:210px}.mwp-jh-title{font-size:52px}.mwp-jh-grid{gap:7px}.mwp-jh-tile{padding:11px}.mwp-jh-wide{gap:9px}.mwp-jh-wide .mwp-jh-tile-meta{font-size:6px;letter-spacing:.08em}}
-@media(prefers-reduced-motion:reduce){.mwp-jh-cloud,.mwp-jh-bird{animation:none!important}.homepage-flow.active{animation:none}}
+@media(prefers-reduced-motion:reduce){.mwp-jh-cloud{animation:none!important}.homepage-flow.active{animation:none}}
 
 /* MWP Application Settings + classic vinyl audio player */
 .mwp-settings{display:none;position:fixed;inset:0;z-index:82;overflow-y:auto;overscroll-behavior:contain;background:linear-gradient(160deg,#101b1d,#1a2929 52%,#101719);color:#e7dcc4;font-family:Georgia,"Noto Serif",serif;padding:calc(18px + env(safe-area-inset-top)) 16px calc(88px + env(safe-area-inset-bottom))}
@@ -882,9 +878,7 @@ button,input{font:inherit}
 <section class="homepage-flow" id="homepage-flow" aria-label="MWP Homepage" aria-hidden="true">
  <div class="mwp-jh-scene" aria-hidden="true">
   <div class="mwp-jh-stars"></div><div class="mwp-jh-sun-halo"></div><div class="mwp-jh-sun"></div><div class="mwp-jh-ray"></div>
-  <svg class="mwp-jh-bird b1" viewBox="0 0 160 55"><path d="M4 30 Q18 15 35 28 Q44 35 54 29 Q70 13 88 25 Q101 32 115 26 Q130 17 148 22 Q130 24 119 34 Q102 42 86 31 Q70 24 58 39 Q42 47 29 35 Q17 25 4 30Z"/></svg>
-  <svg class="mwp-jh-bird b2" viewBox="0 0 160 55"><path d="M4 30 Q18 15 35 28 Q44 35 54 29 Q70 13 88 25 Q101 32 115 26 Q130 17 148 22 Q130 24 119 34 Q102 42 86 31 Q70 24 58 39 Q42 47 29 35 Q17 25 4 30Z"/></svg>
-  <svg class="mwp-jh-bird b3" viewBox="0 0 160 55"><path d="M4 30 Q18 15 35 28 Q44 35 54 29 Q70 13 88 25 Q101 32 115 26 Q130 17 148 22 Q130 24 119 34 Q102 42 86 31 Q70 24 58 39 Q42 47 29 35 Q17 25 4 30Z"/></svg>
+  
   <div class="mwp-jh-ridge far"><svg viewBox="0 0 1200 300" preserveAspectRatio="none"><path fill="#748780" d="M0 226 70 179 119 192 195 113 257 166 330 78 395 166 466 106 535 171 617 85 692 166 763 100 829 175 908 81 974 156 1044 114 1125 177 1200 123V300H0Z"/><path fill="#293c3d" opacity=".58" d="M0 245 119 192 195 113 257 166 330 78 395 166 466 106 535 171 617 85 692 166 763 100 829 175 908 81 974 156 1044 114 1125 177 1200 123V300H0Z"/></svg></div>
   <div class="mwp-jh-ridge mid"><svg viewBox="0 0 1200 300" preserveAspectRatio="none"><path fill="#405750" d="M0 235 85 174 141 193 222 118 277 174 354 84 412 177 490 123 557 188 637 89 709 178 781 110 847 190 922 102 991 167 1071 121 1140 179 1200 150V300H0Z"/><path fill="#9aab9b" opacity=".18" d="m85 174 56 19 81-75 55 56 77-90 58 93 78-54 67 65 80-99 72 89 72-68 66 80 75-88 69 65 80-46 69 58v21H0Z"/><path fill="#142222" opacity=".5" d="M0 235 85 174 141 193 222 118 277 174 354 84 412 177 490 123 557 188 637 89 709 178 781 110 847 190 922 102 991 167 1071 121 1140 179 1200 150V300H0Z"/></svg></div>
   <div class="mwp-jh-ridge near"><svg viewBox="0 0 1200 360" preserveAspectRatio="none"><path fill="#172322" d="M0 174 65 146 118 174 180 91 224 145 270 70 319 166 386 111 443 184 505 105 555 160 620 76 680 166 747 112 809 196 876 89 930 153 988 111 1040 182 1101 104 1157 163 1200 140V360H0Z"/><path fill="#71877a" opacity=".26" d="m65 146 53 28 62-83 44 54 46-75 49 96 67-55 57 73 62-79 50 55 65-84 60 90 67-54 62 84 67-107 54 64 58-42 52 71 61-78 56 59 43-23v18H0Z"/><path fill="#0a1112" d="M0 244 112 199 186 232 255 175 326 230 405 185 482 245 556 196 638 242 708 183 780 243 858 194 933 251 1002 192 1084 242 1155 192 1200 219V360H0Z"/></svg></div>
@@ -1061,8 +1055,8 @@ function renderAuthPresentation(){
  $('registration-copy').textContent=developer
    ?(hasDeveloperAccounts?'The existing Developer account will be renamed after its password is verified.':'First-time local Developer setup.')
    :(registrationMode?'Register this Player ID on this device.':"Don't have a Player ID yet?");
- $('register-link').classList.toggle('hidden',developer&&hasDeveloperAccounts);
- $('register-link').textContent=developer?'Register first Developer':(registrationMode?'Cancel':'Register here');
+ $('register-link').classList.toggle('hidden',developer);
+ $('register-link').textContent=registrationMode?'Cancel':'Register here';
  $('register-link').setAttribute('aria-pressed',String(registrationMode));
 }
 function setRole(next,chosenAxis='y'){
@@ -1080,7 +1074,7 @@ function setRole(next,chosenAxis='y'){
    password.value='';
    $('remember').querySelector('input').checked=false;
   }
- }else{password.value='';}
+ }else{idInput.value='';password.value='';}
  $('status').textContent='';
  renderAuthPresentation();
 }
@@ -1442,7 +1436,7 @@ async function submitForm(){
 $('continue').addEventListener('click',submitForm);
 $('register-link').addEventListener('click',e=>{
  e.preventDefault();
- if(busy|| (developer&&hasDeveloperAccounts))return;
+ if(busy||developer)return;
  registrationMode=!registrationMode;
  renderAuthPresentation();
  $('status').textContent='';
