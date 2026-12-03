@@ -1071,7 +1071,7 @@ $('donate-entry').addEventListener('click',()=>{
  const reduced=()=>window.matchMedia?.("(prefers-reduced-motion: reduce)").matches??false;
  const title=$("mwp-audio-title"),status=$("mwp-audio-status"),toggle=$("mwp-audio-toggle"),list=$("mwp-audio-track-list"),progress=$("mwp-audio-progress");
  const state=()=>{card.classList.toggle("is-playing",playing);card.classList.toggle("is-starting",starting);toggle.textContent=playing||starting?"LIFT NEEDLE":"LOWER NEEDLE";toggle.disabled=!tracks.length;$("mwp-audio-prev").disabled=!tracks.length;$("mwp-audio-next").disabled=!tracks.length;status.textContent=!tracks.length?"WAITING FOR YOUR BGM FILES":playing?"PLAYING · VINYL IN MOTION":starting?"STYLUS CONTACT · PREPARING":"NEEDLE LIFTED · READY"};
- const setVolume=()=>{music.volume=musicVolume/100;[needleSfx,placeSfx,crackle].forEach(a=>a.volume=sfxVolume/100)};
+ const setVolume=()=>{music.volume=musicVolume/100;needleSfx.volume=sfxVolume/100;placeSfx.volume=sfxVolume/100;crackle.volume=sfxVolume/100*(playing?.16:1)};
  function playSfx(audio){if(!sfxVolume)return;try{audio.currentTime=0;audio.play().catch(()=>{})}catch{}}
  function motion(now){raf=0;if(!lastFrame)lastFrame=now;const dt=Math.min(.05,(now-lastFrame)/1000);lastFrame=now;speed+=(targetSpeed-speed)*(1-Math.exp(-dt/(targetSpeed>speed?.48:.32)));angle=(angle+speed*dt*6)%360;disc.style.transform="rotate("+angle+"deg)";if(Math.abs(targetSpeed-speed)>.15||targetSpeed>0)raf=requestAnimationFrame(motion);else{speed=0;lastFrame=0}}
  function setSpin(on){targetSpeed=on&&!reduced()?33.333:0;if(!raf&&(targetSpeed>0||speed>.15)){lastFrame=0;raf=requestAnimationFrame(motion)}}
