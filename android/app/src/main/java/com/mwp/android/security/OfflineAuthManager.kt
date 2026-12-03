@@ -91,7 +91,24 @@ internal class OfflineAuthManager(context: Context) {
             if (!remember) vault.write(state)
             return "AUTH_LOCKED"
         }
-        val account = findDeveloperAccount(developerAccounts(state), normalize(cleanId))
+        val accounts = developerAccounts(state)
+        val normalizedId = normalize(cleanId)
+        var account = findDeveloperAccount(accounts, normalizedId)
+
+        // The owner is replacing the single local Developer ID. Permit an automatic
+        // one-time ID migration only when the new ID is not present, exactly one
+        // local Developer exists, and the entered password verifies against it.
+        if (account == null && accounts.length == 1) {
+            val existing = accounts.optJSONObject(0)
+            val existingVerifier = existing?.optString("verifier", "").orEmpty()
+            if (existing != null && existingVerifier.isNotEmpty() &&
+                passwordHasher.verify(password, existingVerifier)
+            ) {
+                existing.put("id", cleanId).put("normalizedId", normalizedId)
+                account = existing
+            }
+        }
+
         if (account == null) {
             recordFailure(state, now)
             vault.write(state)
@@ -103,39 +120,9 @@ internal class OfflineAuthManager(context: Context) {
             vault.write(state)
             return "DEVELOPER_PASSWORD_INVALID"
         }
+        state.put("developers", accounts).remove("developer")
         state.put("failedAttempts", 0).put("blockedUntil", 0L)
         storeRememberedCredentials(state, cleanId, password, remember)
-        vault.write(state)
-        return "OK"
-    }
-
-    @Synchronized
-    fun addDeveloperAccount(
-        adminId: String,
-        adminPassword: String,
-        newAccountId: String,
-        newPassword: String,
-        remember: Boolean
-    ): String {
-        val cleanNewId = validAccountId(newAccountId) ?: return "NEW_DEVELOPER_ID_INVALID"
-        if (newPassword.length !in MIN_PASSWORD_LENGTH..MAX_PASSWORD_LENGTH) {
-            return "NEW_DEVELOPER_PASSWORD_INVALID"
-        }
-        val adminResult = authenticateDeveloperResult(adminId, adminPassword, false)
-        if (adminResult != "OK") return adminResult
-        val state = vault.read()
-        val accounts = developerAccounts(state)
-        val normalizedNewId = normalize(cleanNewId)
-        if (findDeveloperAccount(accounts, normalizedNewId) != null) return "NEW_DEVELOPER_ID_EXISTS"
-        val verifier = passwordHasher.createVerifier(newPassword)
-        accounts.put(
-            JSONObject().put("id", cleanNewId)
-                .put("normalizedId", normalizedNewId)
-                .put("verifier", verifier)
-        )
-        state.put("developers", accounts).remove("developer")
-        storeRememberedCredentials(state, cleanNewId, newPassword, remember)
-        state.put("failedAttempts", 0).put("blockedUntil", 0L)
         vault.write(state)
         return "OK"
     }
