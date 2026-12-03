@@ -63,10 +63,11 @@ Authentication and connectivity checks must run in native Android code, not in H
 ## 6. Provisioning and Player ID registry
 
 - Player IDs must be present in the app's local registry before Player sign-in can succeed.
-- The current Player registration method can add a Player ID to the local vault. If Player IDs are intended to be issued only by the Developer, this registration path must be restricted or replaced with a trusted provisioning/import flow before release.
-- Provision the initial Developer credential locally during a trusted first-run setup or a controlled offline provisioning step.
-- Additional Developer accounts can be added only after the current Developer ID and password are verified by native Android. The new account password is immediately converted into its own salted Argon2id verifier.
-- Do not put a Developer password, a reusable password hash, or a fixed pepper in Git. Do not ship a universal Developer password or shared credential across installations.
+- The current Player registration method can add a Player ID to the local vault. If Player IDs are intended to be issued only by the Developer, this registration path should be restricted or replaced with a trusted provisioning/import flow before release.
+- MWP uses one local Developer account with the fixed account ID `Kōrzova`.
+- On a fresh installation, the first Developer sign-in with `Kōrzova` provisions the password entered by the owner and immediately converts it into a salted Argon2id verifier in the encrypted vault.
+- On an existing installation with one legacy Developer account, entering `Kōrzova` with the existing correct password performs a one-time local ID migration. The verifier remains unchanged; a different password must be changed through an authenticated credential-change flow.
+- Never put a Developer password, a reusable password hash, or a fixed pepper in Git. Do not ship a universal Developer password or shared credential across installations.
 
 ## 7. Backup, recovery, and tamper considerations
 
