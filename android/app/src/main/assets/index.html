@@ -543,14 +543,28 @@ async function submitForm(){
  const isPlayerSignIn=!developer&&action==='login';
  const result=await callNative(action);
  if(isPlayerSignIn){
-  if(!result||!result.ok){
-   showAuthError(result&&result.code==='NO_INTERNET'?'NO_INTERNET':'PLAYER_ID_NOT_FOUND');
+  if(!result||result.code==='NO_INTERNET'){
+   showAuthError('NO_INTERNET');
    return;
   }
-  const stopPoints=[70,79,85,90];
-  const hiddenStop=stopPoints[Math.floor(Math.random()*stopPoints.length)];
-  const journeyResult=await playCultivationJourney(hiddenStop);
-  showAuthError(journeyResult==='NO_INTERNET'?'NO_INTERNET':'PLAYER_ID_NOT_FOUND');
+  if(result.code==='PLAYER_ID_NOT_FOUND'){
+   const stopPoints=[70,79,85,90];
+   const hiddenStop=stopPoints[Math.floor(Math.random()*stopPoints.length)];
+   const journeyResult=await playCultivationJourney(hiddenStop);
+   showAuthError(journeyResult==='NO_INTERNET'?'NO_INTERNET':'PLAYER_ID_NOT_FOUND');
+   return;
+  }
+  if(result.ok){
+   const journeyResult=await playCultivationJourney();
+   if(journeyResult==='NO_INTERNET'){
+    showAuthError('NO_INTERNET');
+    return;
+   }
+   registrationMode=false;
+   finish();
+   return;
+  }
+  showAuthError('PLAYER_ID_NOT_FOUND');
   return;
  }
  if(result&&result.ok){
