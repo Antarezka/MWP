@@ -1,0 +1,102 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#000103">
+<title>MWP — Floating Control Mockup</title>
+<style>
+:root{
+  --surface:#3A3B3D;
+  --panel:#161719;
+  --accent-a:#E66E17;
+  --accent-b:#E97220;
+  --accent-c:#F67D22;
+  --deep:#000103;
+  --text:#F3F1EE;
+  --muted:#A7A7A7;
+  --line:rgba(255,255,255,.10);
+}
+*{box-sizing:border-box}
+html{color-scheme:dark;background:var(--deep)}
+body{margin:0;min-height:100vh;padding:24px;background:var(--deep);color:var(--text);font-family:Inter,ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif}
+button{font:inherit}
+.mockup{width:min(100%,460px);margin:0 auto;display:grid;gap:12px}
+.topbar{display:flex;align-items:center;gap:13px;padding:16px;background:var(--surface);border:1px solid rgba(255,255,255,.09);border-radius:13px}
+.brand-mark{width:48px;height:48px;display:grid;place-items:center;flex:none;border-radius:10px;background:var(--panel);color:var(--accent-c)}
+.brand-mark svg{width:28px;height:28px}
+.brand-name{font-size:20px;font-weight:850;letter-spacing:.16em;line-height:1}
+.eyebrow{margin-top:5px;color:var(--accent-c);font-size:9px;font-weight:800;letter-spacing:.2em}
+.tagline{margin-top:5px;color:#C0C0C0;font-size:11px}
+.live{margin-left:auto;padding:5px 8px;border:1px solid var(--accent-b);border-radius:3px;color:var(--accent-c);font-size:9px;font-weight:800;letter-spacing:.12em;white-space:nowrap}
+.panel{padding:15px;background:var(--panel);border:1px solid rgba(255,255,255,.07);border-radius:12px}
+.panel.surface{background:var(--surface);border-color:rgba(255,255,255,.10)}
+.section-heading{margin:0 0 10px;color:var(--accent-c);font-size:10px;font-weight:850;letter-spacing:.2em}
+.section-note{margin:-3px 0 7px;color:#C2C2C2;font-size:10px;line-height:1.5}
+.row-item{display:flex;align-items:center;gap:11px;min-height:54px;padding:9px 0;border-bottom:1px solid var(--line)}
+.row-item:last-child{padding-bottom:0;border-bottom:0}
+.icon{width:31px;height:31px;display:grid;place-items:center;flex:none;color:var(--accent-c)}
+.icon svg{width:21px;height:21px;fill:none;stroke:currentColor;stroke-width:1.65;stroke-linecap:round;stroke-linejoin:round}
+.item-copy{min-width:0}
+.item-title{font-size:12px;font-weight:650;line-height:1.3}
+.item-description{margin-top:3px;color:var(--muted);font-size:10px;line-height:1.35}
+.state{margin-left:auto;padding:4px 7px;border:1px solid rgba(233,114,32,.48);border-radius:3px;color:#FFAA67;font-size:8px;font-weight:800;letter-spacing:.08em;white-space:nowrap}
+.setup .row-item{min-height:48px}
+.setup .icon{width:28px}
+.action{width:100%;display:flex;align-items:center;gap:11px;margin-top:8px;padding:11px;text-align:left;color:var(--text);background:var(--surface);border:1px solid rgba(255,255,255,.12);border-radius:9px;cursor:pointer;transition:border-color .16s,background .16s}
+.action:first-of-type{margin-top:0}
+.action:hover,.action:focus-visible{outline:none;border-color:var(--accent-b);background:#292A2C}
+.action .icon{width:38px;height:38px;border-radius:7px;background:var(--panel)}
+.action .icon svg{width:22px;height:22px}
+.action-copy{min-width:0}
+.action-title{font-size:12px;font-weight:700}
+.action-description{margin-top:3px;color:#B5B5B5;font-size:10px;line-height:1.35}
+.chevron{margin-left:auto;color:var(--accent-c);font-size:19px}
+.footer{padding:15px 12px;text-align:center;background:var(--panel);border:1px solid rgba(255,255,255,.06);border-radius:11px;color:#AAA;font-size:10px;line-height:1.8}
+.footer strong{color:var(--accent-c);font-size:9px;letter-spacing:.2em}
+@media(min-width:600px){body{padding-top:36px}.mockup{gap:14px}}
+</style>
+</head>
+<body>
+<svg aria-hidden="true" width="0" height="0" style="position:absolute;overflow:hidden">
+ <symbol id="i-monitor" viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="14" rx="2"/><path d="M8 21h8m-4-4v4"/></symbol>
+ <symbol id="i-window" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 9h18m-13-3h.01m3 0h.01"/></symbol>
+ <symbol id="i-bell" viewBox="0 0 24 24"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9m-8 12h4"/></symbol>
+ <symbol id="i-activity" viewBox="0 0 24 24"><path d="M3 12h4l3-8 4 16 3-8h4"/></symbol>
+ <symbol id="i-radio" viewBox="0 0 24 24"><path d="M5 9a10 10 0 0 1 14 0M8 12a6 6 0 0 1 8 0m-5 4a2 2 0 0 1 2 0m-1 4h.01"/></symbol>
+ <symbol id="i-game" viewBox="0 0 24 24"><path d="M6 10h12a4 4 0 0 1 3.8 5.3l-1 3a2 2 0 0 1-3.2 1L14 16h-4l-3.6 3.3a2 2 0 0 1-3.2-1l-1-3A4 4 0 0 1 6 10Z"/><path d="M7 12v4m-2-2h4m7-1h.01m3 2h.01"/></symbol>
+ <symbol id="i-pip" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M12 12h7v5h-7z"/></symbol>
+ <symbol id="i-power" viewBox="0 0 24 24"><path d="M12 2v10m-5-7a9 9 0 1 0 10 0"/></symbol>
+ <symbol id="i-heart" viewBox="0 0 24 24"><path d="M20.8 8.6c0 5.2-8.8 11-8.8 11S3.2 13.8 3.2 8.6A4.6 4.6 0 0 1 12 6.5a4.6 4.6 0 0 1 8.8 2.1Z"/></symbol>
+</svg>
+<main class="mockup" aria-label="MWP floating control mockup">
+ <header class="topbar">
+  <div class="brand-mark"><svg><use href="#i-monitor"/></svg></div>
+  <div><div class="brand-name">MWP</div><div class="eyebrow">FLOATING CONTROL</div><div class="tagline">Manage your floating experience</div></div>
+  <span class="live">● ACTIVE</span>
+ </header>
+ <section class="panel" aria-labelledby="device-status">
+  <h2 class="section-heading" id="device-status">DEVICE STATUS</h2>
+  <div class="row-item"><span class="icon"><svg><use href="#i-window"/></svg></span><div class="item-copy"><div class="item-title">Display over other apps</div><div class="item-description">Overlay permission</div></div><span class="state">ENABLED</span></div>
+  <div class="row-item"><span class="icon"><svg><use href="#i-bell"/></svg></span><div class="item-copy"><div class="item-title">Notifications</div><div class="item-description">Notification permission</div></div><span class="state">ENABLED</span></div>
+  <div class="row-item"><span class="icon"><svg><use href="#i-activity"/></svg></span><div class="item-copy"><div class="item-title">Background activity</div><div class="item-description">Background execution</div></div><span class="state">ENABLED</span></div>
+  <div class="row-item"><span class="icon"><svg><use href="#i-radio"/></svg></span><div class="item-copy"><div class="item-title">Floating service</div><div class="item-description">Service status</div></div><span class="state">RUNNING</span></div>
+ </section>
+ <section class="panel surface setup" aria-labelledby="initial-setup">
+  <h2 class="section-heading" id="initial-setup">INITIAL SETUP</h2>
+  <p class="section-note">Required permissions and setup steps.</p>
+  <div class="row-item"><span class="icon"><svg><use href="#i-window"/></svg></span><div class="item-copy"><div class="item-title">Display over other apps</div></div><span class="state">GRANTED</span></div>
+  <div class="row-item"><span class="icon"><svg><use href="#i-bell"/></svg></span><div class="item-copy"><div class="item-title">Notifications</div></div><span class="state">GRANTED</span></div>
+  <div class="row-item"><span class="icon"><svg><use href="#i-activity"/></svg></span><div class="item-copy"><div class="item-title">Background activity</div></div><span class="state">GRANTED</span></div>
+ </section>
+ <section class="panel" aria-labelledby="quick-actions">
+  <h2 class="section-heading" id="quick-actions">QUICK ACTIONS</h2>
+  <button class="action" type="button"><span class="icon"><svg><use href="#i-game"/></svg></span><span class="action-copy"><span class="action-title">Open Game / Continue</span><span class="action-description" style="display:block">Return to your game session.</span></span><span class="chevron">↗</span></button>
+  <button class="action" type="button"><span class="icon"><svg><use href="#i-pip"/></svg></span><span class="action-copy"><span class="action-title">Open Floating Mini Window</span><span class="action-description" style="display:block">Open the game in a floating window.</span></span><span class="chevron">↗</span></button>
+  <button class="action" type="button"><span class="icon"><svg><use href="#i-power"/></svg></span><span class="action-copy"><span class="action-title">Stop Service</span><span class="action-description" style="display:block">Stop the floating service.</span></span><span class="chevron">↗</span></button>
+  <button class="action" type="button"><span class="icon"><svg><use href="#i-heart"/></svg></span><span class="action-copy"><span class="action-title">Donate</span><span class="action-description" style="display:block">Support the project.</span></span><span class="chevron">↗</span></button>
+ </section>
+ <footer class="footer">A little kindness goes a long way.<br><strong>MWP · MADE WITH CARE</strong><br>Thank you for being here.</footer>
+</main>
+</body>
+</html>
