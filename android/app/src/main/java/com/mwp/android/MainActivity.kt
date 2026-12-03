@@ -330,28 +330,6 @@ class MainActivity : Activity() {
         }
 
         @JavascriptInterface
-        fun addDeveloperAccount(
-            adminId: String,
-            adminPassword: String,
-            newAccountId: String,
-            newPassword: String,
-            remember: Boolean,
-            callbackId: String
-        ) {
-            if (!CALLBACK_ID.matches(callbackId)) return
-            worker.execute {
-                val code = try {
-                    authManager.addDeveloperAccount(
-                        adminId, adminPassword, newAccountId, newPassword, remember
-                    )
-                } catch (_: Exception) {
-                    "AUTH_FAILED"
-                }
-                deliver(callbackId, code)
-            }
-        }
-
-        @JavascriptInterface
         fun checkGameIgn(ign: String, callbackId: String) {
             if (!CALLBACK_ID.matches(callbackId)) return
             worker.execute {
