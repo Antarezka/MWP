@@ -1,0 +1,16 @@
+{
+  "format": "mwp.archive/3",
+  "reader": "com.mwp.android.storage.archive.ArchiveReader",
+  "index": "storage/archive/objects/account-ledger.v3.aead",
+  "profileIndex": "storage/archive/objects/profile-index.v3.aead",
+  "keyAlias": "mwp.archive.root.v3",
+  "envelope": "AES-256-GCM",
+  "derivation": {
+    "name": "argon2id",
+    "memoryKiB": 32768,
+    "iterations": 2,
+    "lanes": 2,
+    "salt": "YXJjaGl2ZS1pbmRleC1zYWx0LXYz"
+  },
+  "revision": 3
+}
