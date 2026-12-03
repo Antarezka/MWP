@@ -56,13 +56,9 @@ button,input{font:inherit}
 .hidden{display:none!important}
 .registration{text-align:center;margin:13px 0 15px;color:#61736c;font:11px Arial}
 .registration a{color:var(--deep);font-weight:700;text-underline-offset:3px}.registration a[aria-pressed='true']{text-decoration-thickness:3px;text-decoration-style:double;background:#d6d16b55;outline:1px solid #d6d16b;outline-offset:3px}
-.loading-area{margin-top:5px}
-.loading-track{height:9px;padding:1px;border:1px solid #78918a;border-radius:10px;background:#e1d9bd;cursor:pointer;touch-action:pan-y;outline-offset:4px}
-.loading-fill{height:100%;width:0;border-radius:8px;background:var(--teal);transition:width .24s ease}
-.loading-track:focus-visible,.language:focus-visible,.continue:focus-visible,.reveal:focus-visible{outline:2px solid var(--gold);outline-offset:3px}
-.loading-note{display:flex;justify-content:space-between;align-items:center;margin-top:5px;color:#6c796d;font:9px Arial;letter-spacing:.7px}
-.continue{width:100%;height:40px;margin-top:11px;border:1px solid var(--deep);border-radius:4px;background:var(--teal);color:var(--cream);font-size:11px;font-weight:700;letter-spacing:3px;cursor:pointer}
-.continue:active{transform:scale(.99);background:var(--deep)}
+.language:focus-visible,.continue:focus-visible,.reveal:focus-visible{outline:2px solid var(--gold);outline-offset:3px}
+.continue{width:100%;height:40px;margin-top:11px;border:1px solid #25292c;border-radius:4px;background:#34383b;color:var(--cream);font-size:11px;font-weight:700;letter-spacing:3px;cursor:pointer}
+.continue:active{transform:scale(.99);background:#25292c}
 .status{min-height:13px;margin:8px 0 0;text-align:center;color:#65756a;font:10px Arial}
 .next-flow{display:none;text-align:center;padding:28px 21px 22px;border:1px solid var(--gold);border-radius:9px;background:var(--cream);color:var(--deep);box-shadow:0 13px 28px #223b4230}
 .next-flow.active{display:block}
@@ -177,10 +173,6 @@ button,input{font:inherit}
 <div class="field hidden" id="password-field"><label for="account-password">PASSWORD</label><div class="password-wrap"><input id="account-password" type="password" autocomplete="current-password" placeholder="Enter password"><button class="reveal" id="reveal" type="button">SHOW</button></div></div>
 <label class="remember hidden" id="remember"><input type="checkbox"> Remember Me</label>
 <div class="registration">Don't have an account yet? <a href="#" id="register-link">Register here</a></div>
-<div class="loading-area">
-<div class="loading-track" id="loading-track" role="button" tabindex="0" aria-label="Tap or drag the small loading bar to continue after entering account details"><div class="loading-fill" id="loading-fill"></div></div>
-<div class="loading-note"><span>DRAG / TAP TO CONTINUE</span><span id="loading-value">0%</span></div>
-</div>
 <button class="continue" id="continue" type="button">CONTINUE</button>
 <p class="status" id="status" aria-live="polite">Choose an account type</p>
 </section>
@@ -230,15 +222,6 @@ function setRole(next,chosenAxis='y'){
  $('status').textContent='';
  registrationMode=false;
  $('register-link').setAttribute('aria-pressed','false');
- resetProgress();
-}
-function resetProgress(){
- $('loading-fill').style.width='0%';
- $('loading-value').textContent='0%';
-}
-function showProgress(){
- $('loading-fill').style.width='100%';
- $('loading-value').textContent='100%';
 }
 function gestureStart(e){
  if(e.pointerType==='mouse'&&e.button!==0)return;
@@ -315,7 +298,6 @@ function finish(){
 async function submitForm(){
  if(busy||!valid())return;
  busy=true;
- showProgress();
  $('continue').disabled=true;
  const result=await callNative(registrationMode?'register':'login');
  busy=false;
@@ -326,24 +308,20 @@ async function submitForm(){
   registrationMode=false;
   finish();
  }else{
-  resetProgress();
   $('status').textContent='';
  }
 }
 $('continue').addEventListener('click',submitForm);
-$('loading-track').addEventListener('click',submitForm);
 $('register-link').addEventListener('click',e=>{
  e.preventDefault();
  if(busy)return;
  registrationMode=!registrationMode;
  $('register-link').setAttribute('aria-pressed',String(registrationMode));
- resetProgress();
 });
 $('back-to-login').addEventListener('click',()=>{
  $('next-flow').classList.remove('active');
  $('login-flow').style.display='';
  registrationMode=false;
- resetProgress();
 });
 })();
 </script>
