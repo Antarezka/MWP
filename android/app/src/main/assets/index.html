@@ -1101,14 +1101,14 @@ $('donate-entry').addEventListener('click',()=>{
  function escapeText(value){return String(value).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]))}
  function parseID3(buffer){
   const b=new Uint8Array(buffer),out={title:"",artist:"",album:""};
-  const decode=(bytes,enc)=>{try{const label=enc===1?"utf-16":enc===2?"utf-16be":enc===3?"utf-8":"windows-1252";return new TextDecoder(label).decode(bytes).replace(/\\0/g,"").trim()}catch{return ""}};
+  const decode=(bytes,enc)=>{try{const label=enc===1?"utf-16":enc===2?"utf-16be":enc===3?"utf-8":"windows-1252";return new TextDecoder(label).decode(bytes).replace(/\0/g,"").trim()}catch{return ""}};
   const sync=(a,o)=>((a[o]&127)<<21)|((a[o+1]&127)<<14)|((a[o+2]&127)<<7)|(a[o+3]&127);
   const normal=(a,o)=>((a[o]<<24)|(a[o+1]<<16)|(a[o+2]<<8)|a[o+3])>>>0;
   if(b.length>=10&&b[0]===73&&b[1]===68&&b[2]===51){
    const ver=b[3],limit=Math.min(b.length,10+sync(b,6));let p=10;
    if((b[5]&64)&&p+4<limit){const ext=ver===4?sync(b,p):normal(b,p);p+=4+ext}
    while(p+(ver===2?6:10)<=limit){
-    const id=String.fromCharCode(...b.subarray(p,p+(ver===2?3:4)));if(!id.replace(/\\0/g,""))break;
+    const id=String.fromCharCode(...b.subarray(p,p+(ver===2?3:4)));if(!id.replace(/\0/g,""))break;
     const size=ver===2?((b[p+3]<<16)|(b[p+4]<<8)|b[p+5]):ver===4?sync(b,p+4):normal(b,p+4);
     const head=ver===2?6:10,start=p+head,end=start+size;if(!size||end>limit)break;
     const key=({TT2:"title",TIT2:"title",TP1:"artist",TPE1:"artist",TAL:"album",TALB:"album"})[id];
