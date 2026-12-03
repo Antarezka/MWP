@@ -494,10 +494,14 @@ async function playCultivationJourney(stopAt=null){
    await animateCultivationSegment(segment.from,destination,segment.y,segment.y,390,false);
    await shortPause(55);
   }
-  if(stopAt!==null&&stopAt<=segment.to)return 'PLAYER_ID_NOT_FOUND';
+  if(stopAt!==null&&stopAt<=segment.to){
+   if(!await stillOnline())return 'NO_INTERNET';
+   return 'PLAYER_ID_NOT_FOUND';
+  }
  }
  if(!await stillOnline())return 'NO_INTERNET';
  await shortPause(280);
+ if(!await stillOnline())return 'NO_INTERNET';
  return 'OK';
 }
 function resetCultivationJourney(){
