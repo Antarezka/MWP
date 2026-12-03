@@ -657,6 +657,24 @@ button,input{font:inherit}
 
 </div>
 </main>
+<section class="mwp-settings" id="mwp-settings" aria-label="Application Settings" aria-hidden="true">
+ <header class="mwp-settings-head"><button class="mwp-settings-back" id="mwp-settings-back" type="button" aria-label="Back to homepage">‹</button><div class="mwp-settings-heading"><div class="mwp-settings-kicker">系统设置 · PREFERENCES</div><h1 class="mwp-settings-title">Application Settings</h1></div></header>
+ <article class="mwp-audio-card" id="mwp-audio-card">
+  <div class="mwp-audio-card-head"><strong>CLASSIC AUDIO PLAYER</strong><small>MERZKAVA · ANALOG ARCHIVE</small></div>
+  <div class="mwp-audio-stage">
+   <div class="mwp-turntable" aria-label="Animated vinyl turntable">
+    <div class="mwp-platter"><div class="mwp-vinyl-disc" id="mwp-vinyl-disc"><div class="mwp-vinyl-label" id="mwp-vinyl-label">MWP<br>RECORD<br>33⅓ RPM</div></div></div>
+    <div class="mwp-spindle"></div>
+    <div class="mwp-tonearm"><i class="mwp-tonearm-pivot"></i><i class="mwp-tonearm-arm"></i><i class="mwp-tonearm-head"><i class="mwp-tonearm-tip"></i></i></div>
+   </div>
+   <div class="mwp-turntable-controls"><i class="mwp-audio-status-light"></i><button class="mwp-audio-main-button" id="mwp-audio-toggle" type="button">LOWER NEEDLE</button><button class="mwp-audio-secondary" id="mwp-audio-prev" type="button">PREVIOUS</button><button class="mwp-audio-secondary" id="mwp-audio-next" type="button">NEXT TRACK</button></div>
+  </div>
+  <div class="mwp-audio-now"><small>NOW ON THE PLATTER</small><strong id="mwp-audio-title">No record selected</strong><span id="mwp-audio-status">NEEDLE LIFTED · READY</span><progress class="mwp-audio-progress" id="mwp-audio-progress" max="100" value="0"></progress></div>
+  <div class="mwp-audio-volumes"><label>MUSIC VOLUME <output id="mwp-music-volume-value">68%</output><input id="mwp-music-volume" type="range" min="0" max="100" value="68"></label><label>SOUND EFFECTS <output id="mwp-sfx-volume-value">76%</output><input id="mwp-sfx-volume" type="range" min="0" max="100" value="76"></label></div>
+  <div class="mwp-audio-library"><div class="mwp-audio-library-head"><strong>RECORD RACK</strong><small id="mwp-audio-count">0 RECORDS</small></div><div class="mwp-audio-track-list" id="mwp-audio-track-list"><div class="mwp-audio-empty">Your record rack is waiting for your music files.</div></div><p class="mwp-audio-format">SUPPORTED FORMATS · OPUS · M4A · MP3 · OGG<br>Music files will be added from your GitHub BGM library.</p></div>
+ </article>
+</section>
+
 <script>
 (()=>{
 const $=id=>document.getElementById(id);
@@ -1071,7 +1089,7 @@ $('donate-entry').addEventListener('click',()=>{
  const reduced=()=>window.matchMedia?.("(prefers-reduced-motion: reduce)").matches??false;
  const title=$("mwp-audio-title"),status=$("mwp-audio-status"),toggle=$("mwp-audio-toggle"),list=$("mwp-audio-track-list"),progress=$("mwp-audio-progress");
  const state=()=>{card.classList.toggle("is-playing",playing);card.classList.toggle("is-starting",starting);toggle.textContent=playing||starting?"LIFT NEEDLE":"LOWER NEEDLE";toggle.disabled=!tracks.length;$("mwp-audio-prev").disabled=!tracks.length;$("mwp-audio-next").disabled=!tracks.length;status.textContent=!tracks.length?"WAITING FOR YOUR BGM FILES":playing?"PLAYING · VINYL IN MOTION":starting?"STYLUS CONTACT · PREPARING":"NEEDLE LIFTED · READY"};
- const setVolume=()=>{music.volume=musicVolume/100;needleSfx.volume=sfxVolume/100;placeSfx.volume=sfxVolume/100;crackle.volume=sfxVolume/100*(playing?.16:1)};
+ const setVolume=()=>{music.volume=musicVolume/100;needleSfx.volume=sfxVolume/100;placeSfx.volume=sfxVolume/100;crackle.volume=sfxVolume/100*(playing ? 0.16 : 1)};
  function playSfx(audio){if(!sfxVolume)return;try{audio.currentTime=0;audio.play().catch(()=>{})}catch{}}
  function motion(now){raf=0;if(!lastFrame)lastFrame=now;const dt=Math.min(.05,(now-lastFrame)/1000);lastFrame=now;speed+=(targetSpeed-speed)*(1-Math.exp(-dt/(targetSpeed>speed?.48:.32)));angle=(angle+speed*dt*6)%360;disc.style.transform="rotate("+angle+"deg)";if(Math.abs(targetSpeed-speed)>.15||targetSpeed>0)raf=requestAnimationFrame(motion);else{speed=0;lastFrame=0}}
  function setSpin(on){targetSpeed=on&&!reduced()?33.333:0;if(!raf&&(targetSpeed>0||speed>.15)){lastFrame=0;raf=requestAnimationFrame(motion)}}
@@ -1093,7 +1111,7 @@ $('donate-entry').addEventListener('click',()=>{
  $("mwp-music-volume").value=musicVolume;$("mwp-sfx-volume").value=sfxVolume;$("mwp-music-volume-value").textContent=musicVolume+"%";$("mwp-sfx-volume-value").textContent=sfxVolume+"%";
  $("mwp-music-volume").addEventListener("input",event=>{musicVolume=Number(event.target.value);music.volume=musicVolume/100;$("mwp-music-volume-value").textContent=musicVolume+"%";write("mwp-audio-volume",musicVolume)});
  $("mwp-sfx-volume").addEventListener("input",event=>{sfxVolume=Number(event.target.value);setVolume();$("mwp-sfx-volume-value").textContent=sfxVolume+"%";write("mwp-sfx-volume",sfxVolume)});
- async function loadTrackManifest(){try{const response=await fetch("audio/bgm/manifest.json",{cache:"no-store"});if(!response.ok)throw new Error("manifest unavailable");const data=await response.json();if(Array.isArray(data.tracks)){for(const entry of data.tracks){const src=String(entry.src||"").trim(),extension=String(entry.extension||src.split(".").pop()||"").toLowerCase().replace(/^\\./,"");if(!["opus","m4a","mp3","ogg"].includes(extension)||!supported(extension)||!src||/^https?:/i.test(src)||src.includes(".."))continue;tracks.push({title:String(entry.title||src.split("/").pop()),src,extension})}}}catch{}render();state();if(tracks.length)await choose(0,false)}
+ async function loadTrackManifest(){try{const response=await fetch("audio/bgm/manifest.json",{cache:"no-store"});if(!response.ok)throw new Error("manifest unavailable");const data=await response.json();if(Array.isArray(data.tracks)){for(const entry of data.tracks){const src=String(entry.src||"").trim(),extension=String(entry.extension||src.split(".").pop()||"").toLowerCase().replace(/^\./,"");if(!["opus","m4a","mp3","ogg"].includes(extension)||!supported(extension)||!src||/^https?:/i.test(src)||src.includes(".."))continue;tracks.push({title:String(entry.title||src.split("/").pop()),src,extension})}}}catch{}render();state();if(tracks.length)await choose(0,false)}
  render();state();void loadTrackManifest();
  window.addEventListener("pagehide",()=>{fadeToken++;music.pause();needleSfx.pause();stopCrackle();if(raf)cancelAnimationFrame(raf)});
  window.MWP_AUDIO_FORMAT_SUPPORT=Object.fromEntries(["opus","m4a","mp3","ogg"].map(ext=>[ext,supported(ext)]));
@@ -1107,23 +1125,7 @@ document.getElementById("mwp-settings-back")?.addEventListener("click",()=>{
 
 </script>
 
-<section class="mwp-settings" id="mwp-settings" aria-label="Application Settings" aria-hidden="true">
- <header class="mwp-settings-head"><button class="mwp-settings-back" id="mwp-settings-back" type="button" aria-label="Back to homepage">‹</button><div class="mwp-settings-heading"><div class="mwp-settings-kicker">系统设置 · PREFERENCES</div><h1 class="mwp-settings-title">Application Settings</h1></div></header>
- <article class="mwp-audio-card" id="mwp-audio-card">
-  <div class="mwp-audio-card-head"><strong>CLASSIC AUDIO PLAYER</strong><small>MERZKAVA · ANALOG ARCHIVE</small></div>
-  <div class="mwp-audio-stage">
-   <div class="mwp-turntable" aria-label="Animated vinyl turntable">
-    <div class="mwp-platter"><div class="mwp-vinyl-disc" id="mwp-vinyl-disc"><div class="mwp-vinyl-label" id="mwp-vinyl-label">MWP<br>RECORD<br>33⅓ RPM</div></div></div>
-    <div class="mwp-spindle"></div>
-    <div class="mwp-tonearm"><i class="mwp-tonearm-pivot"></i><i class="mwp-tonearm-arm"></i><i class="mwp-tonearm-head"><i class="mwp-tonearm-tip"></i></i></div>
-   </div>
-   <div class="mwp-turntable-controls"><i class="mwp-audio-status-light"></i><button class="mwp-audio-main-button" id="mwp-audio-toggle" type="button">LOWER NEEDLE</button><button class="mwp-audio-secondary" id="mwp-audio-prev" type="button">PREVIOUS</button><button class="mwp-audio-secondary" id="mwp-audio-next" type="button">NEXT TRACK</button></div>
-  </div>
-  <div class="mwp-audio-now"><small>NOW ON THE PLATTER</small><strong id="mwp-audio-title">No record selected</strong><span id="mwp-audio-status">NEEDLE LIFTED · READY</span><progress class="mwp-audio-progress" id="mwp-audio-progress" max="100" value="0"></progress></div>
-  <div class="mwp-audio-volumes"><label>MUSIC VOLUME <output id="mwp-music-volume-value">68%</output><input id="mwp-music-volume" type="range" min="0" max="100" value="68"></label><label>SOUND EFFECTS <output id="mwp-sfx-volume-value">76%</output><input id="mwp-sfx-volume" type="range" min="0" max="100" value="76"></label></div>
-  <div class="mwp-audio-library"><div class="mwp-audio-library-head"><strong>RECORD RACK</strong><small id="mwp-audio-count">0 RECORDS</small></div><div class="mwp-audio-track-list" id="mwp-audio-track-list"><div class="mwp-audio-empty">Your record rack is waiting for your music files.</div></div><p class="mwp-audio-format">SUPPORTED FORMATS · OPUS · M4A · MP3 · OGG<br>Music files will be added from your GitHub BGM library.</p></div>
- </article>
-</section>
+
 
 </body>
 </html>
