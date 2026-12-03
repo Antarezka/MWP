@@ -43,7 +43,7 @@ internal class HardwareKeyVault {
 
     private fun requireHardwareBacked(key: SecretKey): SecretKey {
         val factory = SecretKeyFactory.getInstance(key.algorithm, ANDROID_KEYSTORE)
-        val info = factory.getKeySpec(key, KeyInfo::class.java)
+        val info = factory.getKeySpec(key, KeyInfo::class.java) as KeyInfo
 
         val secureHardware = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
             info.securityLevel == KeyProperties.SECURITY_LEVEL_TRUSTED_ENVIRONMENT ||
