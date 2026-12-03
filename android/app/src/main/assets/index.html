@@ -598,7 +598,7 @@ button,input{font:inherit}
 .mwp-profile-flow{display:none;position:fixed;inset:0;z-index:72;overflow:auto;padding:22px 16px 100px;background:linear-gradient(180deg,#101a25,#17252d 48%,#0b1417);color:#dfd0b3;font-family:Georgia,serif}.mwp-profile-flow.active{display:block;animation:mwp-jh-enter .42s ease both}.mwp-profile-shell{width:min(100%,440px);margin:auto}.mwp-profile-top{display:flex;justify-content:space-between;align-items:center;color:#d6d16b;font:10px Arial;letter-spacing:2px}.mwp-profile-back{border:1px solid #9b9563;background:#17252d;color:#fff1ca;padding:9px 12px;font:10px Arial}.mwp-profile-title{text-align:center;font-size:27px;font-weight:400;margin:22px 0 5px;color:#fff1ca}.mwp-profile-sub{text-align:center;color:#b8c2b7;font:11px/1.6 Arial;margin:0 0 20px}.mwp-profile-card{padding:18px;margin:12px 0;border:1px solid #9b9563;background:linear-gradient(145deg,#f8f8f4f3,#e8e9e6f5);color:#252a2c}.mwp-profile-card h3{margin:0 0 10px;color:#345d63;font:700 11px Arial;letter-spacing:2px}.mwp-profile-muted,.mwp-profile-message{font:11px/1.6 Arial;color:#596462}.mwp-profile-record{padding:12px 0;border-top:1px solid #345d6330;display:grid;gap:5px}.mwp-profile-record strong{font:600 15px Georgia;color:#263c3d;overflow-wrap:anywhere}.mwp-profile-record small{font:10px Arial;color:#65736e}.mwp-profile-actions{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}.mwp-profile-actions button,.mwp-profile-button{border:1px solid #363d3f;background:linear-gradient(#484e50,#252b2d);color:#f5f5ef;padding:10px 12px;font:10px Arial;letter-spacing:1px}.mwp-profile-field{margin:10px 0}.mwp-profile-field label{display:block;margin:0 0 6px;font:9px Arial;letter-spacing:1.5px;color:#536462}.mwp-profile-field input{width:100%;padding:11px;border:1px solid #a5aaa8;background:#fbfbf8;color:#252a2c;font:12px Arial}
 .ign-input-wrap{position:relative}.ign-input-wrap input{padding-right:42px!important}.ign-input-wrap.invalid input{border-color:#c43d46!important;box-shadow:0 0 0 1px #c43d4655!important;animation:ign-shake .34s ease}.ign-input-wrap.valid input{border-color:#658b56!important;box-shadow:0 0 0 1px #658b5655!important}.ign-help{margin:7px 0 0;color:#63716c;font:10px/1.45 Arial;min-height:26px}.ign-input-wrap.invalid~.ign-help{color:#b22e3c}.ign-scan{position:absolute;right:10px;top:50%;transform:translateY(-50%);width:21px;height:21px;border:2px solid transparent;border-radius:50%;display:none;place-items:center;font:700 13px Arial}.ign-scan.loading{display:grid;border-color:#aab2ae #aab2ae #aab2ae transparent;animation:ign-spin .75s linear infinite}.ign-scan.available,.ign-scan.taken{display:grid;animation:ign-pop .24s ease-out}.ign-scan.available{border-color:#43834e;color:#43834e}.ign-scan.taken{border-color:#bd3540;color:#bd3540}.ign-status{min-height:16px;margin:6px 0 0;font:10px/1.4 Arial;color:#526b68}.ign-status.error{color:#b22e3c}.ign-status.success{color:#43834e}@keyframes ign-spin{to{transform:translateY(-50%) rotate(360deg)}}@keyframes ign-pop{from{opacity:0;transform:translateY(-50%) scale(.5)}to{opacity:1;transform:translateY(-50%) scale(1)}}@keyframes ign-shake{0%,100%{transform:translateX(0)}25%{transform:translateX(-4px)}50%{transform:translateX(4px)}75%{transform:translateX(-2px)}}.korz-modal{position:fixed;inset:0;z-index:110;display:none;place-items:center;padding:18px;background:#05090dcc;backdrop-filter:blur(5px)}.korz-modal.active{display:grid}.korz-dialog{width:min(100%,360px);max-height:88vh;overflow:auto;padding:22px 19px;border:1px solid #d6d16b;background:linear-gradient(145deg,#f8f8f4,#e8e9e6);color:#252a2c}.korz-dialog h3{text-align:center;color:#345d63;font:17px Georgia}.korz-dialog p{text-align:center;font:11px/1.55 Arial;color:#596462}.korz-dialog input{width:100%;padding:11px;border:1px solid #a5aaa8}.korz-actions{display:flex;justify-content:center;gap:9px;margin-top:16px}.korz-actions button{border:1px solid #363d3f;background:#343b3d;color:#fff1ca;padding:10px 14px;font:10px Arial}.korz-actions button.secondary{background:transparent;color:#344447}
 @media(prefers-reduced-motion:reduce){.ign-scan.loading,.ign-input-wrap.invalid input{animation:none}}
-</style>
+\n#next-flow.active{display:block;position:fixed;inset:0;z-index:20;overflow:auto;padding:0;background:#000103}\n#next-flow iframe{height:100svh;min-height:100svh}\n</style>
 </head>
 <body>
 <main class="gate">
@@ -865,17 +865,8 @@ button,input{font:inherit}
 
 </section>
 </section>
-<section class="next-flow" id="next-flow" aria-label="Next application flow">
-<h2>FLOATING MENU</h2>
-<p>Choose how the floating controls may appear before entering the homepage.</p>
-<div class="permission-row"><span><strong>Mini-window mode</strong><br>Compact floating window</span><input type="checkbox" aria-label="Enable mini-window mode"></div>
-<div class="permission-row"><span><strong>Bubble mode</strong><br>Movable floating bubble</span><input type="checkbox" aria-label="Enable bubble mode"></div>
-<p>System overlay permission can be requested when this feature is implemented in the Android app.</p>
-
-<button class="enter-homepage" id="enter-homepage" type="button">ENTER HOMEPAGE　↗</button>
-
-<button class="flow-back" id="back-to-login" type="button">BACK TO LOGIN</button>
-<button class="donate-entry" id="donate-entry" type="button"><span aria-hidden="true">♡</span> DONATE</button>
+<section class="next-flow active" id="next-flow" aria-label="Floating Control">
+<iframe title="MWP Floating Control" src="floating-control.html" style="display:block;width:100%;height:100svh;min-height:720px;border:0;background:#000103"></iframe>
 </section>
 
 
