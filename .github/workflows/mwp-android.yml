@@ -1,4 +1,4 @@
-name: MWP Android Build
+name: MWP Android Nightly Build
 
 on:
   push:
@@ -10,6 +10,11 @@ on:
 
 permissions:
   contents: read
+  actions: write
+
+concurrency:
+  group: mwp-android-nightly
+  cancel-in-progress: false
 
 jobs:
   build:
@@ -34,9 +39,16 @@ jobs:
         with:
           gradle-version: "8.13"
 
+      - name: Prepare nightly identity
+        id: meta
+        run: |
+          echo "short_hash=$(git rev-parse --short=7 "$GITHUB_SHA")" >> "$GITHUB_OUTPUT"
+          echo "version_name=0.0.1" >> "$GITHUB_OUTPUT"
+          echo "version_code=$GITHUB_RUN_NUMBER" >> "$GITHUB_OUTPUT"
+
       - name: Compile debug and minified release APKs
         working-directory: android
-        run: gradle :app:assembleDebug :app:assembleRelease :app:lintDebug --no-daemon
+        run: gradle :app:assembleDebug :app:assembleRelease :app:lintDebug --no-daemon -PmwpVersionCode="$GITHUB_RUN_NUMBER"
 
       - name: Verify minified release keeps isolated decoy artifacts
         run: |
@@ -73,10 +85,37 @@ jobs:
           print("Release contains isolated decoy assets and retained reader/canary classes.")
           PY
 
-      - name: Upload debug APK
+      - name: Name nightly APK
+        id: apk
+        env:
+          SHORT_HASH: ${{ steps.meta.outputs.short_hash }}
+        run: |
+          mkdir -p dist
+          APK_NAME="MWP-v0.0.1-N-${SHORT_HASH}.apk"
+          cp android/app/build/outputs/apk/debug/app-debug.apk "dist/$APK_NAME"
+          echo "file_name=$APK_NAME" >> "$GITHUB_OUTPUT"
+          echo "artifact_name=${APK_NAME%.apk}" >> "$GITHUB_OUTPUT"
+
+      - name: Upload nightly APK
         uses: actions/upload-artifact@v4
         with:
-          name: MWP-android-debug
-          path: android/app/build/outputs/apk/debug/app-debug.apk
+          name: ${{ steps.apk.outputs.artifact_name }}
+          path: dist/${{ steps.apk.outputs.file_name }}
           if-no-files-found: error
-          retention-days: 2
+          retention-days: 30
+
+      - name: Keep only the latest two MWP nightly artifacts
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          mapfile -t artifact_ids < <(
+            gh api "repos/${GITHUB_REPOSITORY}/actions/artifacts?per_page=100" --paginate \
+              --jq '.artifacts[] | select(.name | startswith("MWP-v0.0.1-N-")) | [.created_at, (.id | tostring)] | @tsv' \
+              | sort -r \
+              | cut -f2
+          )
+          for artifact_id in "${artifact_ids[@]:2}"; do
+            gh api --method DELETE "repos/${GITHUB_REPOSITORY}/actions/artifacts/$artifact_id"
+          done
+          echo "Retained ${#artifact_ids[@]} matching nightly artifacts before cleanup; latest two remain."
