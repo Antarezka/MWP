@@ -154,7 +154,7 @@ class MainActivity : Activity() {
                             }
                     }
                 } catch (_: Exception) {
-                    "AUTH_FAILED"
+                    if (action == "login" && role == "player") "AUTH_ERROR" else "AUTH_FAILED"
                 }
                 deliver(callbackId, code)
             }
@@ -164,9 +164,15 @@ class MainActivity : Activity() {
         fun checkPlayerInternet(callbackId: String) {
             if (!CALLBACK_ID.matches(callbackId)) return
             worker.execute {
-                val code = if (
-                    NetworkAvailability.hasValidatedInternet(applicationContext)
-                ) "OK" else "NO_INTERNET"
+                val code = try {
+                    if (NetworkAvailability.hasValidatedInternet(applicationContext)) {
+                        "OK"
+                    } else {
+                        "NO_INTERNET"
+                    }
+                } catch (_: Exception) {
+                    "NO_INTERNET"
+                }
                 deliver(callbackId, code)
             }
         }
