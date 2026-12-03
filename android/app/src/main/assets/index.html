@@ -13,8 +13,11 @@ html,body{margin:0;min-height:100%;background:var(--teal);color:var(--cream);fon
 body{min-height:100svh;overflow-x:hidden}
 button,input{font:inherit}
 .gate{min-height:100svh;position:relative;isolation:isolate;display:grid;place-items:center;padding:76px 18px 34px;background:var(--teal);overflow:hidden}
-.scenery{position:absolute;inset:0;z-index:-1;overflow:hidden;background:#202b32;perspective:1600px;perspective-origin:50% 44%}
+.scenery{position:absolute;inset:0;z-index:-1;overflow:hidden;background:#202b32;perspective:2600px;perspective-origin:50% 44%}
 .scenery-world{position:absolute;inset:0;transform-style:preserve-3d;transform-origin:50% 44%;will-change:transform}
+.scenery::after{content:"";position:absolute;inset:-24%;z-index:2;pointer-events:none;opacity:0;mix-blend-mode:screen;filter:blur(1.4px);background:repeating-conic-gradient(from 0deg at 51% 17%,transparent 0deg 3.4deg,rgba(230,239,239,.2) 3.5deg 3.62deg,transparent 3.75deg 7deg);-webkit-mask-image:radial-gradient(ellipse at 51% 17%,transparent 0 12%,rgba(0,0,0,.34) 46%,#000 80%,transparent 100%);mask-image:radial-gradient(ellipse at 51% 17%,transparent 0 12%,rgba(0,0,0,.34) 46%,#000 80%,transparent 100%)}
+.gate.cinematic-camera .scenery::after{animation:gate-zoom-streaks 4.2s linear forwards}
+@keyframes gate-zoom-streaks{0%,14%{opacity:0}28%{opacity:.12}48%{opacity:.3}65%{opacity:.25}78%{opacity:.08}100%{opacity:0}}
 .scene-plane{position:absolute;inset:0;transform:translateZ(var(--plane-depth)) scale(var(--plane-scale));transform-origin:50% 44%;transform-style:preserve-3d;backface-visibility:hidden;-webkit-backface-visibility:hidden;will-change:transform}
 .scene-plane svg{display:block;width:100%;height:100%;overflow:visible}
 .scene-mist{animation:scene-mist 18s ease-in-out infinite alternate}
@@ -139,16 +142,18 @@ button,input{font:inherit}
 @keyframes gate-panel-collapse{0%{opacity:1;transform:translateY(0) rotateZ(0) scale(1);clip-path:inset(0)}42%{opacity:.94;transform:translateY(25px) rotateZ(-4deg) scale(.95);clip-path:polygon(0 0,100% 0,96% 40%,100% 100%,10% 96%,0 70%)}100%{opacity:0;transform:translateY(68vh) rotateZ(-16deg) scale(.4);filter:blur(7px);clip-path:polygon(45% 0,100% 30%,71% 53%,100% 100%,0 100%,20% 70%,0 20%)}}
 @keyframes gate-ornament-collapse{to{opacity:0;transform:translateY(50px) rotate(-12deg);filter:blur(4px)}}
 @keyframes gate-language-collapse{to{opacity:0;transform:translateY(80px) rotate(18deg);filter:blur(4px)}}
-.gate.cinematic-camera .scenery-world{animation:gate-camera-flight 2.7s cubic-bezier(.55,.02,.72,.97) forwards}
+.gate.cinematic-camera .scenery-world{animation:gate-camera-flight 4.2s linear forwards}
 @keyframes gate-camera-flight{
- 0%{transform:translate3d(0,0,0) rotateX(0deg) rotateY(0deg) scale(1)}
- 18%{transform:translate3d(0,10px,-110px) rotateX(.5deg) rotateY(-.6deg) scale(.9)}
- 52%{transform:translate3d(0,-5px,170px) rotateX(-1deg) rotateY(.5deg) scale(1.04)}
- 76%{transform:translate3d(0,-24px,880px) rotateX(-2deg) rotateY(-.8deg) scale(1.2)}
- 100%{transform:translate3d(0,-45px,1500px) rotateX(-2.8deg) rotateY(1.1deg) scale(1.38)}
+ 0%{transform:translate3d(0,0,0) rotateX(0deg) rotateY(0deg) scale(1);filter:blur(0)}
+ 16%{transform:translate3d(0,10px,-140px) rotateX(.5deg) rotateY(-.6deg) scale(.87);filter:blur(0);animation-timing-function:cubic-bezier(.2,.72,.25,1)}
+ 26%{transform:translate3d(0,8px,90px) rotateX(.2deg) rotateY(-.3deg) scale(.96);filter:blur(.6px);animation-timing-function:cubic-bezier(.58,.02,.92,.18)}
+ 48%{transform:translate3d(0,-8px,920px) rotateX(-1.1deg) rotateY(.6deg) scale(1.19);filter:blur(3.4px);animation-timing-function:cubic-bezier(.42,0,.82,.3)}
+ 68%{transform:translate3d(0,-24px,1510px) rotateX(-2deg) rotateY(-.7deg) scale(1.38);filter:blur(2.7px);animation-timing-function:cubic-bezier(.35,0,.78,.3)}
+ 86%{transform:translate3d(0,-38px,1930px) rotateX(-2.5deg) rotateY(.7deg) scale(1.52);filter:blur(1.2px)}
+ 100%{transform:translate3d(0,-48px,2200px) rotateX(-2.8deg) rotateY(1deg) scale(1.62);filter:blur(0)}
 }
 @media(prefers-reduced-motion:reduce){
- .gate.cinematic-collapse .card-stage,.gate.cinematic-collapse .panel,.gate.cinematic-collapse .top-ornament,.gate.cinematic-collapse .language,.gate.cinematic-camera .scenery-world{animation:none!important}
+ .gate.cinematic-collapse .card-stage,.gate.cinematic-collapse .panel,.gate.cinematic-collapse .top-ornament,.gate.cinematic-collapse .language,.gate.cinematic-camera .scenery-world,.gate.cinematic-camera .scenery::after{animation:none!important}
  .cinematic-line{transition:none}
 }
 
@@ -159,7 +164,7 @@ button,input{font:inherit}
 <body>
 <main class="gate">
 <div class="scenery" aria-hidden="true"><div class="scenery-world">
-<div class="scene-plane scene-plane-sky" style="--plane-depth:-2300px;--plane-scale:2.4375" aria-hidden="true"><svg viewBox="0 0 432 768" preserveAspectRatio="xMidYMid slice" xmlns="http://www.w3.org/2000/svg"><defs>
+<div class="scene-plane scene-plane-sky" style="--plane-depth:-2300px;--plane-scale:1.884615" aria-hidden="true"><svg viewBox="0 0 432 768" preserveAspectRatio="xMidYMid slice" xmlns="http://www.w3.org/2000/svg"><defs>
  <linearGradient id="plane-sky-scene-sky" x2="0" y2="1"><stop stop-color="#202a30"/><stop offset=".58" stop-color="#35434a"/><stop offset="1" stop-color="#172530"/></linearGradient>
  <linearGradient id="plane-sky-scene-water" x2=".15" y2="1"><stop stop-color="#f0d4ad"/><stop offset=".58" stop-color="#dfb991"/><stop offset="1" stop-color="#c99772"/></linearGradient>
  <linearGradient id="plane-sky-scene-mtn" x2="0" y2="1"><stop stop-color="#34434b"/><stop offset="1" stop-color="#172530"/></linearGradient>
@@ -175,7 +180,7 @@ button,input{font:inherit}
 <circle cx="220" cy="126" r="112" fill="#fff0cc" opacity=".12" filter="url(#plane-sky-scene-glow)"/>
 <circle cx="220" cy="126" r="82" fill="#fff5e3"/>
 </svg></div>
-<div class="scene-plane scene-plane-distant-ridges" style="--plane-depth:-1950px;--plane-scale:2.21875" aria-hidden="true"><svg viewBox="0 0 432 768" preserveAspectRatio="xMidYMid slice" xmlns="http://www.w3.org/2000/svg"><defs>
+<div class="scene-plane scene-plane-distant-ridges" style="--plane-depth:-1950px;--plane-scale:1.75" aria-hidden="true"><svg viewBox="0 0 432 768" preserveAspectRatio="xMidYMid slice" xmlns="http://www.w3.org/2000/svg"><defs>
  <linearGradient id="plane-distant-ridges-scene-sky" x2="0" y2="1"><stop stop-color="#202a30"/><stop offset=".58" stop-color="#35434a"/><stop offset="1" stop-color="#172530"/></linearGradient>
  <linearGradient id="plane-distant-ridges-scene-water" x2=".15" y2="1"><stop stop-color="#f0d4ad"/><stop offset=".58" stop-color="#dfb991"/><stop offset="1" stop-color="#c99772"/></linearGradient>
  <linearGradient id="plane-distant-ridges-scene-mtn" x2="0" y2="1"><stop stop-color="#34434b"/><stop offset="1" stop-color="#172530"/></linearGradient>
@@ -191,7 +196,7 @@ button,input{font:inherit}
 <path d="M0 260l35-42 31 11 31-34 31 18 31-35 31 35 29-16 32 29 31-35 33 19 31-35 32 24 33-32 30 22v132H0Z" fill="#90453a"/>
 <path d="M0 300l38-42 32 12 32-34 33 21 33-22 31 39 31-29 34 29 31-29 33 24 31-30 33 22 37-28v132H0Z" fill="#273844"/>
 </svg></div>
-<div class="scene-plane scene-plane-moon-clouds" style="--plane-depth:-1680px;--plane-scale:2.05" aria-hidden="true"><svg viewBox="0 0 432 768" preserveAspectRatio="xMidYMid slice" xmlns="http://www.w3.org/2000/svg"><defs>
+<div class="scene-plane scene-plane-moon-clouds" style="--plane-depth:-1680px;--plane-scale:1.646154" aria-hidden="true"><svg viewBox="0 0 432 768" preserveAspectRatio="xMidYMid slice" xmlns="http://www.w3.org/2000/svg"><defs>
  <linearGradient id="plane-moon-clouds-scene-sky" x2="0" y2="1"><stop stop-color="#202a30"/><stop offset=".58" stop-color="#35434a"/><stop offset="1" stop-color="#172530"/></linearGradient>
  <linearGradient id="plane-moon-clouds-scene-water" x2=".15" y2="1"><stop stop-color="#f0d4ad"/><stop offset=".58" stop-color="#dfb991"/><stop offset="1" stop-color="#c99772"/></linearGradient>
  <linearGradient id="plane-moon-clouds-scene-mtn" x2="0" y2="1"><stop stop-color="#34434b"/><stop offset="1" stop-color="#172530"/></linearGradient>
@@ -221,7 +226,7 @@ button,input{font:inherit}
  </g>
 </g>
 </svg></div>
-<div class="scene-plane scene-plane-side-mountains" style="--plane-depth:-1280px;--plane-scale:1.8" aria-hidden="true"><svg viewBox="0 0 432 768" preserveAspectRatio="xMidYMid slice" xmlns="http://www.w3.org/2000/svg"><defs>
+<div class="scene-plane scene-plane-side-mountains" style="--plane-depth:-1280px;--plane-scale:1.492308" aria-hidden="true"><svg viewBox="0 0 432 768" preserveAspectRatio="xMidYMid slice" xmlns="http://www.w3.org/2000/svg"><defs>
  <linearGradient id="plane-side-mountains-scene-sky" x2="0" y2="1"><stop stop-color="#202a30"/><stop offset=".58" stop-color="#35434a"/><stop offset="1" stop-color="#172530"/></linearGradient>
  <linearGradient id="plane-side-mountains-scene-water" x2=".15" y2="1"><stop stop-color="#f0d4ad"/><stop offset=".58" stop-color="#dfb991"/><stop offset="1" stop-color="#c99772"/></linearGradient>
  <linearGradient id="plane-side-mountains-scene-mtn" x2="0" y2="1"><stop stop-color="#34434b"/><stop offset="1" stop-color="#172530"/></linearGradient>
@@ -241,7 +246,7 @@ button,input{font:inherit}
 <path d="M432 470V360l-42-37-36 16-35-39-39 23-33 42-22 56 29 54h178Z" fill="url(#plane-side-mountains-scene-mtn)" stroke="#52616a" stroke-width="1.5"/>
 <path d="M432 548V446l-45-36-40 16-36-35-39 25-32 40-17 53 29 48h180Z" fill="#1b2b37"/>
 </svg></div>
-<div class="scene-plane scene-plane-middle-mountains" style="--plane-depth:-1000px;--plane-scale:1.625" aria-hidden="true"><svg viewBox="0 0 432 768" preserveAspectRatio="xMidYMid slice" xmlns="http://www.w3.org/2000/svg"><defs>
+<div class="scene-plane scene-plane-middle-mountains" style="--plane-depth:-1000px;--plane-scale:1.384615" aria-hidden="true"><svg viewBox="0 0 432 768" preserveAspectRatio="xMidYMid slice" xmlns="http://www.w3.org/2000/svg"><defs>
  <linearGradient id="plane-middle-mountains-scene-sky" x2="0" y2="1"><stop stop-color="#202a30"/><stop offset=".58" stop-color="#35434a"/><stop offset="1" stop-color="#172530"/></linearGradient>
  <linearGradient id="plane-middle-mountains-scene-water" x2=".15" y2="1"><stop stop-color="#f0d4ad"/><stop offset=".58" stop-color="#dfb991"/><stop offset="1" stop-color="#c99772"/></linearGradient>
  <linearGradient id="plane-middle-mountains-scene-mtn" x2="0" y2="1"><stop stop-color="#34434b"/><stop offset="1" stop-color="#172530"/></linearGradient>
@@ -256,7 +261,7 @@ button,input{font:inherit}
 <path d="M0 517l43-54 39 13 39-42 38 23 35 47 27-34 34 28 34-43 35 22 36-40 39 24 33-28v143H0Z" fill="#263742"/>
 <path d="M0 574l48-48 37 12 38-34 38 19 35 39 30-27 34 23 34-35 36 22 35-31 39 23 36-24v129H0Z" fill="#192a36" stroke="#40515a" stroke-width="1.4"/>
 </svg></div>
-<div class="scene-plane scene-plane-river" style="--plane-depth:-700px;--plane-scale:1.4375" aria-hidden="true"><svg viewBox="0 0 432 768" preserveAspectRatio="xMidYMid slice" xmlns="http://www.w3.org/2000/svg"><defs>
+<div class="scene-plane scene-plane-river" style="--plane-depth:-700px;--plane-scale:1.269231" aria-hidden="true"><svg viewBox="0 0 432 768" preserveAspectRatio="xMidYMid slice" xmlns="http://www.w3.org/2000/svg"><defs>
  <linearGradient id="plane-river-scene-sky" x2="0" y2="1"><stop stop-color="#202a30"/><stop offset=".58" stop-color="#35434a"/><stop offset="1" stop-color="#172530"/></linearGradient>
  <linearGradient id="plane-river-scene-water" x2=".15" y2="1"><stop stop-color="#f0d4ad"/><stop offset=".58" stop-color="#dfb991"/><stop offset="1" stop-color="#c99772"/></linearGradient>
  <linearGradient id="plane-river-scene-mtn" x2="0" y2="1"><stop stop-color="#34434b"/><stop offset="1" stop-color="#172530"/></linearGradient>
@@ -272,7 +277,7 @@ button,input{font:inherit}
 <path d="M205 432c29 24 56 39 59 56 5 26-39 52-78 81-37 27-39 53 9 82 39 23 66 49 36 87" fill="none" stroke="#f8e3c4" stroke-width="2" opacity=".6"/>
 <path d="M279 558q36 17 54 41M178 621q24 18 48 26M225 686q21 14 13 30" fill="none" stroke="#a77c61" stroke-width="1.4" opacity=".5"/>
 </svg></div>
-<div class="scene-plane scene-plane-riverbanks" style="--plane-depth:-310px;--plane-scale:1.19375" aria-hidden="true"><svg viewBox="0 0 432 768" preserveAspectRatio="xMidYMid slice" xmlns="http://www.w3.org/2000/svg"><defs>
+<div class="scene-plane scene-plane-riverbanks" style="--plane-depth:-310px;--plane-scale:1.119231" aria-hidden="true"><svg viewBox="0 0 432 768" preserveAspectRatio="xMidYMid slice" xmlns="http://www.w3.org/2000/svg"><defs>
  <linearGradient id="plane-riverbanks-scene-sky" x2="0" y2="1"><stop stop-color="#202a30"/><stop offset=".58" stop-color="#35434a"/><stop offset="1" stop-color="#172530"/></linearGradient>
  <linearGradient id="plane-riverbanks-scene-water" x2=".15" y2="1"><stop stop-color="#f0d4ad"/><stop offset=".58" stop-color="#dfb991"/><stop offset="1" stop-color="#c99772"/></linearGradient>
  <linearGradient id="plane-riverbanks-scene-mtn" x2="0" y2="1"><stop stop-color="#34434b"/><stop offset="1" stop-color="#172530"/></linearGradient>
@@ -290,7 +295,7 @@ button,input{font:inherit}
 <path d="M432 635q-49-23-88 7-33 25-54 56l142 22Z" fill="#172632" stroke="#42525b" stroke-width="1.5"/>
 <path d="M0 768v-48q56-26 105 5l42 43ZM432 768v-48q-56-26-105 5l-42 43Z" fill="#192936"/>
 </svg></div>
-<div class="scene-plane scene-plane-torii" style="--plane-depth:-370px;--plane-scale:1.23125" aria-hidden="true"><svg viewBox="0 0 432 768" preserveAspectRatio="xMidYMid slice" xmlns="http://www.w3.org/2000/svg"><defs>
+<div class="scene-plane scene-plane-torii" style="--plane-depth:-370px;--plane-scale:1.142308" aria-hidden="true"><svg viewBox="0 0 432 768" preserveAspectRatio="xMidYMid slice" xmlns="http://www.w3.org/2000/svg"><defs>
  <linearGradient id="plane-torii-scene-sky" x2="0" y2="1"><stop stop-color="#202a30"/><stop offset=".58" stop-color="#35434a"/><stop offset="1" stop-color="#172530"/></linearGradient>
  <linearGradient id="plane-torii-scene-water" x2=".15" y2="1"><stop stop-color="#f0d4ad"/><stop offset=".58" stop-color="#dfb991"/><stop offset="1" stop-color="#c99772"/></linearGradient>
  <linearGradient id="plane-torii-scene-mtn" x2="0" y2="1"><stop stop-color="#34434b"/><stop offset="1" stop-color="#172530"/></linearGradient>
@@ -310,7 +315,7 @@ button,input{font:inherit}
  <path d="M-42 108h84" fill="none" stroke="#17232c" stroke-width="5"/>
 </g>
 </svg></div>
-<div class="scene-plane scene-plane-bridge" style="--plane-depth:-220px;--plane-scale:1.1375" aria-hidden="true"><svg viewBox="0 0 432 768" preserveAspectRatio="xMidYMid slice" xmlns="http://www.w3.org/2000/svg"><defs>
+<div class="scene-plane scene-plane-bridge" style="--plane-depth:-220px;--plane-scale:1.084615" aria-hidden="true"><svg viewBox="0 0 432 768" preserveAspectRatio="xMidYMid slice" xmlns="http://www.w3.org/2000/svg"><defs>
  <linearGradient id="plane-bridge-scene-sky" x2="0" y2="1"><stop stop-color="#202a30"/><stop offset=".58" stop-color="#35434a"/><stop offset="1" stop-color="#172530"/></linearGradient>
  <linearGradient id="plane-bridge-scene-water" x2=".15" y2="1"><stop stop-color="#f0d4ad"/><stop offset=".58" stop-color="#dfb991"/><stop offset="1" stop-color="#c99772"/></linearGradient>
  <linearGradient id="plane-bridge-scene-mtn" x2="0" y2="1"><stop stop-color="#34434b"/><stop offset="1" stop-color="#172530"/></linearGradient>
@@ -328,7 +333,7 @@ button,input{font:inherit}
  <path d="M-67-17q67-14 134 3" fill="none" stroke="#d59a6b" stroke-width="2"/>
 </g>
 </svg></div>
-<div class="scene-plane scene-plane-foreground-trees" style="--plane-depth:-130px;--plane-scale:1.08125" aria-hidden="true"><svg viewBox="0 0 432 768" preserveAspectRatio="xMidYMid slice" xmlns="http://www.w3.org/2000/svg"><defs>
+<div class="scene-plane scene-plane-foreground-trees" style="--plane-depth:-130px;--plane-scale:1.05" aria-hidden="true"><svg viewBox="0 0 432 768" preserveAspectRatio="xMidYMid slice" xmlns="http://www.w3.org/2000/svg"><defs>
  <linearGradient id="plane-foreground-trees-scene-sky" x2="0" y2="1"><stop stop-color="#202a30"/><stop offset=".58" stop-color="#35434a"/><stop offset="1" stop-color="#172530"/></linearGradient>
  <linearGradient id="plane-foreground-trees-scene-water" x2=".15" y2="1"><stop stop-color="#f0d4ad"/><stop offset=".58" stop-color="#dfb991"/><stop offset="1" stop-color="#c99772"/></linearGradient>
  <linearGradient id="plane-foreground-trees-scene-mtn" x2="0" y2="1"><stop stop-color="#34434b"/><stop offset="1" stop-color="#172530"/></linearGradient>
@@ -574,13 +579,12 @@ async function playSuccessSequence(){
  $('cinematic-line-one').classList.remove('visible');
  $('cinematic-line-two').classList.remove('visible');
 
- gate.classList.add('cinematic-collapse');
- await shortPause(780);
- gate.classList.add('cinematic-camera');
+ // Start the brief dolly-out at the same instant the login panel falls.
+ // The camera then speed-ramps through the torii toward the moon.
+ gate.classList.add('cinematic-collapse','cinematic-camera');
 
- // The view pulls back first, then rushes through the torii and toward the moon.
- // Blackout begins before the final moonward push completes.
- await shortPause(1320);
+ // Begin the blackout late in the approach; it finishes before the camera reaches the moon.
+ await shortPause(2800);
  overlay.classList.add('active');
  await shortPause(900);
 
