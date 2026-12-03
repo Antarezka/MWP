@@ -56,24 +56,84 @@ internal class OfflineAuthManager(context: Context) {
         val state = vault.read()
         return when (role) {
             "developer" -> {
-                // First-run provisioning only; MWP has a single Developer account.
+                // MWP has one local Developer account. This is retained only for
+                // an explicit first-time registration path.
                 val accounts = developerAccounts(state)
-        val normalizedId = normalize(cleanId)
-        var account = findDeveloperAccount(accounts, normalizedId)
+                if (accounts.length > 0 ||
+                    cleanId != DEFAULT_DEVELOPER_ID ||
+                    password.length !in MIN_PASSWORD_LENGTH..MAX_PASSWORD_LENGTH
+                ) return false
 
-        // One-time replacement of the old local Developer credentials. This is
-        // version-gated so the new password is accepted only for this migration,
-        // then all later logins verify against its Argon2id verifier.
+                val verifier = passwordHasher.createVerifier(password)
+                accounts.put(
+                    JSONObject().put("id", DEFAULT_DEVELOPER_ID)
+                        .put("normalizedId", normalized)
+                        .put("verifier", verifier)
+                )
+                state.put("developers", accounts)
+                state.remove("developer")
+                state.put("developerCredentialVersion", DEVELOPER_CREDENTIAL_VERSION)
+                state.put("failedAttempts", 0).put("blockedUntil", 0L)
+                storeRememberedCredentials(state, DEFAULT_DEVELOPER_ID, password, remember)
+                vault.write(state)
+                true
+            }
+            "player" -> {
+                val players = state.optJSONArray("players") ?: JSONArray()
+                if (containsPlayer(players, normalized)) return false
+                players.put(JSONObject().put("id", cleanId).put("normalizedId", normalized))
+                state.put("players", players)
+                vault.write(state)
+                true
+            }
+            else -> false
+        }
+    }
+
+    @Synchronized
+    fun authenticate(role: String, accountId: String, password: String, remember: Boolean): Boolean {
+        if (role == "player") {
+            val cleanId = validAccountId(accountId) ?: return false
+            return containsPlayer(vault.read().optJSONArray("players") ?: JSONArray(), normalize(cleanId))
+        }
+        return role == "developer" &&
+            authenticateDeveloperResult(accountId, password, remember) == "OK"
+    }
+
+    @Synchronized
+    fun authenticateDeveloperResult(accountId: String, password: String, remember: Boolean): String {
+        val cleanId = validAccountId(accountId) ?: return "DEVELOPER_ID_NOT_FOUND"
+        if (password.length > MAX_PASSWORD_LENGTH) return "DEVELOPER_PASSWORD_INVALID"
+
+        val state = vault.read()
+        if (!remember) storeRememberedCredentials(state, "", "", false)
+        val now = System.currentTimeMillis()
+        if (now < state.optLong("blockedUntil", 0L)) {
+            if (!remember) vault.write(state)
+            return "AUTH_LOCKED"
+        }
+
+        val accounts = developerAccounts(state)
+        val normalizedId = normalize(cleanId)
+
+        // One-time replacement of the legacy local Developer credentials.
+        // The user enters the intended new password once; no unknown old password
+        // is required. After this version marker is written, normal verification
+        // against the new salted Argon2id verifier is mandatory.
         if (normalizedId == normalize(DEFAULT_DEVELOPER_ID) &&
             state.optInt("developerCredentialVersion", 0) < DEVELOPER_CREDENTIAL_VERSION &&
             accounts.length <= 1
         ) {
             if (password.length !in MIN_PASSWORD_LENGTH..MAX_PASSWORD_LENGTH) {
+                state.put("failedAttempts", 0).put("blockedUntil", 0L)
+                vault.write(state)
                 return "DEVELOPER_PASSWORD_INVALID"
             }
+
             val verifier = passwordHasher.createVerifier(password)
             val replacement = JSONArray().put(
-                JSONObject().put("id", DEFAULT_DEVELOPER_ID)
+                JSONObject()
+                    .put("id", DEFAULT_DEVELOPER_ID)
                     .put("normalizedId", normalizedId)
                     .put("verifier", verifier)
             )
@@ -86,40 +146,25 @@ internal class OfflineAuthManager(context: Context) {
             return "OK"
         }
 
-        // First use on a genuinely empty local vault.
-        if (accounts.length == 0) {
-            if (normalizedId != normalize(DEFAULT_DEVELOPER_ID) ||
-                password.length !in MIN_PASSWORD_LENGTH..MAX_PASSWORD_LENGTH
-            ) return "DEVELOPER_ID_NOT_FOUND"
-            val verifier = passwordHasher.createVerifier(password)
-            accounts.put(
-                JSONObject().put("id", DEFAULT_DEVELOPER_ID)
-                    .put("normalizedId", normalizedId)
-                    .put("verifier", verifier)
-            )
-            state.put("developers", accounts)
-            state.remove("developer")
-            state.put("developerCredentialVersion", DEVELOPER_CREDENTIAL_VERSION)
-            state.put("failedAttempts", 0).put("blockedUntil", 0L)
-            storeRememberedCredentials(state, DEFAULT_DEVELOPER_ID, password, remember)
-            vault.write(state)
-            return "OK"
-        }
-
+        val account = findDeveloperAccount(accounts, normalizedId)
         if (account == null) {
             recordFailure(state, now)
             vault.write(state)
             return "DEVELOPER_ID_NOT_FOUND"
         }
+
         val verifier = account.optString("verifier", "")
         if (verifier.isEmpty() || !passwordHasher.verify(password, verifier)) {
             recordFailure(state, now)
             vault.write(state)
             return "DEVELOPER_PASSWORD_INVALID"
         }
-        state.put("developers", accounts).remove("developer")
+
+        state.put("developers", accounts)
+        state.remove("developer")
+        state.put("developerCredentialVersion", DEVELOPER_CREDENTIAL_VERSION)
         state.put("failedAttempts", 0).put("blockedUntil", 0L)
-        storeRememberedCredentials(state, cleanId, password, remember)
+        storeRememberedCredentials(state, DEFAULT_DEVELOPER_ID, password, remember)
         vault.write(state)
         return "OK"
     }
