@@ -248,6 +248,124 @@ class MainActivity : Activity() {
         }
 
         @JavascriptInterface
+        fun checkGameIgn(ign: String, callbackId: String) {
+            if (!CALLBACK_ID.matches(callbackId)) return
+            worker.execute {
+                val payload = try {
+                    JSONObject().put("ok", true).put("available", authManager.isGameIgnAvailable(ign))
+                } catch (error: Exception) {
+                    JSONObject().put("ok", false).put("code", "CHECK_FAILED")
+                        .put("message", error.message ?: "Could not check this IGN.")
+                }
+                deliverPayload(callbackId, payload)
+            }
+        }
+
+        @JavascriptInterface
+        fun createGameAccount(playerId: String, ign: String, passcode: String, callbackId: String) {
+            if (!CALLBACK_ID.matches(callbackId)) return
+            worker.execute {
+                val payload = try {
+                    val ok = authManager.createGameAccount(playerId, ign, passcode)
+                    JSONObject().put("ok", ok).put("code", if (ok) "OK" else "CREATE_FAILED")
+                } catch (error: Exception) {
+                    JSONObject().put("ok", false).put("code", "CREATE_FAILED")
+                        .put("message", error.message ?: "Could not create the game identity.")
+                }
+                deliverPayload(callbackId, payload)
+            }
+        }
+
+        @JavascriptInterface
+        fun authenticateGameAccount(playerId: String, passcode: String, callbackId: String) {
+            if (!CALLBACK_ID.matches(callbackId)) return
+            worker.execute {
+                val payload = try {
+                    val ok = authManager.authenticateGameAccount(playerId, passcode)
+                    JSONObject().put("ok", ok).put("code", if (ok) "OK" else "AUTH_FAILED")
+                } catch (error: Exception) {
+                    JSONObject().put("ok", false).put("code", "AUTH_FAILED")
+                        .put("message", error.message ?: "Could not verify the game identity.")
+                }
+                deliverPayload(callbackId, payload)
+            }
+        }
+
+        @JavascriptInterface
+        fun gameProfile(playerId: String, callbackId: String) {
+            if (!CALLBACK_ID.matches(callbackId)) return
+            worker.execute {
+                val payload = try {
+                    val profile = authManager.gameProfile(playerId)
+                    JSONObject().put("ok", true).put("profile", profile ?: JSONObject.NULL)
+                } catch (error: Exception) {
+                    JSONObject().put("ok", false).put("code", "PROFILE_FAILED")
+                        .put("message", error.message ?: "Could not read the player profile.")
+                }
+                deliverPayload(callbackId, payload)
+            }
+        }
+
+        @JavascriptInterface
+        fun saveGameData(playerId: String, saveJson: String, callbackId: String) {
+            if (!CALLBACK_ID.matches(callbackId)) return
+            worker.execute {
+                val payload = try {
+                    val ok = authManager.saveGameData(playerId, saveJson)
+                    JSONObject().put("ok", ok).put("code", if (ok) "OK" else "SAVE_FAILED")
+                } catch (error: Exception) {
+                    JSONObject().put("ok", false).put("code", "SAVE_FAILED")
+                        .put("message", error.message ?: "Could not save game data.")
+                }
+                deliverPayload(callbackId, payload)
+            }
+        }
+
+        @JavascriptInterface
+        fun exportKorz(playerId: String, backupPassword: String, callbackId: String) {
+            if (!CALLBACK_ID.matches(callbackId)) return
+            worker.execute {
+                val payload = try {
+                    JSONObject().put("ok", true).put("envelope", authManager.exportKorz(playerId, backupPassword))
+                } catch (error: Exception) {
+                    JSONObject().put("ok", false).put("code", "EXPORT_FAILED")
+                        .put("message", error.message ?: "Could not create the .Korz backup.")
+                }
+                deliverPayload(callbackId, payload)
+            }
+        }
+
+        @JavascriptInterface
+        fun inspectKorz(envelopeJson: String, backupPassword: String, callbackId: String) {
+            if (!CALLBACK_ID.matches(callbackId)) return
+            worker.execute {
+                val payload = try {
+                    val details = authManager.inspectKorz(envelopeJson, backupPassword)
+                    JSONObject().put("ok", true).put("details", details)
+                } catch (error: Exception) {
+                    JSONObject().put("ok", false).put("code", "BACKUP_INVALID")
+                        .put("message", error.message ?: "Could not read this .Korz backup.")
+                }
+                deliverPayload(callbackId, payload)
+            }
+        }
+
+        @JavascriptInterface
+        fun restoreKorz(envelopeJson: String, backupPassword: String, typedPlayerId: String, callbackId: String) {
+            if (!CALLBACK_ID.matches(callbackId)) return
+            worker.execute {
+                val payload = try {
+                    val ok = authManager.restoreKorz(envelopeJson, backupPassword, typedPlayerId)
+                    JSONObject().put("ok", ok).put("code", if (ok) "OK" else "RESTORE_FAILED")
+                } catch (error: Exception) {
+                    JSONObject().put("ok", false).put("code", "RESTORE_FAILED")
+                        .put("message", error.message ?: "Could not restore the .Korz backup.")
+                }
+                deliverPayload(callbackId, payload)
+            }
+        }
+
+        @JavascriptInterface
         fun checkPlayerInternet(callbackId: String) {
             if (!CALLBACK_ID.matches(callbackId)) return
             worker.execute {
@@ -262,6 +380,18 @@ class MainActivity : Activity() {
                 }
                 deliver(callbackId, code)
             }
+        }
+    }
+
+    private fun deliverPayload(callbackId: String, payload: JSONObject) {
+        val callback = JSONObject.quote(callbackId)
+        val response = JSONObject.quote(payload.toString())
+        mainHandler.post {
+            if (!::webView.isInitialized || isFinishing) return@post
+            webView.evaluateJavascript(
+                "window.MWPNativeResult && window.MWPNativeResult($callback, $response);",
+                null
+            )
         }
     }
 
