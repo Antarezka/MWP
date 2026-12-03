@@ -1023,7 +1023,7 @@ const VINYL_STYLES = [
 let lastVinylStyleId='';
 const stage=$('card-stage'),rotor=$('card-rotor'),idInput=$('account-id'),password=$('account-password');
 const PREFERRED_DEVELOPER_ID='Kōrzova';
-let developer=false,axis='y',angle=0,pointer=null,registrationMode=false,busy=false,callNumber=0,rememberedDeveloperId='',rememberedDeveloperPassword='',hasDeveloperAccounts=false;
+let developer=false,axis='y',angle=0,pointer=null,registrationMode=false,busy=false,callNumber=0,rememberedDeveloperId='',rememberedDeveloperPassword='',hasDeveloperAccounts=false,requiresDeveloperPasswordSetup=false;
 const pending=new Map();
 
 window.MWPNativeResult=(callbackId,resultText)=>{
@@ -1039,6 +1039,7 @@ try{
   rememberedDeveloperId=state.rememberedDeveloperId||'';
   rememberedDeveloperPassword=state.rememberedDeveloperPassword||'';
   hasDeveloperAccounts=Boolean(state.hasDeveloperAccounts);
+  requiresDeveloperPasswordSetup=Boolean(state.requiresDeveloperPasswordSetup);
  }
 }catch(_){rememberedDeveloperId=''}
 
@@ -1052,9 +1053,9 @@ function renderAuthPresentation(){
  idInput.placeholder=developer
    ?(registrationMode?'Create Developer ID':'Enter Developer ID')
    :(registrationMode?'Register Player ID':'Enter your Player ID');
- password.placeholder=registrationMode&&developer?'Create the first Developer password':'Enter password';
+ password.placeholder=developer&&requiresDeveloperPasswordSetup?'Enter the new Kōrzova password':'Enter password';
  $('registration-copy').textContent=developer
-   ?(hasDeveloperAccounts?'The old Developer ID and password are replaced on your first Kōrzova login.':'First login creates the Kōrzova Developer credential on this device.')
+   ?(requiresDeveloperPasswordSetup?'First login replaces the old Developer credentials. Enter your new Kōrzova password once.':'Sign in with your Kōrzova Developer account.')
    :(registrationMode?'Register this Player ID on this device.':"Don't have a Player ID yet?");
  $('register-link').classList.toggle('hidden',developer);
  $('register-link').textContent=registrationMode?'Cancel':'Register here';
@@ -1397,6 +1398,7 @@ async function submitForm(){
  if(result&&result.ok){
   if(developer){
    hasDeveloperAccounts=true;
+   requiresDeveloperPasswordSetup=false;
    if($('remember').querySelector('input').checked){
     rememberedDeveloperId=idInput.value.trim();
     rememberedDeveloperPassword=password.value;
