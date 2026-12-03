@@ -35,6 +35,35 @@ internal class Argon2PasswordHasher {
         }
     }
 
+    fun deriveKeyBytes(password: String, saltInput: ByteArray): ByteArray {
+        require(saltInput.size >= 16) { "Argon2id salt must contain at least 16 bytes" }
+        val passwordBytes = password.toByteArray(Charsets.UTF_8)
+        val salt = saltInput.copyOf()
+        return try {
+            val result = Argon2Kt().hash(
+                mode = Argon2Mode.ARGON2_ID,
+                password = passwordBytes,
+                salt = salt,
+                tCostInIterations = ITERATIONS,
+                mCostInKibibyte = MEMORY_KIB,
+                parallelism = LANES,
+                hashLengthInBytes = OUTPUT_BYTES,
+                version = Argon2Version.V13
+            )
+            try {
+                val view = result.rawHash.duplicate()
+                view.position(0)
+                ByteArray(view.remaining()).also { view.get(it) }
+            } finally {
+                wipeDirectBuffer(result.rawHash)
+                wipeDirectBuffer(result.encodedOutput)
+            }
+        } finally {
+            Arrays.fill(passwordBytes, 0)
+            Arrays.fill(salt, 0)
+        }
+    }
+
     fun verify(password: String, encodedVerifier: String): Boolean {
         val passwordBytes = password.toByteArray(Charsets.UTF_8)
         return try {
