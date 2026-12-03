@@ -20,10 +20,23 @@ internal class OfflineAuthManager(context: Context) {
     @Synchronized
     fun bootstrap(): JSONObject {
         val state = vault.read()
-        val rememberedId = state.optString("rememberedDeveloperId", "")
+        var rememberedId = state.optString("rememberedDeveloperId", "")
+        var rememberedPassword = state.optString("rememberedDeveloperPassword", "")
+
+        // Never carry an old remembered credential into the renamed Kōrzova account.
+        if (rememberedId.isNotEmpty() &&
+            normalize(rememberedId) != normalize(DEFAULT_DEVELOPER_ID)
+        ) {
+            rememberedId = ""
+            rememberedPassword = ""
+            state.put("rememberedDeveloperId", "")
+                .put("rememberedDeveloperPassword", "")
+            vault.write(state)
+        }
+
         return JSONObject()
             .put("rememberedDeveloperId", rememberedId)
-            .put("rememberedDeveloperPassword", state.optString("rememberedDeveloperPassword", ""))
+            .put("rememberedDeveloperPassword", rememberedPassword)
             .put("hasDeveloperAccounts", developerAccounts(state).length > 0)
     }
 
