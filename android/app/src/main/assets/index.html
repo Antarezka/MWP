@@ -1051,6 +1051,7 @@ function renderAuthPresentation(){
  password.placeholder='Enter password';
  $('register-link').classList.toggle('hidden',developer);
  $('register-link').setAttribute('aria-pressed',String(registrationMode));
+ idInput.readOnly=developer;
 }
 function setRole(next,chosenAxis='y'){
  developer=next;axis=chosenAxis;angle=developer?180:0;
@@ -1144,9 +1145,6 @@ function clearFieldInvalid(input){
 function valid(){
  if(!idInput.value.trim()){markFieldInvalid(idInput,'Enter the account ID.');return false}
  if(developer&&!password.value){markFieldInvalid(password,'Enter the password.');return false}
- if(developer&&registrationMode&&!hasDeveloperAccounts&&password.value.length<12){
-  markFieldInvalid(password,'Developer password must contain at least 12 characters.');return false;
- }
  return true;
 }
 function callNative(action){
@@ -1167,7 +1165,6 @@ function callNative(action){
 window.MWPCallNative=(method,...args)=>new Promise(resolve=>{const callbackId=String(++callNumber);pending.set(callbackId,resolve);try{if(!window.MWPNative||typeof window.MWPNative[method]!=='function'){pending.delete(callbackId);resolve({ok:false,code:'NATIVE_UNAVAILABLE'});return}window.MWPNative[method](...args,callbackId)}catch(error){pending.delete(callbackId);resolve({ok:false,code:'NATIVE_ERROR',message:error?.message||'Native call failed.'})}});
 $('remember').querySelector('input').addEventListener('change',()=>{
  if(!$('remember').querySelector('input').checked){
-  rememberedDeveloperId='';
   rememberedDeveloperPassword='';
   void window.MWPCallNative('clearRememberedDeveloperCredentials');
  }
@@ -1389,10 +1386,8 @@ async function submitForm(){
  if(result&&result.ok){
   if(developer){
    if($('remember').querySelector('input').checked){
-    rememberedDeveloperId=idInput.value.trim();
     rememberedDeveloperPassword=password.value;
    }else{
-    rememberedDeveloperId='';
     rememberedDeveloperPassword='';
    }
    password.value='';
