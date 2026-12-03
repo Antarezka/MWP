@@ -47,7 +47,7 @@ button,input{font:inherit}
 .remember input{accent-color:var(--teal)}
 .hidden{display:none!important}
 .registration{text-align:center;margin:13px 0 15px;color:#61736c;font:11px Arial}
-.registration a{color:var(--deep);font-weight:700;text-underline-offset:3px}
+.registration a{color:var(--deep);font-weight:700;text-underline-offset:3px}.registration a[aria-pressed='true']{text-decoration-thickness:3px;text-decoration-style:double;background:#d6d16b55;outline:1px solid #d6d16b;outline-offset:3px}
 .loading-area{margin-top:5px}
 .loading-track{height:9px;padding:1px;border:1px solid #78918a;border-radius:10px;background:#e1d9bd;cursor:pointer;touch-action:pan-y;outline-offset:4px}
 .loading-fill{height:100%;width:0;border-radius:8px;background:var(--teal);transition:width .24s ease}
@@ -197,7 +197,7 @@ function setRole(next,chosenAxis='y'){
  $('password-field').classList.toggle('hidden',!developer);
  $('remember').classList.toggle('hidden',!developer);
  idInput.placeholder=developer?'Enter Developer ID':'Enter your Player ID';
- if(developer&&rememberedDeveloperId&&!idInput.value)idInput.value=rememberedDeveloperId;
+ if(developer&&rememberedDeveloperId&&!idInput.value){idInput.value=rememberedDeveloperId;$('remember').querySelector('input').checked=true;}
  if(!developer)password.value='';
  $('status').textContent='';
  registrationMode=false;
@@ -307,6 +307,7 @@ $('register-link').addEventListener('click',e=>{
  e.preventDefault();
  if(busy)return;
  registrationMode=!registrationMode;
+ $('register-link').setAttribute('aria-pressed',String(registrationMode));
  resetProgress();
 });
 $('back-to-login').addEventListener('click',()=>{

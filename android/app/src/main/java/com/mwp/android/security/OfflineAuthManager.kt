@@ -65,6 +65,7 @@ internal class OfflineAuthManager(context: Context) {
         remember: Boolean
     ): Boolean {
         val cleanId = validAccountId(accountId) ?: return false
+        if (password.length > MAX_PASSWORD_LENGTH) return false
         val normalized = normalize(cleanId)
         val state = vault.read()
 
