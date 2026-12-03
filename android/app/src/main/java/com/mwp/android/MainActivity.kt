@@ -1,11 +1,13 @@
 package com.mwp.android
 
 import android.app.Activity
+import android.content.Intent
 import android.graphics.Color
 import android.graphics.Bitmap
 import android.util.Base64
 import java.io.ByteArrayOutputStream
 import android.os.Bundle
+import android.provider.OpenableColumns
 import android.os.Handler
 import android.os.Looper
 import android.view.WindowManager
@@ -29,6 +31,9 @@ class MainActivity : Activity() {
     private val worker = Executors.newSingleThreadExecutor()
     private val mainHandler = Handler(Looper.getMainLooper())
     private var returnUrl: String? = null
+    private var pendingKorzSave: Triple<String, String, String>? = null
+    private var pendingKorzPickCallback: String? = null
+    private val pendingKorzImports = mutableMapOf<String, String>()
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -109,6 +114,62 @@ class MainActivity : Activity() {
         webView.loadUrl(assetUrl("hidden/donate-room.html"))
     }
 
+    @Deprecated("Deprecated in Android API; retained for the current Activity flow")
+    override fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?) {
+        super.onActivityResult(requestCode, resultCode, data)
+        if (requestCode == REQUEST_SAVE_KORZ) {
+            val pending = pendingKorzSave
+            pendingKorzSave = null
+            if (pending == null) return
+            val (callbackId, archive, _) = pending
+            val uri = if (resultCode == RESULT_OK) data?.data else null
+            val payload = try {
+                if (uri == null) {
+                    JSONObject().put("ok", false).put("code", "SAVE_CANCELLED")
+                } else {
+                    contentResolver.openOutputStream(uri, "w")!!.use { output ->
+                        output.write(("KORZ\n" + archive).toByteArray(Charsets.UTF_8))
+                        output.flush()
+                    }
+                    JSONObject().put("ok", true).put("code", "OK")
+                }
+            } catch (error: Exception) {
+                JSONObject().put("ok", false).put("code", "SAVE_FAILED")
+                    .put("message", error.message ?: "Could not write the backup file.")
+            }
+            deliverPayload(callbackId, payload)
+        } else if (requestCode == REQUEST_PICK_KORZ) {
+            val callbackId = pendingKorzPickCallback
+            pendingKorzPickCallback = null
+            if (callbackId == null) return
+            val uri = if (resultCode == RESULT_OK) data?.data else null
+            val payload = try {
+                if (uri == null) {
+                    JSONObject().put("ok", false).put("code", "PICK_CANCELLED")
+                } else {
+                    val displayName = contentResolver.query(uri, arrayOf(OpenableColumns.DISPLAY_NAME), null, null, null)?.use { cursor ->
+                        if (cursor.moveToFirst()) cursor.getString(0).orEmpty() else ""
+                    }.orEmpty()
+                    require(displayName.endsWith(".Korz", ignoreCase = true)) { "Choose a file with the .Korz extension." }
+                    val archive = contentResolver.openInputStream(uri)!!.use { input ->
+                        val bytes = input.readBytes()
+                        require(bytes.size in 1..MAX_KORZ_BYTES) { "The .Korz file is empty or too large." }
+                        String(bytes, Charsets.UTF_8).also { bytes.fill(0) }
+                    }
+                    require(archive.startsWith("KORZ\n")) { "This is not a valid MWP .Korz archive." }
+                    val token = java.util.UUID.randomUUID().toString()
+                    synchronized(pendingKorzImports) { pendingKorzImports[token] = archive.substringAfter("KORZ\n") }
+                    JSONObject().put("ok", true).put("fileToken", token)
+                        .put("fileName", data?.data?.lastPathSegment ?: "Selected .Korz archive")
+                }
+            } catch (error: Exception) {
+                JSONObject().put("ok", false).put("code", "PICK_FAILED")
+                    .put("message", error.message ?: "Could not read the backup file.")
+            }
+            deliverPayload(callbackId, payload)
+        }
+    }
+
     @Suppress("DEPRECATION")
     override fun onBackPressed() {
         if (::webView.isInitialized) {
@@ -129,6 +190,8 @@ class MainActivity : Activity() {
             webView.destroy()
         }
         worker.shutdownNow()
+        synchronized(pendingKorzImports) { pendingKorzImports.clear() }
+        pendingKorzSave = null
         super.onDestroy()
     }
 
@@ -248,6 +311,211 @@ class MainActivity : Activity() {
         }
 
         @JavascriptInterface
+        fun checkGameIgn(ign: String, callbackId: String) {
+            if (!CALLBACK_ID.matches(callbackId)) return
+            worker.execute {
+                val payload = try {
+                    JSONObject().put("ok", true).put("available", authManager.isGameIgnAvailable(ign))
+                } catch (error: Exception) {
+                    JSONObject().put("ok", false).put("code", "CHECK_FAILED")
+                        .put("message", error.message ?: "Could not check this IGN.")
+                }
+                deliverPayload(callbackId, payload)
+            }
+        }
+
+        @JavascriptInterface
+        fun createGameAccount(playerId: String, ign: String, passcode: String, callbackId: String) {
+            if (!CALLBACK_ID.matches(callbackId)) return
+            worker.execute {
+                val payload = try {
+                    val ok = authManager.createGameAccount(playerId, ign, passcode)
+                    JSONObject().put("ok", ok).put("code", if (ok) "OK" else "CREATE_FAILED")
+                } catch (error: Exception) {
+                    JSONObject().put("ok", false).put("code", "CREATE_FAILED")
+                        .put("message", error.message ?: "Could not create the game identity.")
+                }
+                deliverPayload(callbackId, payload)
+            }
+        }
+
+        @JavascriptInterface
+        fun authenticateGameAccount(playerId: String, passcode: String, callbackId: String) {
+            if (!CALLBACK_ID.matches(callbackId)) return
+            worker.execute {
+                val payload = try {
+                    val ok = authManager.authenticateGameAccount(playerId, passcode)
+                    JSONObject().put("ok", ok).put("code", if (ok) "OK" else "AUTH_FAILED")
+                } catch (error: Exception) {
+                    JSONObject().put("ok", false).put("code", "AUTH_FAILED")
+                        .put("message", error.message ?: "Could not verify the game identity.")
+                }
+                deliverPayload(callbackId, payload)
+            }
+        }
+
+        @JavascriptInterface
+        fun gameProfile(playerId: String, callbackId: String) {
+            if (!CALLBACK_ID.matches(callbackId)) return
+            worker.execute {
+                val payload = try {
+                    val profile = authManager.gameProfile(playerId)
+                    JSONObject().put("ok", true).put("profile", profile ?: JSONObject.NULL)
+                } catch (error: Exception) {
+                    JSONObject().put("ok", false).put("code", "PROFILE_FAILED")
+                        .put("message", error.message ?: "Could not read the player profile.")
+                }
+                deliverPayload(callbackId, payload)
+            }
+        }
+
+        @JavascriptInterface
+        fun saveGameData(playerId: String, saveJson: String, callbackId: String) {
+            if (!CALLBACK_ID.matches(callbackId)) return
+            worker.execute {
+                val payload = try {
+                    val ok = authManager.saveGameData(playerId, saveJson)
+                    JSONObject().put("ok", ok).put("code", if (ok) "OK" else "SAVE_FAILED")
+                } catch (error: Exception) {
+                    JSONObject().put("ok", false).put("code", "SAVE_FAILED")
+                        .put("message", error.message ?: "Could not save game data.")
+                }
+                deliverPayload(callbackId, payload)
+            }
+        }
+
+        @JavascriptInterface
+        fun exportKorz(playerId: String, backupPassword: String, callbackId: String) {
+            if (!CALLBACK_ID.matches(callbackId)) return
+            worker.execute {
+                val payload = try {
+                    JSONObject().put("ok", true).put("envelope", authManager.exportKorz(playerId, backupPassword))
+                } catch (error: Exception) {
+                    JSONObject().put("ok", false).put("code", "EXPORT_FAILED")
+                        .put("message", error.message ?: "Could not create the .Korz backup.")
+                }
+                deliverPayload(callbackId, payload)
+            }
+        }
+
+        @JavascriptInterface
+        fun inspectKorz(envelopeJson: String, backupPassword: String, callbackId: String) {
+            if (!CALLBACK_ID.matches(callbackId)) return
+            worker.execute {
+                val payload = try {
+                    val details = authManager.inspectKorz(envelopeJson, backupPassword)
+                    JSONObject().put("ok", true).put("details", details)
+                } catch (error: Exception) {
+                    JSONObject().put("ok", false).put("code", "BACKUP_INVALID")
+                        .put("message", error.message ?: "Could not read this .Korz backup.")
+                }
+                deliverPayload(callbackId, payload)
+            }
+        }
+
+        @JavascriptInterface
+        fun restoreKorz(envelopeJson: String, backupPassword: String, typedPlayerId: String, callbackId: String) {
+            if (!CALLBACK_ID.matches(callbackId)) return
+            worker.execute {
+                val payload = try {
+                    val ok = authManager.restoreKorz(envelopeJson, backupPassword, typedPlayerId)
+                    JSONObject().put("ok", ok).put("code", if (ok) "OK" else "RESTORE_FAILED")
+                } catch (error: Exception) {
+                    JSONObject().put("ok", false).put("code", "RESTORE_FAILED")
+                        .put("message", error.message ?: "Could not restore the .Korz backup.")
+                }
+                deliverPayload(callbackId, payload)
+            }
+        }
+
+        @JavascriptInterface
+        fun pickKorzFile(callbackId: String) {
+            if (!CALLBACK_ID.matches(callbackId)) return
+            mainHandler.post {
+                if (isFinishing || pendingKorzPickCallback != null) {
+                    deliverPayload(callbackId, JSONObject().put("ok", false).put("code", "PICK_BUSY"))
+                    return@post
+                }
+                pendingKorzPickCallback = callbackId
+                val intent = Intent(Intent.ACTION_OPEN_DOCUMENT).apply {
+                    addCategory(Intent.CATEGORY_OPENABLE)
+                    type = "application/vnd.mwp.korz"
+                    putExtra(Intent.EXTRA_MIME_TYPES, arrayOf("application/vnd.mwp.korz", "application/octet-stream"))
+                }
+                try {
+                    startActivityForResult(intent, REQUEST_PICK_KORZ)
+                } catch (error: Exception) {
+                    pendingKorzPickCallback = null
+                    deliverPayload(callbackId, JSONObject().put("ok", false).put("code", "PICK_FAILED")
+                        .put("message", error.message ?: "File picker is unavailable."))
+                }
+            }
+        }
+
+        @JavascriptInterface
+        fun saveKorzFile(fileName: String, envelope: String, callbackId: String) {
+            if (!CALLBACK_ID.matches(callbackId)) return
+            if (envelope.length > MAX_KORZ_BYTES) {
+                deliverPayload(callbackId, JSONObject().put("ok", false).put("code", "SAVE_TOO_LARGE"))
+                return
+            }
+            mainHandler.post {
+                if (isFinishing || pendingKorzSave != null) {
+                    deliverPayload(callbackId, JSONObject().put("ok", false).put("code", "SAVE_BUSY"))
+                    return@post
+                }
+                val safeName = fileName.replace(Regex("[^A-Za-z0-9._-]"), "_").take(80).ifBlank { "MWP-Backup.Korz" }
+                pendingKorzSave = Triple(callbackId, envelope, safeName)
+                val intent = Intent(Intent.ACTION_CREATE_DOCUMENT).apply {
+                    addCategory(Intent.CATEGORY_OPENABLE)
+                    type = "application/vnd.mwp.korz"
+                    putExtra(Intent.EXTRA_TITLE, if (safeName.endsWith(".Korz", true)) safeName else "$safeName.Korz")
+                }
+                try {
+                    startActivityForResult(intent, REQUEST_SAVE_KORZ)
+                } catch (error: Exception) {
+                    pendingKorzSave = null
+                    deliverPayload(callbackId, JSONObject().put("ok", false).put("code", "SAVE_FAILED")
+                        .put("message", error.message ?: "File save dialog is unavailable."))
+                }
+            }
+        }
+
+        @JavascriptInterface
+        fun inspectKorzFile(fileToken: String, backupPassword: String, callbackId: String) {
+            if (!CALLBACK_ID.matches(callbackId)) return
+            worker.execute {
+                val payload = try {
+                    val archive = synchronized(pendingKorzImports) { pendingKorzImports[fileToken] }
+                        ?: throw IllegalArgumentException("The selected backup is no longer available. Select it again.")
+                    JSONObject().put("ok", true).put("details", authManager.inspectKorz(archive, backupPassword))
+                } catch (error: Exception) {
+                    JSONObject().put("ok", false).put("code", "BACKUP_INVALID")
+                        .put("message", error.message ?: "Could not inspect the backup.")
+                }
+                deliverPayload(callbackId, payload)
+            }
+        }
+
+        @JavascriptInterface
+        fun restoreKorzFile(fileToken: String, backupPassword: String, typedPlayerId: String, callbackId: String) {
+            if (!CALLBACK_ID.matches(callbackId)) return
+            worker.execute {
+                val payload = try {
+                    val archive = synchronized(pendingKorzImports) { pendingKorzImports[fileToken] }
+                        ?: throw IllegalArgumentException("The selected backup is no longer available. Select it again.")
+                    val ok = authManager.restoreKorz(archive, backupPassword, typedPlayerId)
+                    if (ok) synchronized(pendingKorzImports) { pendingKorzImports.remove(fileToken) }
+                    JSONObject().put("ok", ok).put("code", if (ok) "OK" else "RESTORE_FAILED")
+                } catch (error: Exception) {
+                    JSONObject().put("ok", false).put("code", "RESTORE_FAILED")
+                        .put("message", error.message ?: "Could not restore the backup.")
+                }
+                deliverPayload(callbackId, payload)
+            }
+        }
+
+        @JavascriptInterface
         fun checkPlayerInternet(callbackId: String) {
             if (!CALLBACK_ID.matches(callbackId)) return
             worker.execute {
@@ -262,6 +530,18 @@ class MainActivity : Activity() {
                 }
                 deliver(callbackId, code)
             }
+        }
+    }
+
+    private fun deliverPayload(callbackId: String, payload: JSONObject) {
+        val callback = JSONObject.quote(callbackId)
+        val response = JSONObject.quote(payload.toString())
+        mainHandler.post {
+            if (!::webView.isInitialized || isFinishing) return@post
+            webView.evaluateJavascript(
+                "window.MWPNativeResult && window.MWPNativeResult($callback, $response);",
+                null
+            )
         }
     }
 
@@ -288,5 +568,8 @@ class MainActivity : Activity() {
         const val DONATE_PATH = "/donate-room"
         const val DONATE_DEEP_LINK = "mwp://hidden/donate-room"
         val CALLBACK_ID = Regex("^[0-9]{1,12}$")
+        const val REQUEST_SAVE_KORZ = 7201
+        const val REQUEST_PICK_KORZ = 7202
+        const val MAX_KORZ_BYTES = 64 * 1024 * 1024
     }
 }
