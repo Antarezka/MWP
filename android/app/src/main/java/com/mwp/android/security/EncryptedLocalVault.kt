@@ -100,6 +100,8 @@ internal class EncryptedLocalVault(noBackupDirectory: File) {
         .put("developer", JSONObject.NULL)
         .put("players", JSONArray())
         .put("rememberedDeveloperId", "")
+        .put("rememberedDeveloperPassword", "")
+        .put("developers", JSONArray())
         .put("failedAttempts", 0)
         .put("blockedUntil", 0L)
 
