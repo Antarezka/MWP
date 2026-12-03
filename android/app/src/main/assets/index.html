@@ -185,11 +185,11 @@ button,input{font:inherit}
 
 
 /* Jianghu Cloudbreak — wuxia homepage scene and jade menu. */
-.homepage-flow{display:none;position:fixed;inset:0;z-index:60;overflow-x:hidden;overflow-y:auto;overscroll-behavior:contain;background:#0b1417;color:#dfd0b3;padding:0 16px max(82px,calc(82px + env(safe-area-inset-bottom)));font-family:Georgia,"Noto Serif",serif}
+.homepage-flow{isolation:isolate;display:none;position:fixed;inset:0;z-index:60;overflow-x:hidden;overflow-y:auto;overscroll-behavior:contain;background:#0b1417;color:#dfd0b3;padding:0 16px max(82px,calc(82px + env(safe-area-inset-bottom)));font-family:Georgia,"Noto Serif",serif}
 .homepage-flow.active{display:block;animation:mwp-jh-enter .55s ease both}
 @keyframes mwp-jh-enter{from{opacity:0;filter:blur(5px)}to{opacity:1;filter:blur(0)}}
 .homepage-flow *{box-sizing:border-box}
-.mwp-jh-scene{position:fixed;z-index:-1;inset:0;overflow:hidden;pointer-events:none;background:linear-gradient(180deg,#101a25 0%,#17252d 24%,#27383a 52%,#111b1c 100%);perspective:1100px}
+.mwp-jh-scene{position:fixed;z-index:0;inset:0;overflow:hidden;pointer-events:none;background:linear-gradient(180deg,#101a25 0%,#17252d 24%,#27383a 52%,#111b1c 100%);perspective:1100px}
 .mwp-jh-stars{position:absolute;inset:0;opacity:.52;background-image:radial-gradient(1px 1px at 12% 9%,#ded9c5 98%,transparent),radial-gradient(1px 1px at 28% 17%,#c8d0c3 98%,transparent),radial-gradient(1.3px 1.3px at 79% 12%,#ded9c5 98%,transparent),radial-gradient(1px 1px at 91% 26%,#c8d0c3 98%,transparent),radial-gradient(1px 1px at 62% 7%,#e8dfc3 98%,transparent)}
 .mwp-jh-sun-halo{position:absolute;width:300px;height:300px;left:50%;top:8%;transform:translateX(-50%);border-radius:50%;background:radial-gradient(circle,#d8cda777 0%,#c8c5a344 29%,#9da99c1c 55%,transparent 72%);filter:blur(15px)}
 .mwp-jh-sun{position:absolute;width:116px;height:116px;left:50%;top:15%;transform:translateX(-50%);border-radius:50%;background:radial-gradient(circle at 42% 38%,#e4d9b8 0%,#c9c5a5 48%,#a6aa94 76%,#78887e 100%);opacity:.73;box-shadow:0 0 38px 13px #d3cba344,0 0 100px 44px #c0bfa022}
