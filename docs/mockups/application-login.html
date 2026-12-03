@@ -25,7 +25,7 @@ button,input{font:inherit}
 .language{position:absolute;right:18px;top:18px;width:42px;height:42px;border:1px solid var(--gold);border-radius:6px;background:var(--deep);color:var(--cream);font:700 12px Arial;cursor:pointer}
 .shell{width:min(100%,390px);position:relative}
 .top-ornament{text-align:center;color:var(--gold);font-size:13px;letter-spacing:8px;margin:0 0 17px}
-.card-stage{height:148px;perspective:1100px;touch-action:pan-y;cursor:grab;user-select:none;-webkit-user-select:none;outline:none}
+.card-stage{height:148px;perspective:1100px;touch-action:none;cursor:grab;user-select:none;-webkit-user-select:none;outline:none}
 .card-stage.dragging{cursor:grabbing}
 .card-rotor{height:100%;width:100%;position:relative;transform-style:preserve-3d;transition:transform .68s cubic-bezier(.2,.72,.18,1);will-change:transform}
 .card-stage.dragging .card-rotor{transition:none}
@@ -115,7 +115,7 @@ const stage=$('card-stage'),rotor=$('card-rotor'),idInput=$('account-id'),passwo
 let developer=false,axis='y',angle=0,pointer=null,progress=0,draggingBar=false;
 function setRole(next,chosenAxis='y'){
  developer=next;axis=chosenAxis;angle=developer?180:0;
- $('player-face').className='account-face'+(axis==='x'?' back-y':'');
+ $('player-face').className='account-face';
  $('developer-face').className='account-face '+(axis==='x'?'back-x':'back-y');
  rotor.style.transform=axis==='x'?'rotateX('+angle+'deg)':'rotateY('+angle+'deg)';
  $('panel-heading').textContent=developer?'DEVELOPER ACCESS':'PLAYER ACCESS';
