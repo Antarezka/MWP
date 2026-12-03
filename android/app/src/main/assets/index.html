@@ -53,7 +53,7 @@ button,input{font:inherit}
 .account-face.back-x{transform:rotateX(180deg)}
 .account-face.back-y{transform:rotateY(180deg)}
 .account-face .seal{font-size:11px;letter-spacing:5px;color:var(--teal)}
-.account-face .role{font-family:"STKaiti","KaiTi","Kaiti SC","Noto Serif CJK SC",cursive;font-size:clamp(32px,8.7vw,40px);font-weight:400;font-style:italic;letter-spacing:1.5px;line-height:1;color:var(--deep);-webkit-text-stroke:.65px var(--gold);paint-order:stroke fill;text-shadow:1px 1px 0 #fff1ca,1.5px 2px 0 #d6d16b55;transform:skewX(-4deg)}
+.account-face .role{font-family:Arial,sans-serif;font-size:clamp(24px,6.6vw,30px);font-weight:700;font-style:normal;letter-spacing:4px;line-height:1;color:var(--teal);-webkit-text-stroke:0;paint-order:normal;text-shadow:none;transform:none}
 .flip-hint{position:absolute;right:17px;bottom:12px;color:var(--teal);font-size:14px;font-weight:900;font-style:italic;letter-spacing:2px;text-shadow:1px 1px 0 #d6d16b}
 .flip-hint:after{content:"";display:block;height:2px;width:75%;margin:2px 0 0 auto;background:var(--gold);transform:skewX(-35deg)}
 .panel{position:relative;margin-top:14px;padding:22px 21px 16px;border:1px solid var(--gold);border-radius:9px;background:var(--cream);color:var(--deep);box-shadow:0 13px 28px #223b4230}
@@ -1051,6 +1051,7 @@ function renderAuthPresentation(){
  password.placeholder='Enter password';
  $('register-link').classList.toggle('hidden',developer);
  $('register-link').setAttribute('aria-pressed',String(registrationMode));
+ idInput.readOnly=developer;
 }
 function setRole(next,chosenAxis='y'){
  developer=next;axis=chosenAxis;angle=developer?180:0;
@@ -1144,9 +1145,6 @@ function clearFieldInvalid(input){
 function valid(){
  if(!idInput.value.trim()){markFieldInvalid(idInput,'Enter the account ID.');return false}
  if(developer&&!password.value){markFieldInvalid(password,'Enter the password.');return false}
- if(developer&&registrationMode&&!hasDeveloperAccounts&&password.value.length<12){
-  markFieldInvalid(password,'Developer password must contain at least 12 characters.');return false;
- }
  return true;
 }
 function callNative(action){
@@ -1167,7 +1165,6 @@ function callNative(action){
 window.MWPCallNative=(method,...args)=>new Promise(resolve=>{const callbackId=String(++callNumber);pending.set(callbackId,resolve);try{if(!window.MWPNative||typeof window.MWPNative[method]!=='function'){pending.delete(callbackId);resolve({ok:false,code:'NATIVE_UNAVAILABLE'});return}window.MWPNative[method](...args,callbackId)}catch(error){pending.delete(callbackId);resolve({ok:false,code:'NATIVE_ERROR',message:error?.message||'Native call failed.'})}});
 $('remember').querySelector('input').addEventListener('change',()=>{
  if(!$('remember').querySelector('input').checked){
-  rememberedDeveloperId='';
   rememberedDeveloperPassword='';
   void window.MWPCallNative('clearRememberedDeveloperCredentials');
  }
@@ -1389,10 +1386,8 @@ async function submitForm(){
  if(result&&result.ok){
   if(developer){
    if($('remember').querySelector('input').checked){
-    rememberedDeveloperId=idInput.value.trim();
     rememberedDeveloperPassword=password.value;
    }else{
-    rememberedDeveloperId='';
     rememberedDeveloperPassword='';
    }
    password.value='';

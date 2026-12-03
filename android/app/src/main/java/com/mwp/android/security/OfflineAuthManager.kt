@@ -168,7 +168,7 @@ internal class OfflineAuthManager(context: Context) {
         state.remove("developer")
         state.put("developerCredentialVersion", DEVELOPER_CREDENTIAL_VERSION)
         state.put("failedAttempts", 0).put("blockedUntil", 0L)
-        storeRememberedCredentials(state, DEFAULT_DEVELOPER_ID, password, remember)
+        storeRememberedCredentials(state, cleanId, password, remember)
         vault.write(state)
         return "OK"
     }
