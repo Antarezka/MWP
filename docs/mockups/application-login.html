@@ -12,16 +12,11 @@ html,body{margin:0;min-height:100%;background:var(--teal);color:var(--cream);fon
 body{min-height:100svh;overflow-x:hidden}
 button,input{font:inherit}
 .gate{min-height:100svh;position:relative;isolation:isolate;display:grid;place-items:center;padding:76px 18px 34px;background:var(--teal);overflow:hidden}
-.scenery{position:absolute;inset:0;z-index:-1;overflow:hidden;background:var(--teal)}
-.moon{position:absolute;right:14%;top:9%;width:clamp(64px,10vw,100px);aspect-ratio:1;border-radius:50%;background:var(--cream);opacity:.88;box-shadow:0 0 36px #fff1ca35}
-.mountain{position:absolute;bottom:-1px;left:-8%;width:116%;height:31%;background:var(--deep);opacity:.68;clip-path:polygon(0 76%,13% 34%,26% 69%,42% 12%,58% 68%,74% 25%,89% 72%,100% 39%,100% 100%,0 100%)}
-.mountain.far{height:23%;background:var(--cream);opacity:.12;transform:scaleX(-1)}
-.mist{position:absolute;left:-15%;bottom:19%;width:130%;height:44px;background:#fff1ca26;filter:blur(17px);animation:mist-drift 15s ease-in-out infinite alternate}
-.bamboo{position:absolute;top:-20px;left:0;width:100px;height:240px;border-left:4px solid var(--deep);opacity:.55;transform:rotate(17deg)}
-.bamboo:before,.bamboo:after{content:"";position:absolute;left:0;top:50px;width:100px;height:3px;background:var(--deep);transform:rotate(-35deg);transform-origin:left}
-.bamboo:after{top:115px;width:125px;transform:rotate(31deg)}
-.bamboo.right{left:auto;right:-20px;transform:scaleX(-1) rotate(17deg);opacity:.38}
-@keyframes mist-drift{from{transform:translateX(-4%)}to{transform:translateX(4%)}}
+.scenery{position:absolute;inset:0;z-index:-1;overflow:hidden;background:#202b32}
+.scenery svg{display:block;width:100%;height:100%;object-fit:cover}
+.scene-mist{animation:scene-mist 18s ease-in-out infinite alternate}
+@keyframes scene-mist{from{transform:translateX(-8px);opacity:.18}to{transform:translateX(9px);opacity:.32}}
+@media(prefers-reduced-motion:reduce){.scene-mist{animation:none}}
 .language{position:absolute;right:18px;top:18px;width:42px;height:42px;border:1px solid var(--gold);border-radius:6px;background:var(--deep);color:var(--cream);font:700 12px Arial;cursor:pointer}
 .shell{width:min(100%,390px);position:relative}
 .top-ornament{text-align:center;color:var(--gold);font-size:13px;letter-spacing:8px;margin:0 0 17px}
@@ -73,7 +68,70 @@ button,input{font:inherit}
 </head>
 <body>
 <main class="gate">
-<div class="scenery" aria-hidden="true"><div class="moon"></div><div class="mountain far"></div><div class="mountain"></div><div class="mist"></div><div class="bamboo"></div><div class="bamboo right"></div></div>
+<div class="scenery" aria-hidden="true">
+<svg viewBox="0 0 432 768" preserveAspectRatio="xMidYMid slice" xmlns="http://www.w3.org/2000/svg">
+<defs>
+ <linearGradient id="scene-sky" x2="0" y2="1"><stop stop-color="#202a30"/><stop offset=".58" stop-color="#35434a"/><stop offset="1" stop-color="#172530"/></linearGradient>
+ <linearGradient id="scene-water" x2=".15" y2="1"><stop stop-color="#f0d4ad"/><stop offset=".58" stop-color="#dfb991"/><stop offset="1" stop-color="#c99772"/></linearGradient>
+ <linearGradient id="scene-mtn" x2="0" y2="1"><stop stop-color="#34434b"/><stop offset="1" stop-color="#172530"/></linearGradient>
+ <filter id="scene-glow"><feGaussianBlur stdDeviation="12"/></filter>
+ <g id="scene-tree">
+  <path d="M0 0Q-5-24 3-48Q10-65 27-79M2-43Q-18-58-28-72M7-59Q18-72 18-91M-3-30Q-28-38-39-52M-25-67Q-40-82-48-78M18-81Q33-91 40-89" fill="none" stroke="#a83b30" stroke-width="4.5" stroke-linecap="round"/>
+  <g fill="#d94b32"><circle cx="-48" cy="-78" r="10"/><circle cx="-35" cy="-85" r="11"/><circle cx="-22" cy="-76" r="12"/><circle cx="-14" cy="-94" r="9"/><circle cx="0" cy="-103" r="11"/><circle cx="14" cy="-96" r="12"/><circle cx="28" cy="-103" r="10"/><circle cx="40" cy="-91" r="9"/><circle cx="-39" cy="-52" r="9"/><circle cx="-25" cy="-59" r="11"/><circle cx="-10" cy="-51" r="10"/><circle cx="5" cy="-68" r="11"/><circle cx="20" cy="-76" r="10"/><circle cx="31" cy="-65" r="9"/></g>
+ </g>
+</defs>
+<rect width="432" height="768" fill="url(#scene-sky)"/>
+<circle cx="220" cy="126" r="112" fill="#fff0cc" opacity=".12" filter="url(#scene-glow)"/>
+<circle cx="220" cy="126" r="82" fill="#fff5e3"/>
+<!-- distant layered ridges -->
+<path d="M0 221V160l34-25 29 13 31-43 31 17 27 39 32-20 33 31 30-19 31 20 30-43 32 17 29-34 33 24v152H0Z" fill="#74403c"/>
+<path d="M0 260l35-42 31 11 31-34 31 18 31-35 31 35 29-16 32 29 31-35 33 19 31-35 32 24 33-32 30 22v132H0Z" fill="#90453a"/>
+<path d="M0 300l38-42 32 12 32-34 33 21 33-22 31 39 31-29 34 29 31-29 33 24 31-30 33 22 37-28v132H0Z" fill="#273844"/>
+<!-- left: one small low mountain, broad middle shoulder -->
+<path d="M0 397V321l33-25 32 13 32-36 36 17 31 39 22 51-27 49H0Z" fill="#35454c" stroke="#59656a" stroke-width="1.5"/>
+<path d="M0 470V365l43-38 35 15 36-38 38 23 33 42 20 55-28 54H0Z" fill="url(#scene-mtn)" stroke="#52616a" stroke-width="1.5"/>
+<path d="M0 548V450l44-36 40 16 37-35 37 25 32 40 16 53-28 48H0Z" fill="#1d2d38"/>
+<!-- right-side ridges, offset rather than mirrored -->
+<path d="M432 397V314l-34-25-32 13-31-35-35 17-32 39-23 51 28 49h159Z" fill="#35454c" stroke="#59656a" stroke-width="1.5"/>
+<path d="M432 470V360l-42-37-36 16-35-39-39 23-33 42-22 56 29 54h178Z" fill="url(#scene-mtn)" stroke="#52616a" stroke-width="1.5"/>
+<path d="M432 548V446l-45-36-40 16-36-35-39 25-32 40-17 53 29 48h180Z" fill="#1b2b37"/>
+<!-- layered mountain silhouettes behind the torii -->
+<path d="M0 517l43-54 39 13 39-42 38 23 35 47 27-34 34 28 34-43 35 22 36-40 39 24 33-28v143H0Z" fill="#263742"/>
+<path d="M0 574l48-48 37 12 38-34 38 19 35 39 30-27 34 23 34-35 36 22 35-31 39 23 36-24v129H0Z" fill="#192a36" stroke="#40515a" stroke-width="1.4"/>
+<!-- winding river, with banks kept separate -->
+<path d="M190 385C177 424 239 443 259 474c25 38-31 62-79 98-49 37-28 69 26 94 53 27 57 57 4 102h222c-61-47-82-76-56-111 35-48-15-73-73-101-57-27-9-60 3-91 15-38-34-62-49-80Z" fill="url(#scene-water)"/>
+<path d="M205 432c29 24 56 39 59 56 5 26-39 52-78 81-37 27-39 53 9 82 39 23 66 49 36 87" fill="none" stroke="#f8e3c4" stroke-width="2" opacity=".6"/>
+<path d="M279 558q36 17 54 41M178 621q24 18 48 26M225 686q21 14 13 30" fill="none" stroke="#a77c61" stroke-width="1.4" opacity=".5"/>
+<!-- river banks -->
+<path d="M0 501q45-28 83 2 29 22 49 58-36 20-70-2-34-12-62 12Z" fill="#172632" stroke="#42525b" stroke-width="1.5"/>
+<path d="M432 500q-43-27-79 1-29 22-49 59 36 19 70-3 33-12 58 13Z" fill="#172632" stroke="#42525b" stroke-width="1.5"/>
+<path d="M0 635q48-22 88 7 33 25 54 56L0 720Z" fill="#172632" stroke="#42525b" stroke-width="1.5"/>
+<path d="M432 635q-49-23-88 7-33 25-54 56l142 22Z" fill="#172632" stroke="#42525b" stroke-width="1.5"/>
+<path d="M0 768v-48q56-26 105 5l42 43ZM432 768v-48q-56-26-105 5l-42 43Z" fill="#192936"/>
+<!-- vermilion torii, simple recognizable gate silhouette -->
+<g transform="translate(220 338)" stroke="#572b27" stroke-width="2">
+ <path d="M-34 13h8l5 93h-11ZM26 13h8l-2 93h-11Z" fill="#9f3c30"/>
+ <path d="M-52 5q52-10 104 0l7-8q-59-16-118 0Z" fill="#bd4934"/>
+ <path d="M-62-7q62-19 124 0l7-9q-69-23-138 0Z" fill="#e05b3c"/>
+ <path d="M-43 19h86v7h-86Z" fill="#71332b"/>
+ <path d="M-42 108h84" fill="none" stroke="#17232c" stroke-width="5"/>
+</g>
+<!-- small bridge across the stream -->
+<g transform="translate(217 493)">
+ <path d="M-73 0q73-18 146 0l-4 8q-69-12-138 0Z" fill="#9b4a35" stroke="#482d2a" stroke-width="2"/>
+ <path d="M-63-4v-13m21 9v-14m22 11v-14m22 13v-14m22 14v-14m22 17v-13m19 10v-12" stroke="#c17b53" stroke-width="2"/>
+ <path d="M-67-17q67-14 134 3" fill="none" stroke="#d59a6b" stroke-width="2"/>
+</g>
+<!-- trees: one smaller lower-left cluster, broad side clusters, trunks visible -->
+<g transform="translate(26 483) scale(.52)"><use href="#scene-tree"/></g>
+<g transform="translate(402 480) scale(.5)"><use href="#scene-tree"/></g>
+<g transform="translate(39 675) scale(1.12)"><use href="#scene-tree"/></g>
+<g transform="translate(393 674) scale(1.04)"><use href="#scene-tree"/></g>
+<g transform="translate(284 758) scale(.58)"><use href="#scene-tree"/></g>
+<g transform="translate(148 758) scale(.44)"><use href="#scene-tree"/></g>
+<g fill="#e65a38"><circle cx="12" cy="585" r="5"/><circle cx="27" cy="575" r="4"/><circle cx="46" cy="585" r="6"/><circle cx="408" cy="575" r="5"/><circle cx="389" cy="583" r="4"/><circle cx="372" cy="573" r="5"/></g>
+<path d="M203 705q12-8 24 0-12 7-24 0Z" fill="#26343b"/>
+</svg></div>
 <button class="language" type="button" aria-label="Language: English">EN</button>
 <div class="shell">
 <div class="top-ornament" aria-hidden="true">✦ ─── ◈ ─── ✦</div>
