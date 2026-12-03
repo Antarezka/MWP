@@ -1,0 +1,53 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src 'self' data:; style-src 'unsafe-inline'; script-src 'none'; connect-src 'none'; frame-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta name="theme-color" content="#252d2a">
+<title>A little kindness goes a long way</title>
+<style>
+*{box-sizing:border-box}
+html,body{margin:0;min-height:100%;background:#252d2a}
+body{display:grid;place-items:center;min-height:100svh;padding:16px;font-family:Georgia,serif}
+.room{width:min(100%,430px);height:min(92svh,760px);min-height:560px;position:relative;overflow:hidden;background:linear-gradient(180deg,#a8aaa1 0%,#777e76 62%,#555d58 100%);color:#eee5d5}
+.wall{position:absolute;inset:0 0 27%;background:linear-gradient(110deg,#b8b8aa,#8c938b 65%,#737c76)}
+.window{position:absolute;left:6%;top:15%;width:23%;height:36%;border:7px solid #555c58;background:#d6d9d0;box-shadow:0 4px 12px #252d2a66;overflow:hidden}
+.sky{position:absolute;inset:0;background:linear-gradient(#aebfc1 0 45%,#d0cbb7 46% 60%,#85968a 61%)}
+.hills{position:absolute;bottom:0;left:0;width:100%;height:42%;background:linear-gradient(145deg,transparent 20%,#64796b 21% 55%,#87917d 56%)}
+.sill{position:absolute;bottom:-8px;left:-8px;right:-8px;height:8px;background:#555b55}
+.curtain{position:absolute;left:2%;top:12%;height:43%;width:4%;background:#a3a294;opacity:.7;filter:blur(2px)}
+.iv{position:absolute;left:12%;top:24%;width:40px;height:60%;z-index:1;filter:blur(2px);opacity:.82}
+.hook{position:absolute;left:18px;top:0;width:18px;height:10px;border-top:3px solid #777f79;border-radius:50%}
+.bag{position:absolute;left:9px;top:10px;width:22px;height:39px;background:#d7e0d7aa;border:1px solid #dce4dc;border-radius:4px 4px 8px 8px}
+.bag i{position:absolute;bottom:0;left:9px;width:3px;height:7px;background:#a9c5bd}
+.tube{position:absolute;left:19px;top:48px;height:70px;width:2px;background:#d8d9c8}
+.pole{position:absolute;left:19px;top:0;height:88%;width:3px;background:#8b928c}
+.base{position:absolute;left:4px;bottom:0;width:34px;height:5px;background:#606a64;border-radius:50%}
+.table{position:absolute;right:5%;bottom:19%;width:20%;height:9%;background:#625d50;transform:skewY(-3deg);border-radius:3px;box-shadow:0 9px 12px #20272366}
+.bottle{position:absolute;right:20%;bottom:100%;width:16px;height:29px;border-radius:4px;background:#d0c5a6;border-top:5px solid #686b5c}
+.bottle.small{right:43%;height:21px;width:13px;background:#b7b6a1}
+.bed{position:absolute;left:23%;top:38%;width:69%;height:45%;z-index:2}
+.shadow{position:absolute;left:2%;top:9%;width:99%;height:100%;background:#27312f;transform:translate(13px,23px);filter:blur(2px);opacity:.9;clip-path:polygon(0 0,100% 0,100% 86%,0 86%)}
+.side{position:absolute;inset:12% 0 0;background:#59635f;clip-path:polygon(0 0,100% 0,100% 86%,0 86%)}
+.surface{position:absolute;inset:0 0 18%;background:linear-gradient(180deg,#e0ddd1,#b9b9ac);clip-path:polygon(0 0,100% 0,100% 78%,0 78%);border-radius:5px}
+.pillow{position:absolute;left:5%;top:8%;width:23%;height:30%;background:#f0ede1;border-radius:9px}
+.laptop{position:absolute;left:47%;top:27%;width:23%;height:29%;background:#313a39;transform:skewY(-2deg);border:3px solid #626b66;border-radius:3px}
+.laptop div{position:absolute;inset:5px;background:linear-gradient(135deg,#879b96,#455b58)}
+.snack{position:absolute;right:9%;top:49%;width:13%;height:12%;background:#bd9a63;transform:rotate(-7deg);border-radius:3px}
+.overlay{position:absolute;inset:0;background:#252d2a35;backdrop-filter:blur(4px);z-index:3}
+.message{position:absolute;z-index:5;left:5%;right:5%;top:46%;text-align:center;animation:float 5s ease-in-out infinite}
+.dim{position:absolute;z-index:0;left:3%;right:3%;top:-20%;bottom:-20%;background:radial-gradient(ellipse at center,rgba(10,14,12,.16),rgba(10,14,12,.07) 58%,transparent 78%);filter:blur(12px);pointer-events:none}
+.copy{position:relative;z-index:1;text-shadow:0 2px 9px #171d19aa}
+.main{font-size:19px;line-height:1.55;color:#f3e8d7;-webkit-text-stroke:.3px #b18a3b;text-shadow:0 1px 8px #171d19aa,0 0 2px #b18a3b88}
+.brand{font:12px system-ui,sans-serif;letter-spacing:.23em;color:#d5b878;margin:13px 0}
+@keyframes float{0%,100%{transform:translateY(7px) rotate(-.5deg)}50%{transform:translateY(-8px) rotate(.5deg)}}
+@media(max-width:360px){.room{min-height:540px}.main{font-size:17px}}
+</style></head>
+<body><main class="room" aria-label="Hospital room scene">
+<div class="wall"></div><div class="window"><div class="sky"></div><div class="hills"></div><div class="sill"></div></div><div class="curtain"></div>
+<div class="iv"><div class="hook"></div><div class="bag"><i></i></div><div class="tube"></div><div class="pole"></div><div class="base"></div></div>
+<div class="table"><div class="bottle"></div><div class="bottle small"></div></div>
+<div class="bed"><div class="shadow"></div><div class="side"></div><div class="surface"><div class="pillow"></div><div class="laptop"><div></div></div><div class="snack"></div></div></div>
+<div class="overlay"></div><div class="message"><div class="dim"></div><div class="copy"><div class="main">A little kindness goes a long way.</div><div class="brand">MWP · MADE WITH CARE</div><div class="main">Thank you for being here.</div></div></div>
+</main></body></html>
