@@ -805,7 +805,7 @@ button,input{font:inherit}
 <div class="field" id="account-id-field"><label id="account-id-label" for="account-id">PLAYER ID</label><input id="account-id" type="text" autocomplete="username" placeholder="Enter your Player ID"></div>
 <div class="field hidden" id="password-field"><label id="account-password-label" for="account-password">PASSWORD</label><div class="password-wrap"><input id="account-password" type="password" autocomplete="current-password" placeholder="Enter password"><button class="reveal" id="reveal" type="button" aria-label="Show password" title="Show password"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2.5 12s3.4-6 9.5-6 9.5 6 9.5 6-3.4 6-9.5 6-9.5-6-9.5-6Z"/><circle cx="12" cy="12" r="2.6"/><path class="eye-slash" d="m4 4 16 16"/></svg></button></div></div>
 <label class="remember hidden" id="remember"><input type="checkbox"> Remember Me</label>
-<div class="registration" id="registration-hint"><span id="registration-copy">Don't have a Player ID yet?</span> <a href="#" id="register-link">Register here</a></div>
+<div class="registration" id="registration-hint">Don't have an account yet? <a href="#" id="register-link">Register here</a></div>
 <button class="continue" id="continue" type="button">CONTINUE</button>
 <p class="status" id="status" aria-live="polite">Choose an account type</p>
 
@@ -1023,7 +1023,7 @@ const VINYL_STYLES = [
 let lastVinylStyleId='';
 const stage=$('card-stage'),rotor=$('card-rotor'),idInput=$('account-id'),password=$('account-password');
 const PREFERRED_DEVELOPER_ID='Kōrzova';
-let developer=false,axis='y',angle=0,pointer=null,registrationMode=false,busy=false,callNumber=0,rememberedDeveloperId='',rememberedDeveloperPassword='',hasDeveloperAccounts=false,requiresDeveloperPasswordSetup=false;
+let developer=false,axis='y',angle=0,pointer=null,registrationMode=false,busy=false,callNumber=0,rememberedDeveloperPassword='';
 const pending=new Map();
 
 window.MWPNativeResult=(callbackId,resultText)=>{
@@ -1036,12 +1036,9 @@ window.MWPNativeResult=(callbackId,resultText)=>{
 try{
  if(window.MWPNative){
   const state=JSON.parse(window.MWPNative.bootstrap());
-  rememberedDeveloperId=state.rememberedDeveloperId||'';
   rememberedDeveloperPassword=state.rememberedDeveloperPassword||'';
-  hasDeveloperAccounts=Boolean(state.hasDeveloperAccounts);
-  requiresDeveloperPasswordSetup=Boolean(state.requiresDeveloperPasswordSetup);
  }
-}catch(_){rememberedDeveloperId=''}
+}catch(_){rememberedDeveloperPassword=''}
 
 function renderAuthPresentation(){
  $('panel-heading').textContent=developer?'DEVELOPER ACCESS':'PLAYER ACCESS';
@@ -1050,15 +1047,9 @@ function renderAuthPresentation(){
  $('registration-hint').classList.toggle('hidden',developer);
  $('account-id-label').textContent=developer?'DEVELOPER ID':'PLAYER ID';
  $('account-password-label').textContent='PASSWORD';
- idInput.placeholder=developer
-   ?(registrationMode?'Create Developer ID':'Enter Developer ID')
-   :(registrationMode?'Register Player ID':'Enter your Player ID');
- password.placeholder=developer&&requiresDeveloperPasswordSetup?'Enter the new Kōrzova password':'Enter password';
- $('registration-copy').textContent=developer
-   ?(requiresDeveloperPasswordSetup?'First login replaces the old Developer credentials. Enter your new Kōrzova password once.':'Sign in with your Kōrzova Developer account.')
-   :(registrationMode?'Register this Player ID on this device.':"Don't have a Player ID yet?");
+ idInput.placeholder=developer?'Enter Developer ID':'Enter your Player ID';
+ password.placeholder='Enter password';
  $('register-link').classList.toggle('hidden',developer);
- $('register-link').textContent=registrationMode?'Cancel':'Register here';
  $('register-link').setAttribute('aria-pressed',String(registrationMode));
 }
 function setRole(next,chosenAxis='y'){
@@ -1397,8 +1388,6 @@ async function submitForm(){
  }
  if(result&&result.ok){
   if(developer){
-   hasDeveloperAccounts=true;
-   requiresDeveloperPasswordSetup=false;
    if($('remember').querySelector('input').checked){
     rememberedDeveloperId=idInput.value.trim();
     rememberedDeveloperPassword=password.value;
