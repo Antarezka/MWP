@@ -9,6 +9,11 @@
       "title": "The Unfortunate Sleeping God",
       "src": "audio/bgm/the-unfortunate-sleeping-god.mp3",
       "extension": "mp3"
+    },
+    {
+      "title": "Gu's Demon",
+      "src": "audio/bgm/Gu's Demon.mp3",
+      "extension": "mp3"
     }
   ]
 }
