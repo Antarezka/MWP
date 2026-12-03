@@ -34,9 +34,42 @@ jobs:
         with:
           gradle-version: "8.13"
 
-      - name: Compile and lint debug APK
+      - name: Compile debug and minified release APKs
         working-directory: android
-        run: gradle :app:assembleDebug :app:lintDebug --no-daemon
+        run: gradle :app:assembleDebug :app:assembleRelease :app:lintDebug --no-daemon
+
+      - name: Verify minified release keeps isolated decoy artifacts
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          from zipfile import ZipFile
+
+          apk = Path("android/app/build/outputs/apk/release/app-release-unsigned.apk")
+          if not apk.is_file():
+              raise SystemExit("Release APK was not produced")
+
+          with ZipFile(apk) as archive:
+              names = set(archive.namelist())
+              expected_assets = {
+                  "assets/storage/archive/index.v3.json",
+                  "assets/storage/archive/objects/account-ledger.v3.aead",
+                  "assets/storage/archive/objects/profile-index.v3.aead",
+              }
+              missing = sorted(expected_assets - names)
+              if missing:
+                  raise SystemExit(f"Missing decoy assets from release APK: {missing}")
+
+              dex = b"".join(
+                  archive.read(name)
+                  for name in names
+                  if name.startswith("classes") and name.endswith(".dex")
+              )
+              for symbol in (b"ArchiveReader", b"ArchiveSignals"):
+                  if symbol not in dex:
+                      raise SystemExit(f"Minified release dropped {symbol.decode()}")
+
+          print("Release contains isolated decoy assets and retained reader/canary classes.")
+          PY
 
       - name: Upload debug APK
         uses: actions/upload-artifact@v4
