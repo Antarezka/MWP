@@ -1046,6 +1046,7 @@ function renderAuthPresentation(){
  $('panel-heading').textContent=developer?'DEVELOPER ACCESS':'PLAYER ACCESS';
  $('password-field').classList.toggle('hidden',!developer);
  $('remember').classList.toggle('hidden',!developer);
+ $('registration-hint').classList.toggle('hidden',developer);
  $('account-id-label').textContent=developer?'DEVELOPER ID':'PLAYER ID';
  $('account-password-label').textContent='PASSWORD';
  idInput.placeholder=developer
