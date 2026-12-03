@@ -95,10 +95,31 @@ internal class OfflineAuthManager(context: Context) {
         val normalizedId = normalize(cleanId)
         var account = findDeveloperAccount(accounts, normalizedId)
 
-        // The owner is replacing the single local Developer ID. Permit an automatic
-        // one-time ID migration only when the new ID is not present, exactly one
-        // local Developer exists, and the entered password verifies against it.
-        if (account == null && accounts.length == 1) {
+        // On a fresh installation, the first local Developer sign-in provisions
+        // the owner-selected password. The ID is fixed to Kōrzova; no password
+        // or reusable verifier is embedded in the APK or repository.
+        if (accounts.length == 0) {
+            if (normalizedId != normalize(DEFAULT_DEVELOPER_ID) ||
+                password.length !in MIN_PASSWORD_LENGTH..MAX_PASSWORD_LENGTH
+            ) return "DEVELOPER_ID_NOT_FOUND"
+            val verifier = passwordHasher.createVerifier(password)
+            accounts.put(
+                JSONObject().put("id", DEFAULT_DEVELOPER_ID)
+                    .put("normalizedId", normalize(DEFAULT_DEVELOPER_ID))
+                    .put("verifier", verifier)
+            )
+            state.put("developers", accounts).remove("developer")
+            state.put("failedAttempts", 0).put("blockedUntil", 0L)
+            storeRememberedCredentials(state, DEFAULT_DEVELOPER_ID, password, remember)
+            vault.write(state)
+            return "OK"
+        }
+
+        // Preserve the current local credential while migrating an old Developer
+        // ID to Kōrzova, but only when the entered password still verifies.
+        if (account == null && accounts.length == 1 &&
+            normalizedId == normalize(DEFAULT_DEVELOPER_ID)
+        ) {
             val existing = accounts.optJSONObject(0)
             val existingVerifier = existing?.optString("verifier", "").orEmpty()
             if (existing != null && existingVerifier.isNotEmpty() &&
@@ -434,6 +455,7 @@ internal class OfflineAuthManager(context: Context) {
     private companion object {
         const val MIN_PASSWORD_LENGTH = 12
         const val MAX_PASSWORD_LENGTH = 128
+        const val DEFAULT_DEVELOPER_ID = "Kōrzova"
         const val MIN_BACKUP_PASSWORD_LENGTH = 12
         const val KORZ_VERSION = 1
         const val KORZ_SALT_BYTES = 16
