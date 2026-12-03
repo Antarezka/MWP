@@ -126,29 +126,58 @@ class MainActivity : Activity() {
             }
 
             worker.execute {
-                val success = try {
-                    // Player sign-in requires Android to report validated Internet.
-                    // The ID itself is still checked only against the encrypted local app vault.
-                    if (action == "login" && role == "player" &&
-                        !NetworkAvailability.hasValidatedInternet(applicationContext)
-                    ) {
-                        false
-                    } else if (action == "register") {
-                        authManager.register(role, accountId, password, remember)
-                    } else {
-                        authManager.authenticate(role, accountId, password, remember)
+                val code = try {
+                    when {
+                        action == "login" && role == "player" &&
+                            !NetworkAvailability.hasValidatedInternet(applicationContext) ->
+                            "NO_INTERNET"
+
+                        action == "register" ->
+                            if (authManager.register(role, accountId, password, remember)) {
+                                "OK"
+                            } else {
+                                "REGISTER_FAILED"
+                            }
+
+                        action == "login" && role == "player" ->
+                            if (authManager.authenticate(role, accountId, password, remember)) {
+                                "OK"
+                            } else {
+                                "PLAYER_ID_NOT_FOUND"
+                            }
+
+                        else ->
+                            if (authManager.authenticate(role, accountId, password, remember)) {
+                                "OK"
+                            } else {
+                                "AUTH_FAILED"
+                            }
                     }
                 } catch (_: Exception) {
-                    false
+                    "AUTH_FAILED"
                 }
-                deliver(callbackId, success)
+                deliver(callbackId, code)
+            }
+        }
+
+        @JavascriptInterface
+        fun checkPlayerInternet(callbackId: String) {
+            if (!CALLBACK_ID.matches(callbackId)) return
+            worker.execute {
+                val code = if (
+                    NetworkAvailability.hasValidatedInternet(applicationContext)
+                ) "OK" else "NO_INTERNET"
+                deliver(callbackId, code)
             }
         }
     }
 
-    private fun deliver(callbackId: String, success: Boolean) {
+    private fun deliver(callbackId: String, code: String) {
         val callback = JSONObject.quote(callbackId)
-        val response = JSONObject.quote(JSONObject().put("ok", success).toString())
+        val payload = JSONObject()
+            .put("ok", code == "OK")
+            .put("code", code)
+        val response = JSONObject.quote(payload.toString())
         mainHandler.post {
             if (!::webView.isInitialized || isFinishing) return@post
             webView.evaluateJavascript(
