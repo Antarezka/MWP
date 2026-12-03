@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src 'self' data:; style-src 'self' 'unsafe-inline'; script-src 'self' 'unsafe-inline'; font-src 'self'; connect-src 'none'; frame-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; media-src blob: data:; img-src 'self' data:; style-src 'self' 'unsafe-inline'; script-src 'self' 'unsafe-inline'; font-src 'self'; connect-src 'none'; frame-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'">
 <meta name="theme-color" content="#345D63">
 <title>MWP — Application Login Gate</title>
 <style>
@@ -626,6 +626,25 @@ button,input{font:inherit}
  <div class="mwp-jh-toast" id="mwp-jh-toast" role="status" aria-live="polite"></div>
 </section>
 
+
+<section class="mwp-settings-screen" id="mwp-settings-screen" aria-label="Application Settings" aria-hidden="true">
+ <header class="mwp-settings-top"><div><div class="mwp-settings-kicker">MWP · SYSTEM PREFERENCES</div><h2 class="mwp-settings-title">Application Settings</h2></div><button class="mwp-settings-back" id="mwp-settings-back" type="button">← HOMEPAGE</button></header>
+ <section class="mwp-audio-card" id="mwp-audio-card">
+  <div class="mwp-audio-heading"><span>CLASSICAL MUSIC PLAYER</span><span>音 · AUDIO</span></div>
+  <div class="mwp-audio-deck" aria-label="Vinyl record player"><div class="mwp-vinyl" id="mwp-vinyl"></div><div class="mwp-tonearm"></div></div>
+  <div class="mwp-track-title" id="mwp-track-title">No music selected</div><div class="mwp-track-subtitle" id="mwp-track-subtitle">YOUR PERSONAL MUSIC LIBRARY</div>
+  <input class="mwp-audio-progress" id="mwp-audio-progress" type="range" min="0" max="1000" value="0" step="1" aria-label="Track position">
+  <div class="mwp-audio-times"><span id="mwp-audio-current">0:00</span><span id="mwp-audio-duration">0:00</span></div>
+  <div class="mwp-audio-controls"><button id="mwp-audio-prev" type="button" aria-label="Previous track" disabled>Ⅱ◀</button><button class="primary" id="mwp-audio-toggle" type="button" aria-label="Play" disabled>▶</button><button id="mwp-audio-next" type="button" aria-label="Next track" disabled>▶Ⅱ</button></div>
+  <input id="mwp-audio-files" type="file" accept=".opus,.m4a,.mp3,.ogg,audio/opus,audio/mp4,audio/mpeg,audio/ogg" multiple hidden>
+  <button class="mwp-audio-import" id="mwp-audio-import" type="button">＋ ADD YOUR MUSIC FILES</button>
+  <p class="mwp-audio-formats">SUPPORTED FILE TYPES: OPUS · M4A · MP3 · OGG<br>Music files stay local to this player session for now.</p>
+  <p class="mwp-audio-status" id="mwp-audio-status" role="status" aria-live="polite">No tracks loaded. Add your own music when ready.</p>
+  <audio id="mwp-audio-element" preload="metadata"></audio>
+ </section>
+ <section class="mwp-audio-list"><div class="mwp-audio-list-head">PLAYLIST · LOCAL SESSION</div><div id="mwp-audio-playlist"><div class="mwp-audio-empty">Your playlist is empty.</div></div></section>
+</section>
+
 <div class="auth-error-overlay" id="auth-error" aria-hidden="true">
  <section class="auth-error-card" role="alertdialog" aria-modal="true" aria-labelledby="auth-error-title" aria-describedby="auth-error-message">
   <div class="auth-error-symbol" aria-hidden="true">!</div>
@@ -999,6 +1018,80 @@ $('back-to-floating').addEventListener('click',()=>{
  $('next-flow').classList.add('active');
  $('enter-homepage').focus();
 });
+
+ // Application Settings local audio player; uses the Android WebView HTML media stack.
+ const settingsScreen=$('mwp-settings-screen'),audio=$('mwp-audio-element'),audioFiles=$('mwp-audio-files');
+ const playlistNode=$('mwp-audio-playlist'),audioStatus=$('mwp-audio-status'),audioVinyl=$('mwp-vinyl'),audioCard=$('mwp-audio-card');
+ const audioTracks=[];let activeTrack=-1,fadeFrame=0,fadeStart=0,fadeFrom=0,fadeTo=0,fadeDuration=0;
+ const audioExts=['opus','m4a','mp3','ogg'];
+ const formatTime=value=>{if(!Number.isFinite(value))return '0:00';const n=Math.max(0,Math.floor(value));return Math.floor(n/60)+':'+String(n%60).padStart(2,'0')};
+ const audioCanPlay=ext=>{
+  const types=ext==='opus'?['audio/ogg; codecs="opus"','audio/opus']:ext==='m4a'?['audio/mp4; codecs="mp4a.40.2"','audio/mp4']:ext==='ogg'?['audio/ogg; codecs="vorbis"','audio/ogg']:['audio/mpeg'];
+  return types.some(type=>audio.canPlayType(type)!=='');
+ };
+ const audioStatusText=value=>{audioStatus.textContent=value};
+ const cancelAudioFade=()=>{if(fadeFrame)cancelAnimationFrame(fadeFrame);fadeFrame=0};
+ const fadeAudioTo=(target,duration,done)=>{
+  cancelAudioFade();fadeFrom=audio.volume;fadeTo=target;fadeStart=performance.now();fadeDuration=duration;
+  const frame=now=>{const p=Math.min(1,(now-fadeStart)/fadeDuration);audio.volume=fadeFrom+(fadeTo-fadeFrom)*p;if(p<1)fadeFrame=requestAnimationFrame(frame);else{fadeFrame=0;if(done)done()}};
+  fadeFrame=requestAnimationFrame(frame);
+ };
+ const updateAudioControls=()=>{
+  const has=audioTracks.length>0;$('mwp-audio-toggle').disabled=!has;$('mwp-audio-prev').disabled=!has;$('mwp-audio-next').disabled=!has;
+  $('mwp-audio-toggle').textContent=audio.paused?'▶':'Ⅱ';$('mwp-audio-toggle').setAttribute('aria-label',audio.paused?'Play':'Pause');
+ };
+ const renderAudioPlaylist=()=>{
+  playlistNode.replaceChildren();
+  if(!audioTracks.length){const empty=document.createElement('div');empty.className='mwp-audio-empty';empty.textContent='Your playlist is empty.';playlistNode.append(empty);return}
+  audioTracks.forEach((track,index)=>{
+   const button=document.createElement('button');button.type='button';button.className='mwp-audio-track'+(index===activeTrack?' selected':'');
+   const number=document.createElement('span');number.className='mwp-audio-track-index';number.textContent=String(index+1).padStart(2,'0');
+   const name=document.createElement('span');name.className='mwp-audio-track-name';name.textContent=track.name;
+   const type=document.createElement('span');type.className='mwp-audio-track-type';type.textContent=track.ext.toUpperCase();
+   button.append(number,name,type);button.addEventListener('click',()=>selectAudioTrack(index));playlistNode.append(button);
+  });
+ };
+ const selectAudioTrack=index=>{
+  if(index<0||index>=audioTracks.length)return;
+  cancelAudioFade();audio.pause();audio.volume=1;activeTrack=index;audio.src=audioTracks[index].url;audio.load();
+  $('mwp-track-title').textContent=audioTracks[index].name;$('mwp-track-subtitle').textContent=audioTracks[index].ext.toUpperCase()+' · LOCAL AUDIO';
+  $('mwp-audio-progress').value=0;$('mwp-audio-current').textContent='0:00';$('mwp-audio-duration').textContent='0:00';
+  audioCard.classList.remove('is-playing');audioVinyl.classList.remove('playing','slowing');renderAudioPlaylist();updateAudioControls();
+  audioStatusText(audioCanPlay(audioTracks[index].ext)?'Format recognized by this WebView. Ready to play.':'File accepted. Codec support will be confirmed during playback.');
+ };
+ const playAudio=async()=>{
+  if(activeTrack<0&&audioTracks.length)selectAudioTrack(0);if(activeTrack<0)return;
+  cancelAudioFade();audio.volume=0;
+  try{await audio.play();audioCard.classList.add('is-playing');audioVinyl.classList.remove('slowing');audioVinyl.classList.add('playing');fadeAudioTo(1,950);audioStatusText('Playing · automatic next-track enabled.')}
+  catch(error){audioCard.classList.remove('is-playing');audioVinyl.classList.remove('playing');audioStatusText('Playback failed. This Android WebView may not decode this file/codec.')}
+  updateAudioControls();
+ };
+ const pauseAudio=()=>{
+  if(audio.paused)return;cancelAudioFade();audioCard.classList.remove('is-playing');audioVinyl.classList.remove('playing');audioVinyl.classList.add('slowing');
+  fadeAudioTo(0,520,()=>{audio.pause();audio.volume=1;audioVinyl.classList.remove('slowing');updateAudioControls()});
+  audioStatusText('Pausing · fade-out');updateAudioControls();
+ };
+ const stepAudio=direction=>{if(!audioTracks.length)return;selectAudioTrack((activeTrack+direction+audioTracks.length)%audioTracks.length)};
+ $('mwp-audio-import').addEventListener('click',()=>audioFiles.click());
+ audioFiles.addEventListener('change',()=>{
+  const added=[];
+  [...audioFiles.files].forEach(file=>{
+   const ext=(file.name.split('.').pop()||'').toLowerCase();if(!audioExts.includes(ext))return;
+   audioTracks.push({name:file.name.replace(/\.[^.]+$/,''),ext,url:URL.createObjectURL(file)});added.push(file.name);
+  });
+  audioFiles.value='';if(!added.length){audioStatusText('Choose OPUS, M4A, MP3 or OGG files.');return}
+  if(activeTrack<0)selectAudioTrack(0);else renderAudioPlaylist();
+  audioStatusText(added.length+' track(s) added. Select a track, then press play.');updateAudioControls();
+ });
+ $('mwp-audio-toggle').addEventListener('click',()=>audio.paused?playAudio():pauseAudio());
+ $('mwp-audio-prev').addEventListener('click',()=>stepAudio(-1));$('mwp-audio-next').addEventListener('click',()=>stepAudio(1));
+ $('mwp-audio-progress').addEventListener('input',event=>{if(Number.isFinite(audio.duration)&&audio.duration>0)audio.currentTime=Number(event.target.value)/1000*audio.duration});
+ audio.addEventListener('timeupdate',()=>{if(Number.isFinite(audio.duration)&&audio.duration>0){$('mwp-audio-progress').value=String(Math.round(audio.currentTime/audio.duration*1000));$('mwp-audio-current').textContent=formatTime(audio.currentTime);$('mwp-audio-duration').textContent=formatTime(audio.duration)}});
+ audio.addEventListener('ended',()=>{if(audioTracks.length>1){selectAudioTrack((activeTrack+1)%audioTracks.length);playAudio()}else{audioCard.classList.remove('is-playing');audioVinyl.classList.remove('playing');updateAudioControls();audioStatusText('Track ended. Press play to listen again.')}});
+ audio.addEventListener('error',()=>{if(activeTrack>=0)audioStatusText('Decoder error: this Android WebView/device cannot play this file codec.');audioCard.classList.remove('is-playing');audioVinyl.classList.remove('playing');updateAudioControls()});
+ $('mwp-settings-back').addEventListener('click',()=>{settingsScreen.classList.remove('active');settingsScreen.setAttribute('aria-hidden','true');document.querySelectorAll('.mwp-jh-nav').forEach(item=>item.classList.toggle('active',item.dataset.homeEntry==='home'))});
+ const openSettings=()=>{settingsScreen.classList.add('active');settingsScreen.setAttribute('aria-hidden','false');document.querySelectorAll('.mwp-jh-nav').forEach(item=>item.classList.toggle('active',item.dataset.homeEntry==='settings'))};
+
 const homeEntryMessages={
  home:'You are already at the MWP homepage.',
  game:'Game selected. The separate Game Login Gate is the next MWP integration stage.',
@@ -1011,6 +1104,7 @@ let homeToastTimer=0;
 document.querySelectorAll('[data-home-entry]').forEach(button=>{
  button.addEventListener('click',()=>{
   const key=button.dataset.homeEntry||'home';
+  if(key==='settings'){openSettings();return;}
   const toast=$('mwp-jh-toast');
   toast.textContent=homeEntryMessages[key]||'Menu selected.';
   toast.classList.add('show');
