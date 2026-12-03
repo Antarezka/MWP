@@ -808,10 +808,6 @@ button,input{font:inherit}
 <h1 class="panel-heading" id="panel-heading">PLAYER ACCESS</h1>
 <div class="field" id="account-id-field"><label id="account-id-label" for="account-id">PLAYER ID</label><input id="account-id" type="text" autocomplete="username" placeholder="Enter your Player ID"></div>
 <div class="field hidden" id="password-field"><label id="account-password-label" for="account-password">PASSWORD</label><div class="password-wrap"><input id="account-password" type="password" autocomplete="current-password" placeholder="Enter password"><button class="reveal" id="reveal" type="button" aria-label="Show password" title="Show password"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2.5 12s3.4-6 9.5-6 9.5 6 9.5 6-3.4 6-9.5 6-9.5-6-9.5-6Z"/><circle cx="12" cy="12" r="2.6"/><path class="eye-slash" d="m4 4 16 16"/></svg></button></div></div>
-<div class="hidden" id="new-developer-fields">
- <div class="field" id="new-developer-id-field"><label for="new-developer-id">NEW DEVELOPER ID</label><input id="new-developer-id" type="text" autocomplete="off" placeholder="Enter the new Developer ID"></div>
- <div class="field" id="new-developer-password-field"><label for="new-developer-password">NEW DEVELOPER PASSWORD</label><div class="password-wrap"><input id="new-developer-password" type="password" autocomplete="new-password" placeholder="Create a password"><button class="reveal" id="new-developer-reveal" type="button" aria-label="Show new password" title="Show new password"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2.5 12s3.4-6 9.5-6 9.5 6 9.5 6-3.4 6-9.5 6-9.5-6-9.5-6Z"/><circle cx="12" cy="12" r="2.6"/><path class="eye-slash" d="m4 4 16 16"/></svg></button></div></div>
-</div>
 <label class="remember hidden" id="remember"><input type="checkbox"> Remember Me</label>
 <div class="registration" id="registration-hint"><span id="registration-copy">Don't have a Player ID yet?</span> <a href="#" id="register-link">Register here</a></div>
 <button class="continue" id="continue" type="button">CONTINUE</button>
@@ -1032,7 +1028,7 @@ const VINYL_STYLES = [
 ];
 let lastVinylStyleId='';
 const stage=$('card-stage'),rotor=$('card-rotor'),idInput=$('account-id'),password=$('account-password');
-const newDeveloperId=$('new-developer-id'),newDeveloperPassword=$('new-developer-password');
+const PREFERRED_DEVELOPER_ID='Kōrzova';
 let developer=false,axis='y',angle=0,pointer=null,registrationMode=false,busy=false,callNumber=0,rememberedDeveloperId='',rememberedDeveloperPassword='',hasDeveloperAccounts=false;
 const pending=new Map();
 
@@ -1053,19 +1049,20 @@ try{
 }catch(_){rememberedDeveloperId=''}
 
 function renderAuthPresentation(){
- const addingDeveloper=developer&&registrationMode&&hasDeveloperAccounts;
  $('panel-heading').textContent=developer?'DEVELOPER ACCESS':'PLAYER ACCESS';
  $('password-field').classList.toggle('hidden',!developer);
  $('remember').classList.toggle('hidden',!developer);
- $('new-developer-fields').classList.toggle('hidden',!addingDeveloper);
- $('account-id-label').textContent=addingDeveloper?'CURRENT DEVELOPER ID':(developer?(registrationMode?'NEW DEVELOPER ID':'DEVELOPER ID'):'PLAYER ID');
- $('account-password-label').textContent=addingDeveloper?'CURRENT DEVELOPER PASSWORD':(developer&&registrationMode?'NEW DEVELOPER PASSWORD':'PASSWORD');
- idInput.placeholder=addingDeveloper?'Enter the current Developer ID':(developer?'Enter Developer ID':'Enter your Player ID');
- password.placeholder=addingDeveloper?'Enter the current Developer password':(developer&&registrationMode?'Create the initial Developer password':'Enter password');
+ $('account-id-label').textContent=developer?'DEVELOPER ID':'PLAYER ID';
+ $('account-password-label').textContent='PASSWORD';
+ idInput.placeholder=developer
+   ?(registrationMode?'Create Developer ID':'Enter Developer ID')
+   :(registrationMode?'Register Player ID':'Enter your Player ID');
+ password.placeholder=registrationMode&&developer?'Create the first Developer password':'Enter password';
  $('registration-copy').textContent=developer
-   ?(addingDeveloper?'Verify an existing Developer account to authorize this new one.':(hasDeveloperAccounts?'Need to add another Developer account?':'First-time local Developer setup?'))
+   ?(hasDeveloperAccounts?'The existing Developer account will be renamed after its password is verified.':'First-time local Developer setup.')
    :(registrationMode?'Register this Player ID on this device.':"Don't have a Player ID yet?");
- $('register-link').textContent=developer?(hasDeveloperAccounts?(addingDeveloper?'Cancel':'Add another Developer'):(registrationMode?'Cancel':'Register first Developer')):(registrationMode?'Cancel':'Register here');
+ $('register-link').classList.toggle('hidden',developer&&hasDeveloperAccounts);
+ $('register-link').textContent=developer?'Register first Developer':(registrationMode?'Cancel':'Register here');
  $('register-link').setAttribute('aria-pressed',String(registrationMode));
 }
 function setRole(next,chosenAxis='y'){
@@ -1074,8 +1071,8 @@ function setRole(next,chosenAxis='y'){
  $('developer-face').className='account-face '+(axis==='x'?'back-x':'back-y');
  rotor.style.transform=axis==='x'?'rotateX('+angle+'deg)':'rotateY('+angle+'deg)';
  registrationMode=false;
- if(developer&&rememberedDeveloperId){
-  idInput.value=rememberedDeveloperId;
+ if(developer){
+  idInput.value=PREFERRED_DEVELOPER_ID;
   if(rememberedDeveloperPassword){
    password.value=rememberedDeveloperPassword;
    $('remember').querySelector('input').checked=true;
@@ -1083,8 +1080,7 @@ function setRole(next,chosenAxis='y'){
    password.value='';
    $('remember').querySelector('input').checked=false;
   }
- }
- if(!developer){password.value='';newDeveloperId.value='';newDeveloperPassword.value='';}
+ }else{password.value='';}
  $('status').textContent='';
  renderAuthPresentation();
 }
@@ -1132,7 +1128,6 @@ function bindPasswordReveal(button,input,showLabel,hideLabel){
  });
 }
 bindPasswordReveal($('reveal'),password,'Show password','Hide password');
-bindPasswordReveal($('new-developer-reveal'),newDeveloperPassword,'Show new password','Hide new password');
 
 function markFieldInvalid(input,message){
  const field=input.closest('.field');
@@ -1156,18 +1151,12 @@ function clearFieldInvalid(input){
   delete $('status').dataset.field;
  }
 }
-[idInput,password,newDeveloperId,newDeveloperPassword].forEach(input=>{
+[idInput,password].forEach(input=>{
  input.addEventListener('input',()=>clearFieldInvalid(input));
 });
 function valid(){
  if(!idInput.value.trim()){markFieldInvalid(idInput,'Enter the account ID.');return false}
  if(developer&&!password.value){markFieldInvalid(password,'Enter the password.');return false}
- if(developer&&registrationMode&&hasDeveloperAccounts){
-  if(!newDeveloperId.value.trim()){markFieldInvalid(newDeveloperId,'Enter the new Developer ID.');return false}
-  if(newDeveloperPassword.value.length<12||newDeveloperPassword.value.length>128){
-   markFieldInvalid(newDeveloperPassword,'New Developer password must contain 12–128 characters.');return false;
-  }
- }
  if(developer&&registrationMode&&!hasDeveloperAccounts&&password.value.length<12){
   markFieldInvalid(password,'Developer password must contain at least 12 characters.');return false;
  }
@@ -1181,11 +1170,7 @@ function callNative(action){
    if(!window.MWPNative){pending.delete(callbackId);resolve({ok:false,code:'NATIVE_UNAVAILABLE'});return}
    const pass=developer?password.value:'';
    const remember=developer&&$('remember').querySelector('input').checked;
-   if(action==='register'&&developer&&hasDeveloperAccounts){
-    window.MWPNative.addDeveloperAccount(idInput.value,pass,newDeveloperId.value,newDeveloperPassword.value,remember,callbackId);
-   }else{
-    window.MWPNative.submit(action,developer?'developer':'player',idInput.value,pass,remember,callbackId);
-   }
+   window.MWPNative.submit(action,developer?'developer':'player',idInput.value,pass,remember,callbackId);
   }catch(_){
    pending.delete(callbackId);
    resolve({ok:false,code:'NATIVE_ERROR'});
@@ -1383,7 +1368,6 @@ async function submitForm(){
  $('continue').disabled=true;
  const action=registrationMode?'register':'login';
  const isPlayerSignIn=!developer&&action==='login';
- const addingDeveloper=developer&&action==='register'&&hasDeveloperAccounts;
  const result=await callNative(action);
  if(isPlayerSignIn){
   if(!result||result.code==='NO_INTERNET'){
@@ -1407,10 +1391,7 @@ async function submitForm(){
   }
   if(result.ok){
    const journeyResult=await playCultivationJourney();
-   if(journeyResult==='NO_INTERNET'){
-    showAuthError('NO_INTERNET');
-    return;
-   }
+   if(journeyResult==='NO_INTERNET'){showAuthError('NO_INTERNET');return;}
    registrationMode=false;
    await playSuccessSequence();
    return;
@@ -1419,17 +1400,16 @@ async function submitForm(){
   return;
  }
  if(result&&result.ok){
-  hasDeveloperAccounts=hasDeveloperAccounts||developer;
   if(developer){
+   hasDeveloperAccounts=true;
    if($('remember').querySelector('input').checked){
-    rememberedDeveloperId=addingDeveloper?newDeveloperId.value.trim():idInput.value.trim();
-    rememberedDeveloperPassword=addingDeveloper?newDeveloperPassword.value:password.value;
+    rememberedDeveloperId=idInput.value.trim();
+    rememberedDeveloperPassword=password.value;
    }else{
     rememberedDeveloperId='';
     rememberedDeveloperPassword='';
    }
    password.value='';
-   newDeveloperPassword.value='';
   }
   registrationMode=false;
   renderAuthPresentation();
@@ -1437,7 +1417,7 @@ async function submitForm(){
    await playCultivationJourney(null,false);
    await playSuccessSequence();
   }else{
-   $('status').textContent=addingDeveloper?'Developer account added.':'Developer account created.';
+   $('status').textContent=developer?'Developer account created.':'Player ID registered.';
    finish();
   }
  }else{
@@ -1446,15 +1426,9 @@ async function submitForm(){
   const code=result?.code||'AUTH_FAILED';
   if(developer){
    if(action==='login'){
-    if(code==='DEVELOPER_ID_NOT_FOUND')markFieldInvalid(idInput,'Developer ID was not found. Check and retype the ID.');
+    if(code==='DEVELOPER_ID_NOT_FOUND')markFieldInvalid(idInput,'Developer ID was not found. If this is the first login after the ID change, verify that the existing password is correct.');
     else if(code==='DEVELOPER_PASSWORD_INVALID'||code==='AUTH_LOCKED')markFieldInvalid(password,code==='AUTH_LOCKED'?'Too many failed attempts. Try again later.':'Incorrect Developer password. Type it again to correct it.');
     else $('status').textContent='Developer login could not be verified. Please try again.';
-   }else if(addingDeveloper){
-    if(code==='DEVELOPER_ID_NOT_FOUND')markFieldInvalid(idInput,'Current Developer ID was not found.');
-    else if(code==='DEVELOPER_PASSWORD_INVALID'||code==='AUTH_LOCKED')markFieldInvalid(password,'Current Developer password is incorrect or temporarily locked.');
-    else if(code==='NEW_DEVELOPER_ID_EXISTS'||code==='NEW_DEVELOPER_ID_INVALID')markFieldInvalid(newDeveloperId,'This new Developer ID is invalid or already registered.');
-    else if(code==='NEW_DEVELOPER_PASSWORD_INVALID')markFieldInvalid(newDeveloperPassword,'New Developer password must contain 12–128 characters.');
-    else $('status').textContent='Could not add the Developer account. Check the fields and try again.';
    }else if(code==='REGISTER_FAILED'){
     markFieldInvalid(idInput,'Could not create the first Developer account. Check the ID and password.');
    }else{
@@ -1468,17 +1442,8 @@ async function submitForm(){
 $('continue').addEventListener('click',submitForm);
 $('register-link').addEventListener('click',e=>{
  e.preventDefault();
- if(busy)return;
+ if(busy|| (developer&&hasDeveloperAccounts))return;
  registrationMode=!registrationMode;
- if(registrationMode&&developer&&hasDeveloperAccounts&&!newDeveloperId.value){
-  newDeveloperId.value='Kōrzova';
- }
- if(!registrationMode){
-  newDeveloperId.value='';
-  newDeveloperPassword.value='';
-  clearFieldInvalid(newDeveloperId);
-  clearFieldInvalid(newDeveloperPassword);
- }
  renderAuthPresentation();
  $('status').textContent='';
 });
