@@ -201,6 +201,7 @@ function setRole(next,chosenAxis='y'){
  if(!developer)password.value='';
  $('status').textContent='';
  registrationMode=false;
+ $('register-link').setAttribute('aria-pressed','false');
  resetProgress();
 }
 function resetProgress(){
