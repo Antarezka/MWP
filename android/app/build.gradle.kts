@@ -49,4 +49,5 @@ android {
 dependencies {
     implementation("com.lambdapioneer.argon2kt:argon2kt:1.6.0")
     implementation("androidx.webkit:webkit:1.18.0")
+    implementation("com.google.zxing:core:3.5.3")
 }
