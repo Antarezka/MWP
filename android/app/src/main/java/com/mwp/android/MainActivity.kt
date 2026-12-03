@@ -2,6 +2,9 @@ package com.mwp.android
 
 import android.app.Activity
 import android.graphics.Color
+import android.graphics.Bitmap
+import android.util.Base64
+import java.io.ByteArrayOutputStream
 import android.os.Bundle
 import android.os.Handler
 import android.os.Looper
@@ -11,6 +14,10 @@ import android.webkit.WebResourceRequest
 import android.webkit.WebSettings
 import android.webkit.WebView
 import android.webkit.WebViewClient
+import com.google.zxing.BarcodeFormat
+import com.google.zxing.EncodeHintType
+import com.google.zxing.MultiFormatWriter
+import com.google.zxing.qrcode.decoder.ErrorCorrectionLevel
 import androidx.webkit.WebViewAssetLoader
 import com.mwp.android.security.OfflineAuthManager
 import org.json.JSONObject
@@ -21,6 +28,7 @@ class MainActivity : Activity() {
     private lateinit var authManager: OfflineAuthManager
     private val worker = Executors.newSingleThreadExecutor()
     private val mainHandler = Handler(Looper.getMainLooper())
+    private var returnUrl: String? = null
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -86,7 +94,31 @@ class MainActivity : Activity() {
         }
 
         setContentView(webView)
-        webView.loadUrl("https://$ASSET_DOMAIN/assets/index.html")
+        loadRequestedRoute(intent)
+    }
+
+    override fun onNewIntent(intent: android.content.Intent?) {
+        super.onNewIntent(intent)
+        setIntent(intent)
+        if (!::webView.isInitialized || !isDonateRoomIntent(intent)) return
+        val current = webView.url
+        if (current != null && current.startsWith(assetUrl("")) &&
+            !current.endsWith("/donate-qr.html") &&
+            !current.endsWith("/hidden/donate-room.html")
+        ) returnUrl = current
+        webView.loadUrl(assetUrl("hidden/donate-room.html"))
+    }
+
+    @Suppress("DEPRECATION")
+    override fun onBackPressed() {
+        if (::webView.isInitialized) {
+            val current = webView.url.orEmpty()
+            if (current.endsWith("/donate-qr.html") || current.endsWith("/hidden/donate-room.html")) {
+                webView.loadUrl(returnUrl ?: assetUrl("index.html"))
+                return
+            }
+        }
+        super.onBackPressed()
     }
 
     override fun onDestroy() {
@@ -100,7 +132,62 @@ class MainActivity : Activity() {
         super.onDestroy()
     }
 
+    private fun assetUrl(path: String) = "https://$ASSET_DOMAIN/assets/$path"
+
+    private fun isDonateRoomIntent(intent: android.content.Intent?): Boolean {
+        val uri = intent?.data ?: return false
+        return uri.scheme == DONATE_SCHEME && uri.host == DONATE_HOST && uri.path == DONATE_PATH
+    }
+
+    private fun loadRequestedRoute(intent: android.content.Intent?) {
+        if (isDonateRoomIntent(intent)) {
+            returnUrl = assetUrl("index.html")
+            webView.loadUrl(assetUrl("hidden/donate-room.html"))
+        } else {
+            webView.loadUrl(assetUrl("index.html"))
+        }
+    }
+
+    private fun buildDonateQrDataUrl(): String {
+        val size = 420
+        val hints = mapOf<EncodeHintType, Any>(
+            EncodeHintType.MARGIN to 2,
+            EncodeHintType.ERROR_CORRECTION to ErrorCorrectionLevel.M
+        )
+        val matrix = MultiFormatWriter().encode(DONATE_DEEP_LINK, BarcodeFormat.QR_CODE, size, size, hints)
+        val bitmap = Bitmap.createBitmap(size, size, Bitmap.Config.ARGB_8888)
+        val pixels = IntArray(size * size)
+        for (y in 0 until size) {
+            for (x in 0 until size) {
+                pixels[y * size + x] = if (matrix[x, y]) Color.BLACK else Color.WHITE
+            }
+        }
+        bitmap.setPixels(pixels, 0, size, 0, 0, size, size)
+        val output = ByteArrayOutputStream()
+        bitmap.compress(Bitmap.CompressFormat.PNG, 100, output)
+        bitmap.recycle()
+        return "data:image/png;base64," + Base64.encodeToString(output.toByteArray(), Base64.NO_WRAP)
+    }
+
     private inner class NativeBridge {
+        @JavascriptInterface
+        fun openDonateQr() {
+            mainHandler.post {
+                if (!::webView.isInitialized || isFinishing) return@post
+                val current = webView.url
+                if (current != null && current.startsWith(assetUrl("")) &&
+                    !current.endsWith("/donate-qr.html") &&
+                    !current.endsWith("/hidden/donate-room.html")
+                ) returnUrl = current
+                webView.loadUrl(assetUrl("donate-qr.html"))
+            }
+        }
+
+        @JavascriptInterface
+        fun donateQrDataUrl(): String {
+            return try { buildDonateQrDataUrl() } catch (_: Exception) { "" }
+        }
+
         @JavascriptInterface
         fun bootstrap(): String {
             return try {
@@ -196,6 +283,10 @@ class MainActivity : Activity() {
     private companion object {
         const val ASSET_DOMAIN = "appassets.androidplatform.net"
         const val BRIDGE_NAME = "MWPNative"
+        const val DONATE_SCHEME = "mwp"
+        const val DONATE_HOST = "hidden"
+        const val DONATE_PATH = "/donate-room"
+        const val DONATE_DEEP_LINK = "mwp://hidden/donate-room"
         val CALLBACK_ID = Regex("^[0-9]{1,12}$")
     }
 }
