@@ -182,6 +182,90 @@ button,input{font:inherit}
 
 @media(max-width:390px){.gate{padding-inline:13px}.panel{padding-inline:17px}}
 @media(prefers-reduced-motion:reduce){*,*:before,*:after{animation:none!important;transition:none!important}}
+
+
+/* Jianghu Cloudbreak — wuxia homepage scene and jade menu. */
+.homepage-flow{display:none;position:fixed;inset:0;z-index:60;overflow-x:hidden;overflow-y:auto;overscroll-behavior:contain;background:#0b1417;color:#dfd0b3;padding:0 16px max(82px,calc(82px + env(safe-area-inset-bottom)));font-family:Georgia,"Noto Serif",serif}
+.homepage-flow.active{display:block;animation:mwp-jh-enter .55s ease both}
+@keyframes mwp-jh-enter{from{opacity:0;filter:blur(5px)}to{opacity:1;filter:blur(0)}}
+.homepage-flow *{box-sizing:border-box}
+.mwp-jh-scene{position:fixed;z-index:-1;inset:0;overflow:hidden;pointer-events:none;background:linear-gradient(180deg,#101a25 0%,#17252d 24%,#27383a 52%,#111b1c 100%);perspective:1100px}
+.mwp-jh-stars{position:absolute;inset:0;opacity:.52;background-image:radial-gradient(1px 1px at 12% 9%,#ded9c5 98%,transparent),radial-gradient(1px 1px at 28% 17%,#c8d0c3 98%,transparent),radial-gradient(1.3px 1.3px at 79% 12%,#ded9c5 98%,transparent),radial-gradient(1px 1px at 91% 26%,#c8d0c3 98%,transparent),radial-gradient(1px 1px at 62% 7%,#e8dfc3 98%,transparent)}
+.mwp-jh-sun-halo{position:absolute;width:300px;height:300px;left:50%;top:8%;transform:translateX(-50%);border-radius:50%;background:radial-gradient(circle,#d8cda777 0%,#c8c5a344 29%,#9da99c1c 55%,transparent 72%);filter:blur(15px)}
+.mwp-jh-sun{position:absolute;width:116px;height:116px;left:50%;top:15%;transform:translateX(-50%);border-radius:50%;background:radial-gradient(circle at 42% 38%,#e4d9b8 0%,#c9c5a5 48%,#a6aa94 76%,#78887e 100%);opacity:.73;box-shadow:0 0 38px 13px #d3cba344,0 0 100px 44px #c0bfa022}
+.mwp-jh-ray{position:absolute;left:50%;top:9%;width:390px;height:310px;transform:translateX(-50%);opacity:.13;background:repeating-conic-gradient(from -12deg at 50% 48%,transparent 0deg 13deg,#d7d0b0 14deg 14.5deg,transparent 15deg 28deg);mask-image:radial-gradient(ellipse at center,#000 0%,transparent 69%);filter:blur(11px)}
+.mwp-jh-ridge{position:absolute;left:-9%;width:118%;transform-style:preserve-3d;pointer-events:none}
+.mwp-jh-ridge svg{display:block;width:100%;height:100%}
+.mwp-jh-ridge.far{top:24%;height:32%;opacity:.55;filter:blur(1.8px) drop-shadow(0 4px 9px #050b1066);transform:translateZ(-70px) scale(1.05)}
+.mwp-jh-ridge.mid{top:34%;height:35%;opacity:.86;filter:drop-shadow(0 7px 10px #07101288);transform:translateZ(10px) scale(1.02)}
+.mwp-jh-ridge.near{top:46%;height:39%;opacity:.98;filter:drop-shadow(0 9px 12px #050b0d99);transform:translateZ(50px) scale(1.06)}
+.mwp-jh-cloud{position:absolute;left:-38%;width:76%;height:70px;border-radius:50%;background:radial-gradient(ellipse at 50% 50%,#bec9c077 0%,#aab9b166 35%,#81989466 58%,transparent 76%);filter:blur(14px);opacity:.56;pointer-events:none}
+.mwp-jh-cloud:before,.mwp-jh-cloud:after{content:"";position:absolute;border-radius:50%;background:inherit}
+.mwp-jh-cloud:before{width:60%;height:95%;left:12%;top:-20%}
+.mwp-jh-cloud:after{width:48%;height:82%;right:8%;top:-9%}
+.mwp-jh-cloud.c1{top:24%;width:80%;height:62px;animation:mwp-jh-cloud-drift 58s linear infinite}
+.mwp-jh-cloud.c2{top:32%;width:94%;height:90px;left:-52%;opacity:.5;animation:mwp-jh-cloud-drift 76s linear infinite reverse}
+.mwp-jh-cloud.c3{top:41%;width:84%;height:68px;left:-30%;opacity:.44;animation:mwp-jh-cloud-drift 92s linear infinite}
+.mwp-jh-cloud.c4{top:51%;width:100%;height:74px;left:-55%;opacity:.36;animation:mwp-jh-cloud-drift 105s linear infinite reverse}
+.mwp-jh-cloud.glow{top:27%;height:45px;opacity:.5;background:radial-gradient(ellipse,#e2d8b999 0%,#bdc9b977 35%,transparent 72%);filter:blur(18px);animation:mwp-jh-cloud-drift 70s linear infinite}
+@keyframes mwp-jh-cloud-drift{from{transform:translateX(-15vw)}to{transform:translateX(190vw)}}
+.mwp-jh-bird{position:absolute;z-index:2;fill:#070d10;opacity:.84;filter:drop-shadow(0 1px 2px #d4d1bb22)}
+.mwp-jh-bird.b1{width:122px;top:20%;left:-28%;animation:mwp-jh-bird-flight 40s linear infinite}
+.mwp-jh-bird.b2{width:83px;top:29%;left:-22%;opacity:.7;animation:mwp-jh-bird-flight 54s linear infinite 8s}
+.mwp-jh-bird.b3{width:52px;top:16%;left:-17%;opacity:.64;animation:mwp-jh-bird-flight 47s linear infinite 19s}
+@keyframes mwp-jh-bird-flight{0%{transform:translateX(0) translateY(0) scale(.9)}40%{transform:translateX(48vw) translateY(-13px) scale(1)}75%{transform:translateX(110vw) translateY(8px) scale(.94)}100%{transform:translateX(155vw) translateY(-3px) scale(.9)}}
+.mwp-jh-haze{position:absolute;left:-10%;right:-10%;bottom:0;height:31%;background:linear-gradient(180deg,transparent,#9cafa333 38%,#10191ad9 100%);filter:blur(20px)}
+.mwp-jh-vignette{position:absolute;inset:0;background:linear-gradient(90deg,#08111466,transparent 25%,transparent 75%,#08111466),linear-gradient(180deg,#090f1666,transparent 34%,#0b1112bb 100%)}
+.mwp-jh-content{position:relative;z-index:3;width:min(100%,460px);margin:0 auto}
+.mwp-jh-topbar{height:53px;display:flex;align-items:center;justify-content:space-between;border-bottom:1px solid #b99a624d}
+.mwp-jh-brand{color:#c4b18c;font-size:10px;letter-spacing:.25em;text-transform:uppercase}
+.mwp-jh-back{padding:7px 9px;border:1px solid #78958a66;background:#101c20a8;color:#a9b7a8;font:700 8px Arial,sans-serif;letter-spacing:.14em}
+.mwp-jh-hero{height:225px;position:relative;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center}
+.mwp-jh-hero:before{content:"";position:absolute;top:39px;left:50%;width:148px;height:148px;transform:translateX(-50%);border:1px solid #c3a77955;border-radius:50%;box-shadow:0 0 0 13px #c3a7790a,0 0 0 27px #c3a77908}
+.mwp-jh-hero:after{content:"";position:absolute;top:55px;left:50%;width:116px;height:116px;transform:translateX(-50%);border:1px dashed #c3a77944;border-radius:50%}
+.mwp-jh-eyebrow{position:relative;margin:0 0 9px;color:#c1a879;font-size:8px;letter-spacing:.34em}
+.mwp-jh-title{position:relative;margin:0;color:#e2d4b9;font:400 58px/1.1 Georgia,serif;letter-spacing:.18em;text-shadow:0 5px 18px #000}
+.mwp-jh-subtitle{position:relative;margin:7px 0 0;color:#a9b7a8;font-size:9px;letter-spacing:.32em}
+.mwp-jh-side{position:absolute;left:3px;top:69px;writing-mode:vertical-rl;color:#8c9c8d;font-size:8px;letter-spacing:.28em}
+.mwp-jh-seal{position:absolute;right:13px;top:65px;width:38px;height:38px;display:grid;place-items:center;border:2px solid #b83d2b;color:#d65b43;font-size:16px;transform:rotate(7deg)}
+.mwp-jh-divider{display:flex;align-items:center;gap:10px;margin:0 0 13px;color:#b99a62;font-size:8px;letter-spacing:.3em;white-space:nowrap}
+.mwp-jh-divider:before,.mwp-jh-divider:after{content:"";height:1px;background:linear-gradient(90deg,transparent,#b99a6277);flex:1}
+.mwp-jh-divider:after{transform:scaleX(-1)}
+.mwp-jh-grid{display:grid;grid-template-columns:1.15fr .85fr;gap:9px}
+.mwp-jh-tile{position:relative;display:block;min-width:0;min-height:84px;padding:13px;border:1px solid #d7c8a2;background:linear-gradient(135deg,#c6c5a8,#7e9888 72%,#65766d);color:#dfd0b3;text-align:left;overflow:hidden;box-shadow:inset 0 0 0 4px #151a1933,0 5px 13px #0005;cursor:pointer}
+.mwp-jh-tile:before{content:"";position:absolute;inset:5px;border:1px solid #e6d8b666;pointer-events:none}
+.mwp-jh-tile:after{content:"";position:absolute;right:-16px;bottom:-29px;width:82px;height:82px;border:1px solid #29312c55;border-radius:50%;box-shadow:0 0 0 8px #10151512,0 0 0 17px #10151512;pointer-events:none}
+.mwp-jh-tile:active{transform:translateY(2px);filter:brightness(1.08)}
+.mwp-jh-game{grid-row:span 2;min-height:177px;background:linear-gradient(155deg,#d0cdb1 0%,#aab69e 46%,#718a7d 100%)}
+.mwp-jh-kicker{display:block;color:#c1a879;font-size:8px;letter-spacing:.2em}
+.mwp-jh-game-title{position:absolute;right:21px;top:21px;writing-mode:vertical-rl;color:#e2d4b9;font-size:35px;letter-spacing:.18em;text-shadow:0 3px 15px #000}
+.mwp-jh-enter{position:absolute;left:13px;bottom:14px;width:76%;padding-top:9px;border-top:1px solid #b99a6266;color:#e2d4b9;font-size:8px;letter-spacing:.15em}
+.mwp-jh-enter b{float:right;font-size:15px;font-weight:400}
+.mwp-jh-daily,.mwp-jh-profile{background:linear-gradient(135deg,#c6c5a8,#7e9888);color:#1b2c27}
+.mwp-jh-profile{background:linear-gradient(145deg,#b9bea5,#7b9183)}
+.mwp-jh-tile-title{display:block;position:relative;z-index:1;color:#1b2c27;font-size:12px;letter-spacing:.01em}
+.mwp-jh-tile-meta{display:block;position:relative;z-index:1;margin-top:7px;color:#38534a;font:700 7px Arial,sans-serif;letter-spacing:.15em}
+.mwp-jh-glyph{position:absolute;right:14px;bottom:10px;color:#38534a;font-size:17px}
+.mwp-jh-wide{grid-column:1/-1;min-height:65px;display:flex;align-items:center;gap:14px;background:linear-gradient(110deg,#aeb9a3,#71877c 65%,#4d5a55)}
+.mwp-jh-wide .mwp-jh-glyph{position:static;width:34px;color:#c4a66f;font-size:25px;text-align:center}
+.mwp-jh-wide-copy{flex:1;min-width:0}
+.mwp-jh-wide .mwp-jh-tile-title{color:#1b2c27;font-size:12px}
+.mwp-jh-wide .mwp-jh-tile-meta{color:#38534a}
+.mwp-jh-arrow{position:relative;z-index:1;color:#c2a16b;font-size:17px}
+.mwp-jh-settings{min-height:51px;justify-content:center;background:linear-gradient(100deg,#343a38,#191e1e 70%,#292e2c);border-color:#60736b}
+.mwp-jh-settings .mwp-jh-tile-title{color:#dfd0b3;font-size:10px;letter-spacing:.2em}
+.mwp-jh-settings .mwp-jh-tile-meta{color:#9daf9f}
+.mwp-jh-footnote{margin:14px 0 0;color:#71847a;font-size:8px;letter-spacing:.24em;text-align:center}
+.mwp-jh-dock{position:fixed;z-index:65;bottom:0;left:0;right:0;height:67px;display:flex;justify-content:space-around;align-items:center;padding:0 8px max(0px,env(safe-area-inset-bottom));border-top:1px solid #b99a6255;background:linear-gradient(180deg,#292e2c,#101515)}
+.mwp-jh-nav{min-width:49px;display:flex;flex-direction:column;align-items:center;gap:4px;border:0;background:none;color:#84968a;font:8px Arial,sans-serif;letter-spacing:.1em}
+.mwp-jh-nav i{font:normal 17px Georgia,serif;color:#bba16f}
+.mwp-jh-nav.active{color:#e0d1b2}
+.mwp-jh-nav.active i{color:#d45b42}
+.mwp-jh-toast{position:fixed;z-index:70;left:50%;bottom:78px;transform:translate(-50%,12px);opacity:0;max-width:calc(100vw - 28px);padding:9px 14px;background:#d9c9a8;color:#182421;font:10px/1.35 Arial,sans-serif;letter-spacing:.04em;text-align:center;pointer-events:none;transition:opacity .2s,transform .2s}
+.mwp-jh-toast.show{opacity:1;transform:translate(-50%,0)}
+.enter-homepage{width:100%;min-height:43px;margin-top:15px;border:1px solid #718f80;border-radius:4px;background:linear-gradient(120deg,#c6c5a8,#7e9888);color:#1b2c27;font:800 10px Arial,sans-serif;letter-spacing:.2em}
+@media(max-width:370px){.mwp-jh-hero{height:210px}.mwp-jh-title{font-size:52px}.mwp-jh-grid{gap:7px}.mwp-jh-tile{padding:11px}.mwp-jh-wide{gap:9px}.mwp-jh-wide .mwp-jh-tile-meta{font-size:6px;letter-spacing:.08em}}
+@media(prefers-reduced-motion:reduce){.mwp-jh-cloud,.mwp-jh-bird{animation:none!important}.homepage-flow.active{animation:none}}
 </style>
 </head>
 <body>
@@ -455,8 +539,47 @@ button,input{font:inherit}
 <div class="permission-row"><span><strong>Mini-window mode</strong><br>Compact floating window</span><input type="checkbox" aria-label="Enable mini-window mode"></div>
 <div class="permission-row"><span><strong>Bubble mode</strong><br>Movable floating bubble</span><input type="checkbox" aria-label="Enable bubble mode"></div>
 <p>System overlay permission can be requested when this feature is implemented in the Android app.</p>
+
+<button class="enter-homepage" id="enter-homepage" type="button">ENTER HOMEPAGE　↗</button>
+
 <button class="flow-back" id="back-to-login" type="button">BACK TO LOGIN</button>
 <button class="donate-entry" id="donate-entry" type="button"><span aria-hidden="true">♡</span> DONATE</button>
+</section>
+
+
+<section class="homepage-flow" id="homepage-flow" aria-label="MWP Homepage" aria-hidden="true">
+ <div class="mwp-jh-scene" aria-hidden="true">
+  <div class="mwp-jh-stars"></div><div class="mwp-jh-sun-halo"></div><div class="mwp-jh-sun"></div><div class="mwp-jh-ray"></div>
+  <svg class="mwp-jh-bird b1" viewBox="0 0 160 55"><path d="M4 30 Q18 15 35 28 Q44 35 54 29 Q70 13 88 25 Q101 32 115 26 Q130 17 148 22 Q130 24 119 34 Q102 42 86 31 Q70 24 58 39 Q42 47 29 35 Q17 25 4 30Z"/></svg>
+  <svg class="mwp-jh-bird b2" viewBox="0 0 160 55"><path d="M4 30 Q18 15 35 28 Q44 35 54 29 Q70 13 88 25 Q101 32 115 26 Q130 17 148 22 Q130 24 119 34 Q102 42 86 31 Q70 24 58 39 Q42 47 29 35 Q17 25 4 30Z"/></svg>
+  <svg class="mwp-jh-bird b3" viewBox="0 0 160 55"><path d="M4 30 Q18 15 35 28 Q44 35 54 29 Q70 13 88 25 Q101 32 115 26 Q130 17 148 22 Q130 24 119 34 Q102 42 86 31 Q70 24 58 39 Q42 47 29 35 Q17 25 4 30Z"/></svg>
+  <div class="mwp-jh-ridge far"><svg viewBox="0 0 1200 300" preserveAspectRatio="none"><path fill="#748780" d="M0 226 70 179 119 192 195 113 257 166 330 78 395 166 466 106 535 171 617 85 692 166 763 100 829 175 908 81 974 156 1044 114 1125 177 1200 123V300H0Z"/><path fill="#293c3d" opacity=".58" d="M0 245 119 192 195 113 257 166 330 78 395 166 466 106 535 171 617 85 692 166 763 100 829 175 908 81 974 156 1044 114 1125 177 1200 123V300H0Z"/></svg></div>
+  <div class="mwp-jh-ridge mid"><svg viewBox="0 0 1200 300" preserveAspectRatio="none"><path fill="#405750" d="M0 235 85 174 141 193 222 118 277 174 354 84 412 177 490 123 557 188 637 89 709 178 781 110 847 190 922 102 991 167 1071 121 1140 179 1200 150V300H0Z"/><path fill="#9aab9b" opacity=".18" d="m85 174 56 19 81-75 55 56 77-90 58 93 78-54 67 65 80-99 72 89 72-68 66 80 75-88 69 65 80-46 69 58v21H0Z"/><path fill="#142222" opacity=".5" d="M0 235 85 174 141 193 222 118 277 174 354 84 412 177 490 123 557 188 637 89 709 178 781 110 847 190 922 102 991 167 1071 121 1140 179 1200 150V300H0Z"/></svg></div>
+  <div class="mwp-jh-ridge near"><svg viewBox="0 0 1200 360" preserveAspectRatio="none"><path fill="#172322" d="M0 174 65 146 118 174 180 91 224 145 270 70 319 166 386 111 443 184 505 105 555 160 620 76 680 166 747 112 809 196 876 89 930 153 988 111 1040 182 1101 104 1157 163 1200 140V360H0Z"/><path fill="#71877a" opacity=".26" d="m65 146 53 28 62-83 44 54 46-75 49 96 67-55 57 73 62-79 50 55 65-84 60 90 67-54 62 84 67-107 54 64 58-42 52 71 61-78 56 59 43-23v18H0Z"/><path fill="#0a1112" d="M0 244 112 199 186 232 255 175 326 230 405 185 482 245 556 196 638 242 708 183 780 243 858 194 933 251 1002 192 1084 242 1155 192 1200 219V360H0Z"/></svg></div>
+  <div class="mwp-jh-cloud c1"></div><div class="mwp-jh-cloud c2"></div><div class="mwp-jh-cloud c3"></div><div class="mwp-jh-cloud c4"></div><div class="mwp-jh-cloud glow"></div>
+  <div class="mwp-jh-haze"></div><div class="mwp-jh-vignette"></div>
+ </div>
+ <div class="mwp-jh-content">
+  <header class="mwp-jh-topbar"><span class="mwp-jh-brand">MWP · 江湖录</span><button class="mwp-jh-back" id="back-to-floating" type="button">FLOATING MENU ↗</button></header>
+  <section class="mwp-jh-hero"><span class="mwp-jh-side">一入江湖 · 岁月催人</span><span class="mwp-jh-seal">侠</span><p class="mwp-jh-eyebrow">THE WORLD BEYOND THE GATE</p><h1 class="mwp-jh-title">江湖</h1><p class="mwp-jh-subtitle">A PATH WITHOUT END</p></section>
+  <div class="mwp-jh-divider">SELECT YOUR DESTINY</div>
+  <section class="mwp-jh-grid" aria-label="Application menu">
+   <button class="mwp-jh-tile mwp-jh-game" type="button" data-home-entry="game"><span class="mwp-jh-kicker">山门 · MAIN GATE</span><span class="mwp-jh-game-title">入江湖</span><span class="mwp-jh-enter">ENTER THE WORLD <b>↗</b></span></button>
+   <button class="mwp-jh-tile mwp-jh-daily" type="button" data-home-entry="daily"><span class="mwp-jh-tile-title">Daily Login Lounge</span><span class="mwp-jh-tile-meta">每日签到 · DAILY RITUAL</span><span class="mwp-jh-glyph">◈</span></button>
+   <button class="mwp-jh-tile mwp-jh-profile" type="button" data-home-entry="profile"><span class="mwp-jh-tile-title">Profile for Player</span><span class="mwp-jh-tile-meta">侠客名录 · IDENTITY</span><span class="mwp-jh-glyph">◈</span></button>
+   <button class="mwp-jh-tile mwp-jh-wide" type="button" data-home-entry="database"><span class="mwp-jh-glyph">卷</span><span class="mwp-jh-wide-copy"><span class="mwp-jh-tile-title">Database for Developer</span><span class="mwp-jh-tile-meta">万象数据库 · UNIVERSE & LOCAL RECORDS</span></span><span class="mwp-jh-arrow">↗</span></button>
+   <button class="mwp-jh-tile mwp-jh-wide mwp-jh-settings" type="button" data-home-entry="settings"><span class="mwp-jh-glyph">☯</span><span class="mwp-jh-wide-copy"><span class="mwp-jh-tile-title">Application Settings</span><span class="mwp-jh-tile-meta">系统设置 · PREFERENCES</span></span><span class="mwp-jh-arrow">↗</span></button>
+  </section>
+  <p class="mwp-jh-footnote">天地为局 · 众生为棋</p>
+ </div>
+ <nav class="mwp-jh-dock" aria-label="Homepage shortcuts">
+  <button class="mwp-jh-nav active" type="button" data-home-entry="home"><i>⌂</i>HOME</button>
+  <button class="mwp-jh-nav" type="button" data-home-entry="game"><i>◈</i>JIANGHU</button>
+  <button class="mwp-jh-nav" type="button" data-home-entry="database"><i>卷</i>ARCHIVE</button>
+  <button class="mwp-jh-nav" type="button" data-home-entry="profile"><i>♙</i>PROFILE</button>
+  <button class="mwp-jh-nav" type="button" data-home-entry="settings"><i>☯</i>SETTINGS</button>
+ </nav>
+ <div class="mwp-jh-toast" id="mwp-jh-toast" role="status" aria-live="polite"></div>
 </section>
 
 <div class="auth-error-overlay" id="auth-error" aria-hidden="true">
@@ -817,6 +940,45 @@ $('back-to-login').addEventListener('click',()=>{
  $('login-flow').style.display='';
  registrationMode=false;
 });
+
+$('enter-homepage').addEventListener('click',()=>{
+ $('next-flow').classList.remove('active');
+ const page=$('homepage-flow');
+ page.classList.add('active');
+ page.setAttribute('aria-hidden','false');
+ $('back-to-floating').focus();
+});
+$('back-to-floating').addEventListener('click',()=>{
+ const page=$('homepage-flow');
+ page.classList.remove('active');
+ page.setAttribute('aria-hidden','true');
+ $('next-flow').classList.add('active');
+ $('enter-homepage').focus();
+});
+const homeEntryMessages={
+ home:'You are already at the MWP homepage.',
+ game:'Game selected. The separate Game Login Gate is the next MWP integration stage.',
+ daily:'Daily Login Lounge selected. Daily check-in content is not wired yet.',
+ profile:'Player Profile selected. Profile content is not wired yet.',
+ database:'Developer Database selected. Database content is not wired yet.',
+ settings:'Application Settings selected. Settings content is not wired yet.'
+};
+let homeToastTimer=0;
+document.querySelectorAll('[data-home-entry]').forEach(button=>{
+ button.addEventListener('click',()=>{
+  const key=button.dataset.homeEntry||'home';
+  const toast=$('mwp-jh-toast');
+  toast.textContent=homeEntryMessages[key]||'Menu selected.';
+  toast.classList.add('show');
+  clearTimeout(homeToastTimer);
+  homeToastTimer=setTimeout(()=>toast.classList.remove('show'),2300);
+  if(button.classList.contains('mwp-jh-nav')){
+   document.querySelectorAll('.mwp-jh-nav').forEach(item=>item.classList.remove('active'));
+   if(key==='home')button.classList.add('active');
+  }
+ });
+});
+
 $('donate-entry').addEventListener('click',()=>{
  if(window.MWPNative&&window.MWPNative.openDonateQr){
   window.MWPNative.openDonateQr();
