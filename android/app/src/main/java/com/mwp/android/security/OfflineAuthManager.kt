@@ -34,7 +34,9 @@ internal class OfflineAuthManager(context: Context) {
             state.put("failedAttempts", 0).put("blockedUntil", 0L)
             vault.write(state)
         }
-        return JSONObject().put("rememberedDeveloperId", state.optString("rememberedDeveloperId", ""))
+        return JSONObject()
+            .put("rememberedDeveloperId", state.optString("rememberedDeveloperId", ""))
+            .put("rememberedDeveloperPassword", state.optString("rememberedDeveloperPassword", ""))
     }
 
     @Synchronized
@@ -76,6 +78,7 @@ internal class OfflineAuthManager(context: Context) {
         }
         state.put("failedAttempts", 0).put("blockedUntil", 0L)
         state.put("rememberedDeveloperId", if (remember) cleanId else "")
+        state.put("rememberedDeveloperPassword", if (remember) password else "")
         vault.write(state)
         return true
     }
