@@ -12,7 +12,7 @@ internal class Argon2PasswordHasher {
         val passwordBytes = password.toByteArray(Charsets.UTF_8)
         val salt = ByteArray(SALT_BYTES).also { SecureRandom().nextBytes(it) }
 
-        try {
+        return try {
             val result = Argon2Kt().hash(
                 mode = Argon2Mode.ARGON2_ID,
                 password = passwordBytes,
