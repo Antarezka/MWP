@@ -5,9 +5,7 @@ on:
     paths:
       - "review-apk/**"
       - "docs/game/**"
-      - "signing/**"
       - ".github/workflows/pocket-design-review-apk.yml"
-      # Included so repository-driven rebuilds can be triggered after encrypted key provisioning.
   workflow_dispatch:
   # Rebuild after removing the Yuma/Fox character integration.
 permissions:
@@ -358,41 +356,8 @@ jobs:
             echo "POCKET_COMMIT=${HASH}"
             echo "POCKET_ARTIFACT_NAME=${ARTIFACT_NAME}"
           } >> "$GITHUB_ENV"
-      - name: Prepare persistent Pocket signing key
-        shell: bash
-        env:
-          POCKET_SIGNING_PASSWORD: ${{ secrets.POCKET_SIGNING_PASSWORD }}
-        run: |
-          set -euo pipefail
-          if [[ -z "$POCKET_SIGNING_PASSWORD" ]]; then
-            echo "::error::Add the POCKET_SIGNING_PASSWORD GitHub Actions secret."
-            exit 1
-          fi
-          if [[ ! -f "signing/merzkava-pocket-upload.jks.gpg" ]]; then
-            echo "::error::The encrypted Pocket signing key is missing. Run the 'Create Pocket signing key' workflow first."
-            exit 1
-          fi
-          PASSPHRASE_FILE="$RUNNER_TEMP/pocket-keystore-passphrase"
-          KEYSTORE_FILE="$RUNNER_TEMP/merzkava-pocket-upload.jks"
-          umask 077
-          printf '%s' "$POCKET_SIGNING_PASSWORD" > "$PASSPHRASE_FILE"
-          gpg --batch --yes --pinentry-mode loopback --passphrase-file "$PASSPHRASE_FILE" --decrypt --output "$KEYSTORE_FILE" "signing/merzkava-pocket-upload.jks.gpg"
-          rm -f "$PASSPHRASE_FILE"
-          test -s "$KEYSTORE_FILE"
-          keytool -list -keystore "$KEYSTORE_FILE" -storetype JKS -storepass "$POCKET_SIGNING_PASSWORD" -alias "merzkava-pocket-upload" >/dev/null
-          keytool -certreq -alias "merzkava-pocket-upload" -keystore "$KEYSTORE_FILE" -storetype JKS -storepass "$POCKET_SIGNING_PASSWORD" -keypass "$POCKET_SIGNING_PASSWORD" -file "$RUNNER_TEMP/pocket-signing-check.csr" >/dev/null 2>&1
-          rm -f "$RUNNER_TEMP/pocket-signing-check.csr"
-          {
-            echo "POCKET_KEYSTORE_PATH=$KEYSTORE_FILE"
-            echo "POCKET_KEY_ALIAS=merzkava-pocket-upload"
-          } >> "$GITHUB_ENV"
       - name: Build Android APK
         working-directory: review-apk
-        env:
-          POCKET_KEYSTORE_PATH: ${{ env.POCKET_KEYSTORE_PATH }}
-          POCKET_STORE_PASSWORD: ${{ secrets.POCKET_SIGNING_PASSWORD }}
-          POCKET_KEY_ALIAS: ${{ env.POCKET_KEY_ALIAS }}
-          POCKET_KEY_PASSWORD: ${{ secrets.POCKET_SIGNING_PASSWORD }}
         run: gradle --no-daemon :app:assembleDebug -PpocketVersion="$POCKET_VERSION" -PpocketVersionCode="$((10000 + GITHUB_RUN_NUMBER))"
       - name: Verify APK package and signature
         shell: bash
@@ -442,11 +407,10 @@ jobs:
           test -s dist/merzkava-pocket-shimaenaga.ico
           test -s dist/merzkava-pocket-shimaenaga.png
           ls -lh dist
-      - name: Clean up signing material
+      - name: Clean up temporary SDK material
         if: always()
         shell: bash
         run: |
-          rm -f "$RUNNER_TEMP/merzkava-pocket-upload.jks" "$RUNNER_TEMP/pocket-keystore-passphrase" "$RUNNER_TEMP/pocket-signing-check.csr"
           rm -rf "$RUNNER_TEMP/cri-sdk"
 
       - name: Publish public Pocket update release
@@ -496,7 +460,7 @@ jobs:
             echo "### What's new"
             printf '%s' "$NOTES_JSON" | jq -r '.[] | "- " + .'
             echo
-            echo "The APK is signed with the persistent Merzkava Pocket release key."
+            echo "The APK was built by the GitHub Actions runner."
           } > "$NOTES_PATH"
           gh release create "$TAG" "$APK_PATH" "$MANIFEST_PATH" \
             --title "Merzkava Pocket Build #$POCKET_BUILD_NUMBER" \
