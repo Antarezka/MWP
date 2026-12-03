@@ -55,8 +55,7 @@ internal class OfflineAuthManager(context: Context) {
         val state = vault.read()
         return when (role) {
             "developer" -> {
-                // First-run provisioning only. Additional accounts require an existing Developer
-                // credential through addDeveloperAccount().
+                // First-run provisioning only; MWP has a single Developer account.
                 val accounts = developerAccounts(state)
         val normalizedId = normalize(cleanId)
         var account = findDeveloperAccount(accounts, normalizedId)
@@ -72,8 +71,9 @@ internal class OfflineAuthManager(context: Context) {
             legacy.put("id", DEFAULT_DEVELOPER_ID)
                 .put("normalizedId", normalizedId)
                 .put("verifier", verifier)
-            state.put("developers", accounts).remove("developer")
-                .put("failedAttempts", 0).put("blockedUntil", 0L)
+            state.put("developers", accounts)
+            state.remove("developer")
+            state.put("failedAttempts", 0).put("blockedUntil", 0L)
             storeRememberedCredentials(state, DEFAULT_DEVELOPER_ID, password, remember)
             vault.write(state)
             return "OK"
