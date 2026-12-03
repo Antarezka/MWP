@@ -64,6 +64,8 @@ jobs:
                   for name in names
                   if name.startswith("classes") and name.endswith(".dex")
               )
+              if "res/drawable/ic_launcher.xml" not in names:
+                  raise SystemExit("Prepared Shimaenaga launcher icon is missing from release APK")
               for symbol in (b"ArchiveReader", b"ArchiveSignals"):
                   if symbol not in dex:
                       raise SystemExit(f"Minified release dropped {symbol.decode()}")
