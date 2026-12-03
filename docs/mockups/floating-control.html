@@ -51,7 +51,16 @@ button{font:inherit}
 .action-copy{min-width:0}
 .action-title{font-size:12px;font-weight:700}
 .action-description{margin-top:3px;color:#B5B5B5;font-size:10px;line-height:1.35}
-.chevron{margin-left:auto;color:var(--accent-c);font-size:19px}
+.fan-slot{margin-left:auto;flex:none;width:25px;height:29px;display:grid;place-items:center;overflow:visible;pointer-events:none}
+.fan-svg{width:24px;height:27px;overflow:visible}
+.fan-open{transform-box:view-box;transform-origin:60px 88px;transform:rotate(38deg);opacity:1;transition:transform .35s ease,opacity .22s ease}
+.fan-closed{transform-box:view-box;transform-origin:60px 88px;transform:rotate(38deg);opacity:0;transition:transform .35s ease,opacity .22s ease}
+.fan-leaf{fill:#E9DDC6;stroke:#D7B77C;stroke-width:2;stroke-linejoin:round}
+.fan-rib{fill:none;stroke:#A98551;stroke-width:1.5;stroke-linecap:round}
+.fan-flower{fill:#A9574B}
+.fan-pin{fill:#A9574B;stroke:#E0BD7D;stroke-width:1.3}
+.fan-slot.folded .fan-open{opacity:0}
+.fan-slot.folded .fan-closed{opacity:1;transform:rotate(var(--fold,38deg))}
 .footer{padding:15px 12px;text-align:center;background:var(--panel);border:1px solid rgba(255,255,255,.06);border-radius:11px;color:#AAA;font-size:10px;line-height:1.8}
 .footer strong{color:var(--accent-c);font-size:9px;letter-spacing:.2em}
 @media(min-width:600px){body{padding-top:36px}.mockup{gap:14px}}
@@ -91,12 +100,25 @@ button{font:inherit}
  </section>
  <section class="panel" aria-labelledby="quick-actions">
   <h2 class="section-heading" id="quick-actions">QUICK ACTIONS</h2>
-  <button class="action" type="button"><span class="icon"><svg><use href="#i-game"/></svg></span><span class="action-copy"><span class="action-title">Open Game / Continue</span><span class="action-description" style="display:block">Return to your game session.</span></span><span class="chevron">↗</span></button>
-  <button class="action" type="button"><span class="icon"><svg><use href="#i-pip"/></svg></span><span class="action-copy"><span class="action-title">Open Floating Mini Window</span><span class="action-description" style="display:block">Open the game in a floating window.</span></span><span class="chevron">↗</span></button>
-  <button class="action" type="button"><span class="icon"><svg><use href="#i-power"/></svg></span><span class="action-copy"><span class="action-title">Stop Service</span><span class="action-description" style="display:block">Stop the floating service.</span></span><span class="chevron">↗</span></button>
-  <button class="action" type="button"><span class="icon"><svg><use href="#i-heart"/></svg></span><span class="action-copy"><span class="action-title">Donate</span><span class="action-description" style="display:block">Support the project.</span></span><span class="chevron">↗</span></button>
+  <button class="action" type="button"><span class="icon"><svg><use href="#i-game"/></svg></span><span class="action-copy"><span class="action-title">Open Game / Continue</span><span class="action-description" style="display:block">Return to your game session.</span></span><span class="fan-slot" aria-hidden="true"><svg class="fan-svg" viewBox="0 0 120 104" focusable="false"><g class="fan-open"><path class="fan-leaf" d="M13 39Q60 -7 107 39L60 88Z"/><path class="fan-rib" d="M60 88L13 39M60 88L25 24M60 88L39 12M60 88L60 4M60 88L81 12M60 88L95 24M60 88L107 39"/><g class="fan-flower"><circle cx="42" cy="34" r="2.5"/><circle cx="47" cy="30" r="2.5"/><circle cx="51" cy="35" r="2.5"/><circle cx="46" cy="39" r="2.5"/><circle cx="75" cy="25" r="2.5"/><circle cx="80" cy="21" r="2.5"/><circle cx="84" cy="26" r="2.5"/><circle cx="79" cy="30" r="2.5"/></g></g><g class="fan-closed"><path class="fan-leaf" d="M56 87Q51 43 57 8Q62 3 66 8Q69 45 64 87Z"/><path class="fan-rib" d="M60 86L57 10M60 86L61 8M60 86L66 10M60 86L56 31M60 86L66 31"/></g><circle class="fan-pin" cx="60" cy="88" r="4"/></svg></span></button>
+  <button class="action" type="button"><span class="icon"><svg><use href="#i-pip"/></svg></span><span class="action-copy"><span class="action-title">Open Floating Mini Window</span><span class="action-description" style="display:block">Open the game in a floating window.</span></span><span class="fan-slot" aria-hidden="true"><svg class="fan-svg" viewBox="0 0 120 104" focusable="false"><g class="fan-open"><path class="fan-leaf" d="M13 39Q60 -7 107 39L60 88Z"/><path class="fan-rib" d="M60 88L13 39M60 88L25 24M60 88L39 12M60 88L60 4M60 88L81 12M60 88L95 24M60 88L107 39"/><g class="fan-flower"><circle cx="42" cy="34" r="2.5"/><circle cx="47" cy="30" r="2.5"/><circle cx="51" cy="35" r="2.5"/><circle cx="46" cy="39" r="2.5"/><circle cx="75" cy="25" r="2.5"/><circle cx="80" cy="21" r="2.5"/><circle cx="84" cy="26" r="2.5"/><circle cx="79" cy="30" r="2.5"/></g></g><g class="fan-closed"><path class="fan-leaf" d="M56 87Q51 43 57 8Q62 3 66 8Q69 45 64 87Z"/><path class="fan-rib" d="M60 86L57 10M60 86L61 8M60 86L66 10M60 86L56 31M60 86L66 31"/></g><circle class="fan-pin" cx="60" cy="88" r="4"/></svg></span></button>
+  <button class="action" type="button"><span class="icon"><svg><use href="#i-power"/></svg></span><span class="action-copy"><span class="action-title">Stop Service</span><span class="action-description" style="display:block">Stop the floating service.</span></span><span class="fan-slot" aria-hidden="true"><svg class="fan-svg" viewBox="0 0 120 104" focusable="false"><g class="fan-open"><path class="fan-leaf" d="M13 39Q60 -7 107 39L60 88Z"/><path class="fan-rib" d="M60 88L13 39M60 88L25 24M60 88L39 12M60 88L60 4M60 88L81 12M60 88L95 24M60 88L107 39"/><g class="fan-flower"><circle cx="42" cy="34" r="2.5"/><circle cx="47" cy="30" r="2.5"/><circle cx="51" cy="35" r="2.5"/><circle cx="46" cy="39" r="2.5"/><circle cx="75" cy="25" r="2.5"/><circle cx="80" cy="21" r="2.5"/><circle cx="84" cy="26" r="2.5"/><circle cx="79" cy="30" r="2.5"/></g></g><g class="fan-closed"><path class="fan-leaf" d="M56 87Q51 43 57 8Q62 3 66 8Q69 45 64 87Z"/><path class="fan-rib" d="M60 86L57 10M60 86L61 8M60 86L66 10M60 86L56 31M60 86L66 31"/></g><circle class="fan-pin" cx="60" cy="88" r="4"/></svg></span></button>
+  <button class="action" type="button"><span class="icon"><svg><use href="#i-heart"/></svg></span><span class="action-copy"><span class="action-title">Donate</span><span class="action-description" style="display:block">Support the project.</span></span><span class="fan-slot" aria-hidden="true"><svg class="fan-svg" viewBox="0 0 120 104" focusable="false"><g class="fan-open"><path class="fan-leaf" d="M13 39Q60 -7 107 39L60 88Z"/><path class="fan-rib" d="M60 88L13 39M60 88L25 24M60 88L39 12M60 88L60 4M60 88L81 12M60 88L95 24M60 88L107 39"/><g class="fan-flower"><circle cx="42" cy="34" r="2.5"/><circle cx="47" cy="30" r="2.5"/><circle cx="51" cy="35" r="2.5"/><circle cx="46" cy="39" r="2.5"/><circle cx="75" cy="25" r="2.5"/><circle cx="80" cy="21" r="2.5"/><circle cx="84" cy="26" r="2.5"/><circle cx="79" cy="30" r="2.5"/></g></g><g class="fan-closed"><path class="fan-leaf" d="M56 87Q51 43 57 8Q62 3 66 8Q69 45 64 87Z"/><path class="fan-rib" d="M60 86L57 10M60 86L61 8M60 86L66 10M60 86L56 31M60 86L66 31"/></g><circle class="fan-pin" cx="60" cy="88" r="4"/></svg></span></button>
  </section>
  <footer class="footer">A little kindness goes a long way.<br><strong>MWP · MADE WITH CARE</strong><br>Thank you for being here.</footer>
 </main>
+<script>
+(()=> {
+ const root=document.querySelector('.mockup');
+ if(!root)return;
+ const actions=[...root.querySelectorAll('.action')];
+ const fans=[...root.querySelectorAll('.fan-slot')];
+ const foldAngles=[-12,16,-20,13];
+ fans.forEach((fan,index)=>fan.style.setProperty('--fold',foldAngles[index]+'deg'));
+ actions.forEach((action,index)=>action.addEventListener('click',()=>{
+   fans.forEach((fan,i)=>fan.classList.toggle('folded',i!==index));
+ }));
+})();
+</script>
 </body>
 </html>
