@@ -1076,8 +1076,13 @@ function setRole(next,chosenAxis='y'){
  registrationMode=false;
  if(developer&&rememberedDeveloperId){
   idInput.value=rememberedDeveloperId;
-  password.value=rememberedDeveloperPassword;
-  $('remember').querySelector('input').checked=true;
+  if(rememberedDeveloperPassword){
+   password.value=rememberedDeveloperPassword;
+   $('remember').querySelector('input').checked=true;
+  }else{
+   password.value='';
+   $('remember').querySelector('input').checked=false;
+  }
  }
  if(!developer){password.value='';newDeveloperId.value='';newDeveloperPassword.value='';}
  $('status').textContent='';
@@ -1465,6 +1470,9 @@ $('register-link').addEventListener('click',e=>{
  e.preventDefault();
  if(busy)return;
  registrationMode=!registrationMode;
+ if(registrationMode&&developer&&hasDeveloperAccounts&&!newDeveloperId.value){
+  newDeveloperId.value='Kōrzova';
+ }
  if(!registrationMode){
   newDeveloperId.value='';
   newDeveloperPassword.value='';
