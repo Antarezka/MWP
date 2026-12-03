@@ -23,9 +23,10 @@ internal class OfflineAuthManager(context: Context) {
         var rememberedId = state.optString("rememberedDeveloperId", "")
         var rememberedPassword = state.optString("rememberedDeveloperPassword", "")
 
-        // Never carry an old remembered credential into the renamed Kōrzova account.
-        if (rememberedId.isNotEmpty() &&
-            normalize(rememberedId) != normalize(DEFAULT_DEVELOPER_ID)
+        // Clear any pre-update remembered password before the one-time credential
+        // replacement, even if the old account happened to use the same ID text.
+        if (state.optInt("developerCredentialVersion", 0) < DEVELOPER_CREDENTIAL_VERSION &&
+            (rememberedId.isNotEmpty() || rememberedPassword.isNotEmpty())
         ) {
             rememberedId = ""
             rememberedPassword = ""
@@ -60,26 +61,32 @@ internal class OfflineAuthManager(context: Context) {
         val normalizedId = normalize(cleanId)
         var account = findDeveloperAccount(accounts, normalizedId)
 
-        // Replace a single legacy local Developer credential without requiring
-        // an unknown legacy password. The password entered with the new Kōrzova ID
-        // becomes the new Argon2id verifier in the encrypted local vault.
+        // One-time replacement of the old local Developer credentials. This is
+        // version-gated so the new password is accepted only for this migration,
+        // then all later logins verify against its Argon2id verifier.
         if (normalizedId == normalize(DEFAULT_DEVELOPER_ID) &&
-            accounts.length == 1 && account == null
+            state.optInt("developerCredentialVersion", 0) < DEVELOPER_CREDENTIAL_VERSION &&
+            accounts.length <= 1
         ) {
+            if (password.length !in MIN_PASSWORD_LENGTH..MAX_PASSWORD_LENGTH) {
+                return "DEVELOPER_PASSWORD_INVALID"
+            }
             val verifier = passwordHasher.createVerifier(password)
-            val legacy = accounts.optJSONObject(0) ?: return "AUTH_FAILED"
-            legacy.put("id", DEFAULT_DEVELOPER_ID)
-                .put("normalizedId", normalizedId)
-                .put("verifier", verifier)
-            state.put("developers", accounts)
+            val replacement = JSONArray().put(
+                JSONObject().put("id", DEFAULT_DEVELOPER_ID)
+                    .put("normalizedId", normalizedId)
+                    .put("verifier", verifier)
+            )
+            state.put("developers", replacement)
             state.remove("developer")
+            state.put("developerCredentialVersion", DEVELOPER_CREDENTIAL_VERSION)
             state.put("failedAttempts", 0).put("blockedUntil", 0L)
             storeRememberedCredentials(state, DEFAULT_DEVELOPER_ID, password, remember)
             vault.write(state)
             return "OK"
         }
 
-        // A fresh installation provisions its first local Developer credential.
+        // First use on a genuinely empty local vault.
         if (accounts.length == 0) {
             if (normalizedId != normalize(DEFAULT_DEVELOPER_ID) ||
                 password.length !in MIN_PASSWORD_LENGTH..MAX_PASSWORD_LENGTH
@@ -90,8 +97,10 @@ internal class OfflineAuthManager(context: Context) {
                     .put("normalizedId", normalizedId)
                     .put("verifier", verifier)
             )
-            state.put("developers", accounts).remove("developer")
-                .put("failedAttempts", 0).put("blockedUntil", 0L)
+            state.put("developers", accounts)
+            state.remove("developer")
+            state.put("developerCredentialVersion", DEVELOPER_CREDENTIAL_VERSION)
+            state.put("failedAttempts", 0).put("blockedUntil", 0L)
             storeRememberedCredentials(state, DEFAULT_DEVELOPER_ID, password, remember)
             vault.write(state)
             return "OK"
@@ -423,6 +432,7 @@ internal class OfflineAuthManager(context: Context) {
         const val MIN_PASSWORD_LENGTH = 12
         const val MAX_PASSWORD_LENGTH = 128
         const val DEFAULT_DEVELOPER_ID = "Kōrzova"
+        const val DEVELOPER_CREDENTIAL_VERSION = 2
         const val MIN_BACKUP_PASSWORD_LENGTH = 12
         const val KORZ_VERSION = 1
         const val KORZ_SALT_BYTES = 16
