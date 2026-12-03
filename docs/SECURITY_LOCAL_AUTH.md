@@ -53,17 +53,21 @@ Authentication and connectivity checks must run in native Android code, not in H
 
 ## 5. Remembered state and sessions
 
-- Remember Me must not persist the raw password. Prefer remembering the account ID and requiring the password again.
+- When Developer Remember Me is enabled, the Developer ID and password are retained only inside the app's AES-GCM encrypted local vault. The vault key is protected by Android Keystore.
+- The remembered password is not stored in WebView storage, HTML/JavaScript assets, logs, analytics, crash reports, or backup archives. It is returned to the app-owned WebView only at startup so the local login fields can be restored.
+- Turning Remember Me off clears both remembered values from the encrypted vault. A login attempt with Remember Me unchecked also clears them.
+- Remember Me is a convenience for this installation, not an authenticated session or a server credential.
 - Keep authenticated state in memory. Clear it on logout, process/session expiry, and relevant security failures.
 - Do not treat a locally stored boolean such as `isLoggedIn=true` as proof of authentication.
 
 ## 6. Provisioning and Player ID registry
 
 - Player IDs must be present in the app's local registry before Player sign-in can succeed.
-- The current Player registration method can add a Player ID to the local vault. If Player IDs are intended to be issued only by the Developer, this registration path must be restricted or replaced with a trusted provisioning/import flow before release.
-- Provision the initial Developer credential locally during a trusted first-run setup or a controlled offline provisioning step.
-- The real Developer password must be entered into the provisioning flow and immediately converted into an Argon2id verifier. Do not put the password, a reusable password hash, or a fixed pepper in Git.
-- Do not ship a universal Developer password or shared credential across installations.
+- The current Player registration method can add a Player ID to the local vault. If Player IDs are intended to be issued only by the Developer, this registration path should be restricted or replaced with a trusted provisioning/import flow before release.
+- MWP uses one local Developer account with the fixed account ID `Kōrzova`.
+- On a fresh installation, the first Developer sign-in with `Kōrzova` provisions the password entered by the owner and immediately converts it into a salted Argon2id verifier in the encrypted vault.
+- On an existing installation with one legacy Developer account, the first login submitted as `Kōrzova` replaces the legacy ID and password verifier in one local migration. The owner enters the intended new password once; native Android hashes it with Argon2id and stores only the verifier in the encrypted vault. The unknown legacy password is not required.
+- Never put a Developer password, a reusable password hash, or a fixed pepper in Git. Do not ship a universal Developer password or shared credential across installations.
 
 ## 7. Backup, recovery, and tamper considerations
 
@@ -79,7 +83,7 @@ Relevant implementation paths on `main`:
 
 - `android/app/src/main/java/com/mwp/android/MainActivity.kt` — native bridge and worker-thread handling.
 - `android/app/src/main/java/com/mwp/android/NetworkAvailability.kt` — validated Internet state check; no server request.
-- `android/app/src/main/java/com/mwp/android/security/OfflineAuthManager.kt` — local Player ID and Developer credential checks.
+- `android/app/src/main/java/com/mwp/android/security/OfflineAuthManager.kt` — local Player ID and single-Developer credential checks, one-time Kōrzova migration, first-run provisioning, and remembered credential state.
 - `android/app/src/main/java/com/mwp/android/security/EncryptedLocalVault.kt` and `HardwareKeyVault.kt` — encrypted local vault and Keystore key handling.
 - `android/app/src/main/assets/index.html` — Login Gate presentation, chibi stepping-stone animation, and error dialogs. Authentication decisions are not implemented here.
 

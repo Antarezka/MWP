@@ -64,9 +64,16 @@ button,input{font:inherit}
 .field input{display:block;width:100%;height:42px;padding:0 11px;border:1px solid var(--gold);border-radius:4px;background:#050607;color:#fff;font:14px Arial;outline:none}
 .field input::placeholder{color:#aeb6b8;opacity:.82}
 .field input:focus{border-color:#f1df91;box-shadow:0 0 0 1px #d6d16b55}
+.field.invalid{animation:login-field-shake .48s cubic-bezier(.36,.07,.19,.97) both}
+.field.invalid input{border-color:#c92f43!important;box-shadow:0 0 0 1.5px #c92f43,0 0 12px #c92f4350!important}
+@keyframes login-field-shake{0%,100%{transform:translateX(0)}15%,45%,75%{transform:translateX(-6px)}30%,60%,90%{transform:translateX(6px)}}
 .password-wrap{position:relative}
-.password-wrap input{padding-right:65px}
-.reveal{position:absolute;right:6px;top:6px;height:30px;padding:0 9px;border:1px solid var(--gold);border-radius:4px;background:#080b0e;color:#fff;font:10px Arial;cursor:pointer}
+.password-wrap input{padding-right:54px}
+.reveal{position:absolute;right:6px;top:5px;display:grid;place-items:center;width:34px;height:32px;padding:0;border:1px solid var(--gold);border-radius:4px;background:#080b0e;color:#fff;cursor:pointer}
+.reveal svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}
+.reveal .eye-slash{opacity:1;transition:opacity .16s ease}
+.reveal.is-visible .eye-slash{opacity:0}
+@media(prefers-reduced-motion:reduce){.field.invalid{animation:none}}
 .remember{display:flex;align-items:center;gap:8px;margin:2px 0 10px;color:var(--teal);font:12px Arial}
 .remember input{accent-color:var(--teal)}
 .hidden{display:none!important}
@@ -209,11 +216,7 @@ button,input{font:inherit}
 .mwp-jh-cloud.c4{top:51%;width:100%;height:74px;left:-55%;opacity:.36;animation:mwp-jh-cloud-drift 105s linear infinite reverse}
 .mwp-jh-cloud.glow{top:27%;height:45px;opacity:.5;background:radial-gradient(ellipse,#e2d8b999 0%,#bdc9b977 35%,transparent 72%);filter:blur(18px);animation:mwp-jh-cloud-drift 70s linear infinite}
 @keyframes mwp-jh-cloud-drift{from{transform:translateX(-15vw)}to{transform:translateX(190vw)}}
-.mwp-jh-bird{position:absolute;z-index:2;fill:#070d10;opacity:.84;filter:drop-shadow(0 1px 2px #d4d1bb22)}
-.mwp-jh-bird.b1{width:122px;top:20%;left:-28%;animation:mwp-jh-bird-flight 40s linear infinite}
-.mwp-jh-bird.b2{width:83px;top:29%;left:-22%;opacity:.7;animation:mwp-jh-bird-flight 54s linear infinite 8s}
-.mwp-jh-bird.b3{width:52px;top:16%;left:-17%;opacity:.64;animation:mwp-jh-bird-flight 47s linear infinite 19s}
-@keyframes mwp-jh-bird-flight{0%{transform:translateX(0) translateY(0) scale(.9)}40%{transform:translateX(48vw) translateY(-13px) scale(1)}75%{transform:translateX(110vw) translateY(8px) scale(.94)}100%{transform:translateX(155vw) translateY(-3px) scale(.9)}}
+
 .mwp-jh-haze{position:absolute;left:-10%;right:-10%;bottom:0;height:31%;background:linear-gradient(180deg,transparent,#9cafa333 38%,#10191ad9 100%);filter:blur(20px)}
 .mwp-jh-vignette{position:absolute;inset:0;background:linear-gradient(90deg,#08111466,transparent 25%,transparent 75%,#08111466),linear-gradient(180deg,#090f1666,transparent 34%,#0b1112bb 100%)}
 .mwp-jh-content{position:relative;z-index:3;width:min(100%,460px);margin:0 auto}
@@ -266,7 +269,7 @@ button,input{font:inherit}
 .mwp-jh-toast.show{opacity:1;transform:translate(-50%,0)}
 .enter-homepage{width:100%;min-height:43px;margin-top:15px;border:1px solid #718f80;border-radius:4px;background:linear-gradient(120deg,#c6c5a8,#7e9888);color:#1b2c27;font:800 10px Arial,sans-serif;letter-spacing:.2em}
 @media(max-width:370px){.mwp-jh-hero{height:210px}.mwp-jh-title{font-size:52px}.mwp-jh-grid{gap:7px}.mwp-jh-tile{padding:11px}.mwp-jh-wide{gap:9px}.mwp-jh-wide .mwp-jh-tile-meta{font-size:6px;letter-spacing:.08em}}
-@media(prefers-reduced-motion:reduce){.mwp-jh-cloud,.mwp-jh-bird{animation:none!important}.homepage-flow.active{animation:none}}
+@media(prefers-reduced-motion:reduce){.mwp-jh-cloud{animation:none!important}.homepage-flow.active{animation:none}}
 
 /* MWP Application Settings + classic vinyl audio player */
 .mwp-settings{display:none;position:fixed;inset:0;z-index:82;overflow-y:auto;overscroll-behavior:contain;background:linear-gradient(160deg,#101b1d,#1a2929 52%,#101719);color:#e7dcc4;font-family:Georgia,"Noto Serif",serif;padding:calc(18px + env(safe-area-inset-top)) 16px calc(88px + env(safe-area-inset-bottom))}
@@ -799,10 +802,10 @@ button,input{font:inherit}
 </div>
 <section class="panel" id="login-panel" aria-label="Application login panel">
 <h1 class="panel-heading" id="panel-heading">PLAYER ACCESS</h1>
-<div class="field"><label for="account-id">ACCOUNT ID</label><input id="account-id" type="text" autocomplete="username" placeholder="Enter your Player ID"></div>
-<div class="field hidden" id="password-field"><label for="account-password">PASSWORD</label><div class="password-wrap"><input id="account-password" type="password" autocomplete="current-password" placeholder="Enter password"><button class="reveal" id="reveal" type="button">SHOW</button></div></div>
+<div class="field" id="account-id-field"><label id="account-id-label" for="account-id">PLAYER ID</label><input id="account-id" type="text" autocomplete="username" placeholder="Enter your Player ID"></div>
+<div class="field hidden" id="password-field"><label id="account-password-label" for="account-password">PASSWORD</label><div class="password-wrap"><input id="account-password" type="password" autocomplete="current-password" placeholder="Enter password"><button class="reveal" id="reveal" type="button" aria-label="Show password" title="Show password"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2.5 12s3.4-6 9.5-6 9.5 6 9.5 6-3.4 6-9.5 6-9.5-6-9.5-6Z"/><circle cx="12" cy="12" r="2.6"/><path class="eye-slash" d="m4 4 16 16"/></svg></button></div></div>
 <label class="remember hidden" id="remember"><input type="checkbox"> Remember Me</label>
-<div class="registration">Don't have an account yet? <a href="#" id="register-link">Register here</a></div>
+<div class="registration" id="registration-hint">Don't have an account yet? <a href="#" id="register-link">Register here</a></div>
 <button class="continue" id="continue" type="button">CONTINUE</button>
 <p class="status" id="status" aria-live="polite">Choose an account type</p>
 
@@ -875,9 +878,7 @@ button,input{font:inherit}
 <section class="homepage-flow" id="homepage-flow" aria-label="MWP Homepage" aria-hidden="true">
  <div class="mwp-jh-scene" aria-hidden="true">
   <div class="mwp-jh-stars"></div><div class="mwp-jh-sun-halo"></div><div class="mwp-jh-sun"></div><div class="mwp-jh-ray"></div>
-  <svg class="mwp-jh-bird b1" viewBox="0 0 160 55"><path d="M4 30 Q18 15 35 28 Q44 35 54 29 Q70 13 88 25 Q101 32 115 26 Q130 17 148 22 Q130 24 119 34 Q102 42 86 31 Q70 24 58 39 Q42 47 29 35 Q17 25 4 30Z"/></svg>
-  <svg class="mwp-jh-bird b2" viewBox="0 0 160 55"><path d="M4 30 Q18 15 35 28 Q44 35 54 29 Q70 13 88 25 Q101 32 115 26 Q130 17 148 22 Q130 24 119 34 Q102 42 86 31 Q70 24 58 39 Q42 47 29 35 Q17 25 4 30Z"/></svg>
-  <svg class="mwp-jh-bird b3" viewBox="0 0 160 55"><path d="M4 30 Q18 15 35 28 Q44 35 54 29 Q70 13 88 25 Q101 32 115 26 Q130 17 148 22 Q130 24 119 34 Q102 42 86 31 Q70 24 58 39 Q42 47 29 35 Q17 25 4 30Z"/></svg>
+  
   <div class="mwp-jh-ridge far"><svg viewBox="0 0 1200 300" preserveAspectRatio="none"><path fill="#748780" d="M0 226 70 179 119 192 195 113 257 166 330 78 395 166 466 106 535 171 617 85 692 166 763 100 829 175 908 81 974 156 1044 114 1125 177 1200 123V300H0Z"/><path fill="#293c3d" opacity=".58" d="M0 245 119 192 195 113 257 166 330 78 395 166 466 106 535 171 617 85 692 166 763 100 829 175 908 81 974 156 1044 114 1125 177 1200 123V300H0Z"/></svg></div>
   <div class="mwp-jh-ridge mid"><svg viewBox="0 0 1200 300" preserveAspectRatio="none"><path fill="#405750" d="M0 235 85 174 141 193 222 118 277 174 354 84 412 177 490 123 557 188 637 89 709 178 781 110 847 190 922 102 991 167 1071 121 1140 179 1200 150V300H0Z"/><path fill="#9aab9b" opacity=".18" d="m85 174 56 19 81-75 55 56 77-90 58 93 78-54 67 65 80-99 72 89 72-68 66 80 75-88 69 65 80-46 69 58v21H0Z"/><path fill="#142222" opacity=".5" d="M0 235 85 174 141 193 222 118 277 174 354 84 412 177 490 123 557 188 637 89 709 178 781 110 847 190 922 102 991 167 1071 121 1140 179 1200 150V300H0Z"/></svg></div>
   <div class="mwp-jh-ridge near"><svg viewBox="0 0 1200 360" preserveAspectRatio="none"><path fill="#172322" d="M0 174 65 146 118 174 180 91 224 145 270 70 319 166 386 111 443 184 505 105 555 160 620 76 680 166 747 112 809 196 876 89 930 153 988 111 1040 182 1101 104 1157 163 1200 140V360H0Z"/><path fill="#71877a" opacity=".26" d="m65 146 53 28 62-83 44 54 46-75 49 96 67-55 57 73 62-79 50 55 65-84 60 90 67-54 62 84 67-107 54 64 58-42 52 71 61-78 56 59 43-23v18H0Z"/><path fill="#0a1112" d="M0 244 112 199 186 232 255 175 326 230 405 185 482 245 556 196 638 242 708 183 780 243 858 194 933 251 1002 192 1084 242 1155 192 1200 219V360H0Z"/></svg></div>
@@ -900,7 +901,7 @@ button,input{font:inherit}
  <nav class="mwp-jh-dock" aria-label="Homepage shortcuts">
   <button class="mwp-jh-nav active" type="button" data-home-entry="home"><i aria-hidden="true"><svg viewBox="0 0 24 24"><path d="m3 10 9-7 9 7"/><path d="M5.5 9v11h13V9M9 20v-6h6v6" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg></i>HOME</button>
   <button class="mwp-jh-nav" type="button" data-home-entry="game"><i aria-hidden="true"><svg viewBox="0 0 32 32" viewBox="0 0 32 32"><g transform="translate(16 16)"><path d="M0-14C8-14 11-6 6-1 3 2-1 0-1-4-1-7 3-8 5-5 7-10 3-13 0-11-4-9-4-4-2 0 0 4 1 8 0 13-9 8-9-6 0-14Z"/><path d="M0-14C8-14 11-6 6-1 3 2-1 0-1-4-1-7 3-8 5-5 7-10 3-13 0-11-4-9-4-4-2 0 0 4 1 8 0 13-9 8-9-6 0-14Z" transform="rotate(120)"/><path d="M0-14C8-14 11-6 6-1 3 2-1 0-1-4-1-7 3-8 5-5 7-10 3-13 0-11-4-9-4-4-2 0 0 4 1 8 0 13-9 8-9-6 0-14Z" transform="rotate(240)"/></g><circle cx="16" cy="16" r="2" fill="#292e2c"/></svg></i>MERZKAVA RPG</button>
-  <button class="mwp-jh-nav" type="button" data-home-entry="database"><i aria-hidden="true"><svg viewBox="0 0 40 24"><path d="M2 12 20 2 38 12 20 22Z" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/><path d="M7 12 20 5 33 12 20 19Z" fill="none" stroke="currentColor" stroke-width="1.1" opacity=".72"/><path d="M20 2V22" fill="none" stroke="currentColor" stroke-width="1.2" opacity=".8"/></svg></i>GRIMOIRE</button>
+  <button class="mwp-jh-nav" type="button" data-home-entry="database"><i aria-hidden="true"><svg viewBox="0 0 32 28"><path d="M16 7C12 3.5 6.5 3 3 5v17c5-2 9-1.5 13 2 4-3.5 8-4 13-2V5c-3.5-2-9-1.5-13 2Z" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/><path d="M16 7v17M6.5 9c3-.7 5.5 0 7.5 1.4M25.5 9c-3-.7-5.5 0-7.5 1.4M6.5 13c2.5-.5 4.8.1 7.5 1.3M25.5 13c-2.5-.5-4.8.1-7.5 1.3" fill="none" stroke="currentColor" stroke-width="1.15" stroke-linecap="round"/><path d="M10 2.5 10.6 4l1.5.6-1.5.6L10 6.7l-.6-1.5-1.5-.6 1.5-.6Z" fill="currentColor" stroke="none"/><path d="M23 2 23.5 3.3l1.3.5-1.3.5-.5 1.3-.5-1.3-1.3-.5 1.3-.5Z" fill="currentColor" stroke="none"/></svg></i>GRIMOIRE</button>
   <button class="mwp-jh-nav" type="button" data-home-entry="profile"><i aria-hidden="true"><svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="3.3" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="M4.5 20c.7-4.2 3.2-6.3 7.5-6.3s6.8 2.1 7.5 6.3Z" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/></svg></i>PROFILE</button>
   <button class="mwp-jh-nav" type="button" data-home-entry="settings"><i aria-hidden="true"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="M12 3.5c3 3.6 3 13.4 0 17M12 3.5c-3 3.6-3 13.4 0 17M3.5 12h17" fill="none" stroke="currentColor" stroke-width="1.5"/></svg></i>SETTINGS</button>
  </nav>
@@ -1021,7 +1022,8 @@ const VINYL_STYLES = [
 ];
 let lastVinylStyleId='';
 const stage=$('card-stage'),rotor=$('card-rotor'),idInput=$('account-id'),password=$('account-password');
-let developer=false,axis='y',angle=0,pointer=null,registrationMode=false,busy=false,callNumber=0,rememberedDeveloperId='';
+const PREFERRED_DEVELOPER_ID='Kōrzova';
+let developer=false,axis='y',angle=0,pointer=null,registrationMode=false,busy=false,callNumber=0,rememberedDeveloperPassword='';
 const pending=new Map();
 
 window.MWPNativeResult=(callbackId,resultText)=>{
@@ -1034,24 +1036,40 @@ window.MWPNativeResult=(callbackId,resultText)=>{
 try{
  if(window.MWPNative){
   const state=JSON.parse(window.MWPNative.bootstrap());
-  rememberedDeveloperId=state.rememberedDeveloperId||'';
+  rememberedDeveloperPassword=state.rememberedDeveloperPassword||'';
  }
-}catch(_){rememberedDeveloperId=''}
+}catch(_){rememberedDeveloperPassword=''}
 
+function renderAuthPresentation(){
+ $('panel-heading').textContent=developer?'DEVELOPER ACCESS':'PLAYER ACCESS';
+ $('password-field').classList.toggle('hidden',!developer);
+ $('remember').classList.toggle('hidden',!developer);
+ $('registration-hint').classList.toggle('hidden',developer);
+ $('account-id-label').textContent=developer?'DEVELOPER ID':'PLAYER ID';
+ $('account-password-label').textContent='PASSWORD';
+ idInput.placeholder=developer?'Enter Developer ID':'Enter your Player ID';
+ password.placeholder='Enter password';
+ $('register-link').classList.toggle('hidden',developer);
+ $('register-link').setAttribute('aria-pressed',String(registrationMode));
+}
 function setRole(next,chosenAxis='y'){
  developer=next;axis=chosenAxis;angle=developer?180:0;
  $('player-face').className='account-face';
  $('developer-face').className='account-face '+(axis==='x'?'back-x':'back-y');
  rotor.style.transform=axis==='x'?'rotateX('+angle+'deg)':'rotateY('+angle+'deg)';
- $('panel-heading').textContent=developer?'DEVELOPER ACCESS':'PLAYER ACCESS';
- $('password-field').classList.toggle('hidden',!developer);
- $('remember').classList.toggle('hidden',!developer);
- idInput.placeholder=developer?'Enter Developer ID':'Enter your Player ID';
- if(developer&&rememberedDeveloperId&&!idInput.value){idInput.value=rememberedDeveloperId;$('remember').querySelector('input').checked=true;}
- if(!developer)password.value='';
- $('status').textContent='';
  registrationMode=false;
- $('register-link').setAttribute('aria-pressed','false');
+ if(developer){
+  idInput.value=PREFERRED_DEVELOPER_ID;
+  if(rememberedDeveloperPassword){
+   password.value=rememberedDeveloperPassword;
+   $('remember').querySelector('input').checked=true;
+  }else{
+   password.value='';
+   $('remember').querySelector('input').checked=false;
+  }
+ }else{idInput.value='';password.value='';}
+ $('status').textContent='';
+ renderAuthPresentation();
 }
 function gestureStart(e){
  if(e.pointerType==='mouse'&&e.button!==0)return;
@@ -1087,15 +1105,48 @@ stage.addEventListener('pointermove',gestureMove);
 stage.addEventListener('pointerup',gestureEnd);
 stage.addEventListener('pointercancel',gestureEnd);
 
-$('reveal').addEventListener('click',()=>{
- const visible=password.type==='password';
- password.type=visible?'text':'password';
- $('reveal').textContent=visible?'HIDE':'SHOW';
-});
+function bindPasswordReveal(button,input,showLabel,hideLabel){
+ button.addEventListener('click',()=>{
+  const visible=input.type==='password';
+  input.type=visible?'text':'password';
+  button.classList.toggle('is-visible',visible);
+  button.setAttribute('aria-label',visible?hideLabel:showLabel);
+  button.title=visible?hideLabel:showLabel;
+ });
+}
+bindPasswordReveal($('reveal'),password,'Show password','Hide password');
 
+function markFieldInvalid(input,message){
+ const field=input.closest('.field');
+ if(!field)return;
+ field.classList.remove('invalid');
+ void field.offsetWidth;
+ field.classList.add('invalid');
+ input.setAttribute('aria-invalid','true');
+ const status=$('status');
+ status.textContent=message;
+ status.dataset.field=field.id;
+ input.focus();
+}
+function clearFieldInvalid(input){
+ const field=input.closest('.field');
+ if(!field)return;
+ field.classList.remove('invalid');
+ input.removeAttribute('aria-invalid');
+ if($('status').dataset.field===field.id){
+  $('status').textContent='';
+  delete $('status').dataset.field;
+ }
+}
+[idInput,password].forEach(input=>{
+ input.addEventListener('input',()=>clearFieldInvalid(input));
+});
 function valid(){
- if(!idInput.value.trim()){idInput.focus();return false}
- if(developer&&!password.value){password.focus();return false}
+ if(!idInput.value.trim()){markFieldInvalid(idInput,'Enter the account ID.');return false}
+ if(developer&&!password.value){markFieldInvalid(password,'Enter the password.');return false}
+ if(developer&&registrationMode&&!hasDeveloperAccounts&&password.value.length<12){
+  markFieldInvalid(password,'Developer password must contain at least 12 characters.');return false;
+ }
  return true;
 }
 function callNative(action){
@@ -1107,7 +1158,6 @@ function callNative(action){
    const pass=developer?password.value:'';
    const remember=developer&&$('remember').querySelector('input').checked;
    window.MWPNative.submit(action,developer?'developer':'player',idInput.value,pass,remember,callbackId);
-   password.value='';
   }catch(_){
    pending.delete(callbackId);
    resolve({ok:false,code:'NATIVE_ERROR'});
@@ -1115,6 +1165,13 @@ function callNative(action){
  });
 }
 window.MWPCallNative=(method,...args)=>new Promise(resolve=>{const callbackId=String(++callNumber);pending.set(callbackId,resolve);try{if(!window.MWPNative||typeof window.MWPNative[method]!=='function'){pending.delete(callbackId);resolve({ok:false,code:'NATIVE_UNAVAILABLE'});return}window.MWPNative[method](...args,callbackId)}catch(error){pending.delete(callbackId);resolve({ok:false,code:'NATIVE_ERROR',message:error?.message||'Native call failed.'})}});
+$('remember').querySelector('input').addEventListener('change',()=>{
+ if(!$('remember').querySelector('input').checked){
+  rememberedDeveloperId='';
+  rememberedDeveloperPassword='';
+  void window.MWPCallNative('clearRememberedDeveloperCredentials');
+ }
+});
 function checkPlayerInternetNative(){
  return new Promise(resolve=>{
   const callbackId=String(++callNumber);
@@ -1312,15 +1369,16 @@ async function submitForm(){
    const stopPoints=[70,79,85,90];
    const hiddenStop=stopPoints[Math.floor(Math.random()*stopPoints.length)];
    const journeyResult=await playCultivationJourney(hiddenStop);
-   showAuthError(journeyResult==='NO_INTERNET'?'NO_INTERNET':'PLAYER_ID_NOT_FOUND');
+   if(journeyResult==='NO_INTERNET'){showAuthError('NO_INTERNET');return;}
+   resetCultivationJourney();
+   busy=false;
+   $('continue').disabled=false;
+   markFieldInvalid(idInput,'Player ID was not found. Type it again to correct it.');
    return;
   }
   if(result.ok){
    const journeyResult=await playCultivationJourney();
-   if(journeyResult==='NO_INTERNET'){
-    showAuthError('NO_INTERNET');
-    return;
-   }
+   if(journeyResult==='NO_INTERNET'){showAuthError('NO_INTERNET');return;}
    registrationMode=false;
    await playSuccessSequence();
    return;
@@ -1329,27 +1387,51 @@ async function submitForm(){
   return;
  }
  if(result&&result.ok){
-  if(developer&&$('remember').querySelector('input').checked)rememberedDeveloperId=idInput.value.trim();
-  else if(developer)rememberedDeveloperId='';
+  if(developer){
+   if($('remember').querySelector('input').checked){
+    rememberedDeveloperId=idInput.value.trim();
+    rememberedDeveloperPassword=password.value;
+   }else{
+    rememberedDeveloperId='';
+    rememberedDeveloperPassword='';
+   }
+   password.value='';
+  }
   registrationMode=false;
+  renderAuthPresentation();
   if(action==='login'){
    await playCultivationJourney(null,false);
    await playSuccessSequence();
   }else{
+   $('status').textContent=developer?'Developer account created.':'Player ID registered.';
    finish();
   }
  }else{
   busy=false;
   $('continue').disabled=false;
-  $('status').textContent='';
+  const code=result?.code||'AUTH_FAILED';
+  if(developer){
+   if(action==='login'){
+    if(code==='DEVELOPER_ID_NOT_FOUND')markFieldInvalid(idInput,'Developer ID was not found. If this is the first login after the ID change, verify that the existing password is correct.');
+    else if(code==='DEVELOPER_PASSWORD_INVALID'||code==='AUTH_LOCKED')markFieldInvalid(password,code==='AUTH_LOCKED'?'Too many failed attempts. Try again later.':'Incorrect Developer password. Type it again to correct it.');
+    else $('status').textContent='Developer login could not be verified. Please try again.';
+   }else if(code==='REGISTER_FAILED'){
+    markFieldInvalid(idInput,'Could not create the first Developer account. Check the ID and password.');
+   }else{
+    $('status').textContent='Registration could not be completed.';
+   }
+  }else{
+   $('status').textContent='Login or registration could not be completed. Please try again.';
+  }
  }
 }
 $('continue').addEventListener('click',submitForm);
 $('register-link').addEventListener('click',e=>{
  e.preventDefault();
- if(busy)return;
+ if(busy||developer)return;
  registrationMode=!registrationMode;
- $('register-link').setAttribute('aria-pressed',String(registrationMode));
+ renderAuthPresentation();
+ $('status').textContent='';
 });
 $('auth-error-close').addEventListener('click',dismissAuthError);
 $('back-to-login').addEventListener('click',()=>{

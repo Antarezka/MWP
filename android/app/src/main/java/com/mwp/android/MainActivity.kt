@@ -256,7 +256,12 @@ class MainActivity : Activity() {
             return try {
                 authManager.bootstrap().toString()
             } catch (_: Exception) {
-                JSONObject().put("rememberedDeveloperId", "").toString()
+                JSONObject()
+                    .put("rememberedDeveloperId", "")
+                    .put("rememberedDeveloperPassword", "")
+                    .put("hasDeveloperAccounts", false)
+                    .put("requiresDeveloperPasswordSetup", true)
+                    .toString()
             }
         }
 
@@ -296,17 +301,31 @@ class MainActivity : Activity() {
                                 "PLAYER_ID_NOT_FOUND"
                             }
 
+                        action == "login" && role == "developer" ->
+                            authManager.authenticateDeveloperResult(accountId, password, remember)
+
                         else ->
-                            if (authManager.authenticate(role, accountId, password, remember)) {
-                                "OK"
-                            } else {
-                                "AUTH_FAILED"
-                            }
+                            "AUTH_FAILED"
                     }
                 } catch (_: Exception) {
                     if (action == "login" && role == "player") "AUTH_ERROR" else "AUTH_FAILED"
                 }
                 deliver(callbackId, code)
+            }
+        }
+
+        @JavascriptInterface
+        fun clearRememberedDeveloperCredentials(callbackId: String) {
+            if (!CALLBACK_ID.matches(callbackId)) return
+            worker.execute {
+                val payload = try {
+                    authManager.clearRememberedDeveloperCredentials()
+                    JSONObject().put("ok", true)
+                } catch (error: Exception) {
+                    JSONObject().put("ok", false).put("code", "CLEAR_FAILED")
+                        .put("message", error.message ?: "Could not clear remembered credentials.")
+                }
+                deliverPayload(callbackId, payload)
             }
         }
 
