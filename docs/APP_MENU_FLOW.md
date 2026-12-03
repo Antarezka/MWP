@@ -27,6 +27,18 @@ Application Launch
 
 The interactive loading and cinematic transition are part of the successful Application Login handoff. They happen **before** the Floating Menu; they do not replace or skip it. The Floating Menu and its permission/setup step must be completed before the Homepage is entered.
 
+### R.U.N.T.U.H. — cinematic login collapse
+
+After Interactive Loading completes, the Login Gate performs the existing R.U.N.T.U.H. handoff:
+
+1. The login card and panel collapse; the camera begins a brief pull-back at the same moment.
+2. The camera speed-ramps forward, passing through the Torii toward the Moon.
+3. The scene uses the existing multiplane depth, motion blur and radial/zoom streaks to sell the fast camera flight.
+4. Blackout begins late in the approach and reaches full black before the camera completes its 4.2-second flight.
+5. The Floating Menu is revealed underneath the darkness, then the darkness fades away.
+
+Do not replace this with a simple fade, direct page swap, or a zoom-out that happens only after the panel has disappeared. Keep the collapse and initial pull-back simultaneous.
+
 The Floating Menu is the installed `floating-control.html` experience. Its Device Status, Initial Setup, and Quick Actions sections remain part of that screen. Permission handling is a distinct step in the route, with Mini-Window Mode and Bubble Mode as the supported access modes. Do not send the user straight from the cinematic transition to Homepage.
 
 ### Homepage order
