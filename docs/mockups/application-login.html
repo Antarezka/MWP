@@ -1,0 +1,151 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#345D63">
+<title>MWP — Application Login Gate</title>
+<style>
+:root{--teal:#345D63;--cream:#FFF1CA;--deep:#223B42;--gold:#D6D16B}
+*{box-sizing:border-box}
+html,body{margin:0;min-height:100%;background:var(--teal);color:var(--cream);font-family:Georgia,serif}
+body{min-height:100svh;overflow-x:hidden}
+button,input{font:inherit}
+.gate{min-height:100svh;position:relative;isolation:isolate;display:grid;place-items:center;padding:76px 18px 34px;background:var(--teal);overflow:hidden}
+.scenery{position:absolute;inset:0;z-index:-1;overflow:hidden;background:var(--teal)}
+.moon{position:absolute;right:14%;top:9%;width:clamp(64px,10vw,100px);aspect-ratio:1;border-radius:50%;background:var(--cream);opacity:.88;box-shadow:0 0 36px #fff1ca35}
+.mountain{position:absolute;bottom:-1px;left:-8%;width:116%;height:31%;background:var(--deep);opacity:.68;clip-path:polygon(0 76%,13% 34%,26% 69%,42% 12%,58% 68%,74% 25%,89% 72%,100% 39%,100% 100%,0 100%)}
+.mountain.far{height:23%;background:var(--cream);opacity:.12;transform:scaleX(-1)}
+.mist{position:absolute;left:-15%;bottom:19%;width:130%;height:44px;background:#fff1ca26;filter:blur(17px);animation:mist-drift 15s ease-in-out infinite alternate}
+.bamboo{position:absolute;top:-20px;left:0;width:100px;height:240px;border-left:4px solid var(--deep);opacity:.55;transform:rotate(17deg)}
+.bamboo:before,.bamboo:after{content:"";position:absolute;left:0;top:50px;width:100px;height:3px;background:var(--deep);transform:rotate(-35deg);transform-origin:left}
+.bamboo:after{top:115px;width:125px;transform:rotate(31deg)}
+.bamboo.right{left:auto;right:-20px;transform:scaleX(-1) rotate(17deg);opacity:.38}
+@keyframes mist-drift{from{transform:translateX(-4%)}to{transform:translateX(4%)}}
+.language{position:absolute;right:18px;top:18px;width:42px;height:42px;border:1px solid var(--gold);border-radius:6px;background:var(--deep);color:var(--cream);font:700 12px Arial;cursor:pointer}
+.shell{width:min(100%,390px);position:relative}
+.top-ornament{text-align:center;color:var(--gold);font-size:13px;letter-spacing:8px;margin:0 0 17px}
+.card-stage{height:148px;perspective:1100px;touch-action:pan-y;cursor:grab;user-select:none;-webkit-user-select:none;outline:none}
+.card-stage.dragging{cursor:grabbing}
+.card-rotor{height:100%;width:100%;position:relative;transform-style:preserve-3d;transition:transform .68s cubic-bezier(.2,.72,.18,1);will-change:transform}
+.card-stage.dragging .card-rotor{transition:none}
+.account-face{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;border:1px solid var(--gold);border-radius:11px;background:var(--cream);color:var(--deep);backface-visibility:hidden;-webkit-backface-visibility:hidden;box-shadow:0 12px 25px #223b4230;overflow:hidden}
+.account-face:before{content:"";position:absolute;inset:7px;border:1px solid #345d6350;border-radius:7px;pointer-events:none}
+.account-face.back-x{transform:rotateX(180deg)}
+.account-face.back-y{transform:rotateY(180deg)}
+.account-face .seal{font-size:11px;letter-spacing:5px;color:var(--teal)}
+.account-face .role{font-size:clamp(29px,8vw,35px);font-weight:700;letter-spacing:5px}
+.flip-hint{position:absolute;right:17px;bottom:12px;color:var(--teal);font-size:14px;font-weight:900;font-style:italic;letter-spacing:2px;text-shadow:1px 1px 0 #d6d16b}
+.flip-hint:after{content:"";display:block;height:2px;width:75%;margin:2px 0 0 auto;background:var(--gold);transform:skewX(-35deg)}
+.panel{position:relative;margin-top:14px;padding:22px 21px 16px;border:1px solid var(--gold);border-radius:9px;background:var(--cream);color:var(--deep);box-shadow:0 13px 28px #223b4230}
+.panel:before{content:"";position:absolute;inset:6px;border:1px solid #345d6338;border-radius:5px;pointer-events:none}
+.panel-heading{text-align:center;color:var(--teal);font-size:11px;letter-spacing:4px;margin:0 0 17px}
+.field{margin-bottom:12px}
+.field label{display:block;margin-bottom:6px;color:var(--teal);font:700 10px Arial,sans-serif;letter-spacing:2px}
+.field input{display:block;width:100%;height:42px;padding:0 11px;border:1px solid #78918a;border-radius:4px;background:#fff9e9;color:var(--deep);font:14px Arial;outline:none}
+.field input:focus{border-color:var(--teal);box-shadow:0 0 0 2px #345d6320}
+.password-wrap{position:relative}
+.password-wrap input{padding-right:65px}
+.reveal{position:absolute;right:6px;top:6px;height:30px;padding:0 9px;border:1px solid #78918a;border-radius:4px;background:#e9e0c5;color:var(--teal);font:10px Arial;cursor:pointer}
+.remember{display:flex;align-items:center;gap:8px;margin:2px 0 10px;color:var(--teal);font:12px Arial}
+.remember input{accent-color:var(--teal)}
+.hidden{display:none!important}
+.registration{text-align:center;margin:13px 0 15px;color:#61736c;font:11px Arial}
+.registration a{color:var(--deep);font-weight:700;text-underline-offset:3px}
+.loading-area{margin-top:5px}
+.loading-track{height:9px;padding:1px;border:1px solid #78918a;border-radius:10px;background:#e1d9bd;cursor:pointer;touch-action:pan-y;outline-offset:4px}
+.loading-fill{height:100%;width:0;border-radius:8px;background:var(--teal);transition:width .24s ease}
+.loading-track:focus-visible,.language:focus-visible,.continue:focus-visible,.reveal:focus-visible{outline:2px solid var(--gold);outline-offset:3px}
+.loading-note{display:flex;justify-content:space-between;align-items:center;margin-top:5px;color:#6c796d;font:9px Arial;letter-spacing:.7px}
+.continue{width:100%;height:40px;margin-top:11px;border:1px solid var(--deep);border-radius:4px;background:var(--teal);color:var(--cream);font-size:11px;font-weight:700;letter-spacing:3px;cursor:pointer}
+.continue:active{transform:scale(.99);background:var(--deep)}
+.status{min-height:13px;margin:8px 0 0;text-align:center;color:#65756a;font:10px Arial}
+.next-flow{display:none;text-align:center;padding:28px 21px 22px;border:1px solid var(--gold);border-radius:9px;background:var(--cream);color:var(--deep);box-shadow:0 13px 28px #223b4230}
+.next-flow.active{display:block}
+.next-flow h2{font-size:19px;letter-spacing:2px;color:var(--teal);margin:0 0 10px}
+.next-flow p{font:13px/1.55 Arial;color:#526b68}
+.permission-row{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:11px 0;border-top:1px solid #345d6330;font:12px Arial;text-align:left}
+.permission-row strong{color:var(--teal)}
+.flow-back{margin-top:13px;border:1px solid var(--teal);background:transparent;color:var(--teal);padding:9px 15px;border-radius:4px;font:700 10px Arial;letter-spacing:1px;cursor:pointer}
+@media(max-width:390px){.gate{padding-inline:13px}.panel{padding-inline:17px}}
+@media(prefers-reduced-motion:reduce){*,*:before,*:after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<main class="gate">
+<div class="scenery" aria-hidden="true"><div class="moon"></div><div class="mountain far"></div><div class="mountain"></div><div class="mist"></div><div class="bamboo"></div><div class="bamboo right"></div></div>
+<button class="language" type="button" aria-label="Language: English">EN</button>
+<div class="shell">
+<div class="top-ornament" aria-hidden="true">✦ ─── ◈ ─── ✦</div>
+<section id="login-flow">
+<div class="card-stage" id="card-stage" tabindex="0" role="button" aria-label="Swipe or drag to switch between Player and Developer">
+<div class="card-rotor" id="card-rotor">
+<div class="account-face" id="player-face"><div class="seal">入 門 · PLAYER</div><div class="role">PLAYER</div><div class="flip-hint">FLIP IT!</div></div>
+<div class="account-face back-y" id="developer-face"><div class="seal">管理 · DEVELOPER</div><div class="role">DEVELOPER</div><div class="flip-hint">FLIP IT!</div></div>
+</div>
+</div>
+<section class="panel" aria-label="Application login panel">
+<h1 class="panel-heading" id="panel-heading">PLAYER ACCESS</h1>
+<div class="field"><label for="account-id">ACCOUNT ID</label><input id="account-id" type="text" autocomplete="username" placeholder="Enter your Player ID"></div>
+<div class="field hidden" id="password-field"><label for="account-password">PASSWORD</label><div class="password-wrap"><input id="account-password" type="password" autocomplete="current-password" placeholder="Enter password"><button class="reveal" id="reveal" type="button">SHOW</button></div></div>
+<label class="remember hidden" id="remember"><input type="checkbox"> Remember Me</label>
+<div class="registration">Don't have an account yet? <a href="#" id="register-link">Register here</a></div>
+<div class="loading-area">
+<div class="loading-track" id="loading-track" role="button" tabindex="0" aria-label="Tap or drag the small loading bar to continue after entering account details"><div class="loading-fill" id="loading-fill"></div></div>
+<div class="loading-note"><span>DRAG / TAP TO CONTINUE</span><span id="loading-value">0%</span></div>
+</div>
+<button class="continue" id="continue" type="button">CONTINUE</button>
+<p class="status" id="status" aria-live="polite">Choose an account type</p>
+</section>
+</section>
+<section class="next-flow" id="next-flow" aria-label="Next application flow">
+<h2>FLOATING MENU</h2>
+<p>Choose how the floating controls may appear before entering the homepage.</p>
+<div class="permission-row"><span><strong>Mini-window mode</strong><br>Compact floating window</span><input type="checkbox" aria-label="Enable mini-window mode"></div>
+<div class="permission-row"><span><strong>Bubble mode</strong><br>Movable floating bubble</span><input type="checkbox" aria-label="Enable bubble mode"></div>
+<p>System overlay permission can be requested when this feature is implemented in the Android app.</p>
+<button class="flow-back" id="back-to-login" type="button">BACK TO LOGIN MOCKUP</button>
+</section>
+</div>
+</main>
+<script>
+(()=>{
+const $=id=>document.getElementById(id);
+const stage=$('card-stage'),rotor=$('card-rotor'),idInput=$('account-id'),password=$('account-password');
+let developer=false,axis='y',angle=0,pointer=null,progress=0,draggingBar=false;
+function setRole(next,chosenAxis='y'){
+ developer=next;axis=chosenAxis;angle=developer?180:0;
+ $('player-face').className='account-face'+(axis==='x'?' back-y':'');
+ $('developer-face').className='account-face '+(axis==='x'?'back-x':'back-y');
+ rotor.style.transform=axis==='x'?'rotateX('+angle+'deg)':'rotateY('+angle+'deg)';
+ $('panel-heading').textContent=developer?'DEVELOPER ACCESS':'PLAYER ACCESS';
+ $('password-field').classList.toggle('hidden',!developer);
+ $('remember').classList.toggle('hidden',!developer);
+ idInput.placeholder=developer?'Enter Developer ID':'Enter your Player ID';
+ $('status').textContent=developer?'Developer account selected':'Player account selected';
+ resetProgress();
+}
+function resetProgress(){progress=0;renderProgress()}
+function renderProgress(){$('loading-fill').style.width=progress+'%';$('loading-value').textContent=Math.round(progress)+'%'}
+function gestureStart(e){if(e.pointerType==='mouse'&&e.button!==0)return;pointer={x:e.clientX,y:e.clientY,startAngle:angle,axis:null,id:e.pointerId};stage.classList.add('dragging');stage.setPointerCapture(e.pointerId)}
+function gestureMove(e){if(!pointer||pointer.id!==e.pointerId)return;const dx=e.clientX-pointer.x,dy=e.clientY-pointer.y;if(!pointer.axis&&Math.max(Math.abs(dx),Math.abs(dy))>7)pointer.axis=Math.abs(dx)>=Math.abs(dy)?'y':'x';if(!pointer.axis)return;const delta=pointer.axis==='y'?dx:dy;const sign=pointer.axis==='y'?1:-1;const live=Math.max(-55,Math.min(235,pointer.startAngle+delta*sign*.8));rotor.style.transform=pointer.axis==='x'?'rotateX('+live+'deg)':'rotateY('+live+'deg)'}
+function gestureEnd(e){if(!pointer||pointer.id!==e.pointerId)return;const dx=e.clientX-pointer.x,dy=e.clientY-pointer.y;const chosen=pointer.axis;stage.classList.remove('dragging');if(chosen){const delta=chosen==='y'?dx:dy;const direction=chosen==='y'?delta:-delta;const threshold=34;if(Math.abs(direction)>threshold){setRole(direction<0,chosen)}else{rotor.style.transform=chosen==='x'?'rotateX('+angle+'deg)':'rotateY('+angle+'deg)'}}pointer=null}
+stage.addEventListener('pointerdown',gestureStart);stage.addEventListener('pointermove',gestureMove);stage.addEventListener('pointerup',gestureEnd);stage.addEventListener('pointercancel',gestureEnd);
+stage.addEventListener('keydown',e=>{if(e.key==='ArrowLeft'||e.key==='ArrowRight'){e.preventDefault();setRole(e.key==='ArrowLeft','y')}else if(e.key==='ArrowUp'||e.key==='ArrowDown'){e.preventDefault();setRole(e.key==='ArrowUp','x')}});
+$('reveal').addEventListener('click',()=>{const visible=password.type==='password';password.type=visible?'text':'password';$('reveal').textContent=visible?'HIDE':'SHOW'});
+function valid(){if(!idInput.value.trim()){$('status').textContent='Enter your Account ID first';idInput.focus();return false}if(developer&&!password.value){$('status').textContent='Enter your password first';password.focus();return false}return true}
+function finish(){if(!valid())return;$('login-flow').style.display='none';$('next-flow').classList.add('active')}
+function advance(){if(!valid())return;progress=Math.min(100,progress+25);renderProgress();if(progress===100){$('status').textContent='Opening the next application step';setTimeout(finish,250)}else{$('status').textContent='Continue loading to enter the next step'}}
+$('continue').addEventListener('click',advance);
+function barPoint(e){const rect=$('loading-track').getBoundingClientRect();progress=Math.max(0,Math.min(100,(e.clientX-rect.left)/rect.width*100));renderProgress();if(progress>=100){if(valid()){ $('status').textContent='Opening the next application step';setTimeout(finish,250)}else resetProgress()}}
+$('loading-track').addEventListener('pointerdown',e=>{if(!valid())return;draggingBar=true;$('loading-track').setPointerCapture(e.pointerId);barPoint(e)});
+$('loading-track').addEventListener('pointermove',e=>{if(draggingBar)barPoint(e)});
+$('loading-track').addEventListener('pointerup',()=>{draggingBar=false});
+$('loading-track').addEventListener('pointercancel',()=>{draggingBar=false});
+$('loading-track').addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();advance()}});
+$('register-link').addEventListener('click',e=>{e.preventDefault();$('status').textContent='Registration flow will be connected later'});
+$('back-to-login').addEventListener('click',()=>{$('next-flow').classList.remove('active');$('login-flow').style.display='';resetProgress()});
+})();
+</script>
+</body>
+</html>
