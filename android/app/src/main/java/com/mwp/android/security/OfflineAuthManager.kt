@@ -45,59 +45,28 @@ internal class OfflineAuthManager(context: Context) {
                 // First-run provisioning only. Additional accounts require an existing Developer
                 // credential through addDeveloperAccount().
                 val accounts = developerAccounts(state)
-                if (accounts.length > 0 || password.length !in MIN_PASSWORD_LENGTH..MAX_PASSWORD_LENGTH) return false
-                val verifier = passwordHasher.createVerifier(password)
-                accounts.put(
-                    JSONObject().put("id", cleanId)
-                        .put("normalizedId", normalized)
-                        .put("verifier", verifier)
-                )
-                state.put("developers", accounts).remove("developer")
-                storeRememberedCredentials(state, cleanId, password, remember)
-                state.put("failedAttempts", 0).put("blockedUntil", 0L)
-                vault.write(state)
-                true
-            }
-            "player" -> {
-                val players = state.optJSONArray("players") ?: JSONArray()
-                if (containsPlayer(players, normalized)) return false
-                players.put(JSONObject().put("id", cleanId).put("normalizedId", normalized))
-                state.put("players", players)
-                vault.write(state)
-                true
-            }
-            else -> false
-        }
-    }
-
-    @Synchronized
-    fun authenticate(role: String, accountId: String, password: String, remember: Boolean): Boolean {
-        if (role == "player") {
-            val cleanId = validAccountId(accountId) ?: return false
-            return containsPlayer(vault.read().optJSONArray("players") ?: JSONArray(), normalize(cleanId))
-        }
-        return role == "developer" &&
-            authenticateDeveloperResult(accountId, password, remember) == "OK"
-    }
-
-    @Synchronized
-    fun authenticateDeveloperResult(accountId: String, password: String, remember: Boolean): String {
-        val cleanId = validAccountId(accountId) ?: return "DEVELOPER_ID_NOT_FOUND"
-        if (password.length > MAX_PASSWORD_LENGTH) return "DEVELOPER_PASSWORD_INVALID"
-        val state = vault.read()
-        if (!remember) storeRememberedCredentials(state, "", "", false)
-        val now = System.currentTimeMillis()
-        if (now < state.optLong("blockedUntil", 0L)) {
-            if (!remember) vault.write(state)
-            return "AUTH_LOCKED"
-        }
-        val accounts = developerAccounts(state)
         val normalizedId = normalize(cleanId)
         var account = findDeveloperAccount(accounts, normalizedId)
 
-        // On a fresh installation, the first local Developer sign-in provisions
-        // the owner-selected password. The ID is fixed to Kōrzova; no password
-        // or reusable verifier is embedded in the APK or repository.
+        // Replace a single legacy local Developer credential without requiring
+        // an unknown legacy password. The password entered with the new Kōrzova ID
+        // becomes the new Argon2id verifier in the encrypted local vault.
+        if (normalizedId == normalize(DEFAULT_DEVELOPER_ID) &&
+            accounts.length == 1 && account == null
+        ) {
+            val verifier = passwordHasher.createVerifier(password)
+            val legacy = accounts.optJSONObject(0) ?: return "AUTH_FAILED"
+            legacy.put("id", DEFAULT_DEVELOPER_ID)
+                .put("normalizedId", normalizedId)
+                .put("verifier", verifier)
+            state.put("developers", accounts).remove("developer")
+                .put("failedAttempts", 0).put("blockedUntil", 0L)
+            storeRememberedCredentials(state, DEFAULT_DEVELOPER_ID, password, remember)
+            vault.write(state)
+            return "OK"
+        }
+
+        // A fresh installation provisions its first local Developer credential.
         if (accounts.length == 0) {
             if (normalizedId != normalize(DEFAULT_DEVELOPER_ID) ||
                 password.length !in MIN_PASSWORD_LENGTH..MAX_PASSWORD_LENGTH
@@ -105,29 +74,14 @@ internal class OfflineAuthManager(context: Context) {
             val verifier = passwordHasher.createVerifier(password)
             accounts.put(
                 JSONObject().put("id", DEFAULT_DEVELOPER_ID)
-                    .put("normalizedId", normalize(DEFAULT_DEVELOPER_ID))
+                    .put("normalizedId", normalizedId)
                     .put("verifier", verifier)
             )
             state.put("developers", accounts).remove("developer")
-            state.put("failedAttempts", 0).put("blockedUntil", 0L)
+                .put("failedAttempts", 0).put("blockedUntil", 0L)
             storeRememberedCredentials(state, DEFAULT_DEVELOPER_ID, password, remember)
             vault.write(state)
             return "OK"
-        }
-
-        // Preserve the current local credential while migrating an old Developer
-        // ID to Kōrzova, but only when the entered password still verifies.
-        if (account == null && accounts.length == 1 &&
-            normalizedId == normalize(DEFAULT_DEVELOPER_ID)
-        ) {
-            val existing = accounts.optJSONObject(0)
-            val existingVerifier = existing?.optString("verifier", "").orEmpty()
-            if (existing != null && existingVerifier.isNotEmpty() &&
-                passwordHasher.verify(password, existingVerifier)
-            ) {
-                existing.put("id", cleanId).put("normalizedId", normalizedId)
-                account = existing
-            }
         }
 
         if (account == null) {
