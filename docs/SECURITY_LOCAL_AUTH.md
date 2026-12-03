@@ -17,6 +17,7 @@
 
 - Developer sign-in remains local and may work without Internet.
 - The Developer ID and password verifier are checked by native Android against the encrypted local vault.
+- After successful Developer sign-in, the same chibi stepping-stone journey and cinematic gate transition play; this visual journey does not perform Player Internet checks.
 - The password is never sent to a server or embedded in the HTML.
 
 ## 2. Native Android trust boundary
@@ -46,7 +47,8 @@ Authentication and connectivity checks must run in native Android code, not in H
 - If the Player ID is not in the local registry, the chibi cultivator traverses the broken stepping-stone path and stops at a randomly selected internal checkpoint: 70, 79, 85, or 90. These values are animation control points only; no numeric percentage is shown in the UI. The UI then presents a shaking **PLAYER ID NOT FOUND** dialog.
 - If the Player ID exists and connectivity remains validated, the chibi completes the path and the app proceeds to the existing Floating Menu step.
 - If Internet is disconnected during the animation, native Android detects it at the next checkpoint, stops the transition, and the UI presents the no-Internet dialog.
-- Developer sign-in does not use the Player chibi transition.
+- Successful Developer sign-in also plays the chibi stepping-stone journey, but it does not require Internet and does not invoke Player connectivity rechecks.
+- After either Player or Developer completes the successful chibi journey, the login panels collapse, the view pulls back and moves through the torii toward the moon, the screen fades fully to black, and the account-specific greeting appears in two stages: “Heaven has been shaken”, then “Kami mendengarkan keinginanmu” with the entered account ID. The greeting fades before Floating Menu is revealed.
 - A failed or interrupted Player sign-in must never proceed to Floating Menu.
 
 ## 5. Remembered state and sessions
@@ -92,6 +94,7 @@ This implementation has not been device-tested in this update. Do not describe i
 - A valid Player ID with validated Internet completes the path and proceeds to Floating Menu.
 - Missing Player IDs stop at one of the internal random checkpoints (70, 79, 85, 90), without showing numeric percentages.
 - Developer authentication remains local and works without Internet.
+- A valid Developer login plays the chibi route and shared cinematic greeting before Floating Menu, without Player Internet checks.
 - Incorrect credentials never proceed.
 - Player and Developer account types remain separate.
 - No plaintext Developer password or reusable credential is present in repository files, APK assets, logs, crash reports, or backups.
