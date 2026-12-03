@@ -4,42 +4,42 @@
 
 ## 1. Application flow
 
+### Exact post-login sequence
+
+The accepted application entry sequence is:
+
 ```text
-MWP Application
-└── Application Login
-    ├── Developer Account
-    └── Player Account
-        └── Floating Menu
-            └── Permission Handling
-                ├── Mini-Window Mode
-                └── Bubble Mode
-                    └── Homepage
-                        ├── Game
-                        │   └── Game Login Gate
-                        │       ├── Player ID
-                        │       ├── Local Game Password
-                        │       ├── Show / Hide Password
-                        │       └── Remember My Password
-                        │           └── Game Main Menu
-                        │               ├── New Game
-                        │               │   └── Character Customization
-                        │               │       ├── Appearance
-                        │               │       ├── Character Parts
-                        │               │       ├── Body Variants
-                        │               │       ├── Animation Preview
-                        │               │       └── Confirm Character
-                        │               │           └── Start New Game
-                        │               ├── Continue
-                        │               │   └── Load Existing Character
-                        │               │       └── Enter Game
-                        │               ├── Database / Bestiary
-                        │               ├── Market
-                        │               └── Game Settings
-                        ├── Daily Login Lounge
-                        ├── Database for Developer
-                        ├── Profile for Player
-                        └── Application Settings
+Application Launch
+→ Application Login (Player or Developer)
+→ Successful authentication
+→ Interactive Loading (the existing animated loading journey)
+→ Cinematic Transition (the existing success sequence)
+→ Floating Menu
+→ Initial Setup / Quick Actions
+→ Permission Handling
+   ├── Mini-Window Mode
+   └── Bubble Mode
+→ Homepage
+→ Game
+→ Game Login Gate
+→ Game Main Menu
 ```
+
+The interactive loading and cinematic transition are part of the successful Application Login handoff. They happen **before** the Floating Menu; they do not replace or skip it. The Floating Menu and its permission/setup step must be completed before the Homepage is entered.
+
+The Floating Menu is the installed `floating-control.html` experience. Its Device Status, Initial Setup, and Quick Actions sections remain part of that screen. Permission handling is a distinct step in the route, with Mini-Window Mode and Bubble Mode as the supported access modes. Do not send the user straight from the cinematic transition to Homepage.
+
+### Homepage order
+
+The Homepage entries must appear in this order:
+
+1. Game
+2. Daily Login Lounge
+3. Database for Developer
+4. Profile for Player
+5. Application Settings
+
+Selecting Game opens the separate Game Login Gate; it does not bypass the Game Main Menu.
 
 ## 2. Character Customization placement — mandatory rule
 
