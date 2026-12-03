@@ -1,79 +1,101 @@
-# Offline Application Authentication — Security Baseline
+# Application Login Authentication — Security Baseline
 
-**Status:** Security architecture and implementation gate. This document does not claim that offline authentication is implemented.
+**Status:** Requirements and implementation snapshot. This document distinguishes the current native implementation from future hardening work.
 
-## Scope
+## 1. Player and Developer authentication are different
 
-The Application Login Gate must authenticate Developer and Player accounts using data stored on the same device. Authentication must work without network access. The Login Gate UI is unchanged: do not add labels, instructions, status copy, or decorative text.
+### Player sign-in
 
-## Security target
+- Player sign-in requires Android to report a **validated Internet connection** at the moment of sign-in.
+- This is only a local connectivity gate. It does **not** contact a server, call an authentication API, send an account ID, perform DNS lookups, or transmit credentials.
+- After the connectivity gate passes, native Android checks whether the normalized Player ID exists in the app's local encrypted account vault.
+- A Player ID is accepted only when it is present in that local registry.
+- The native layer rechecks validated Internet during the visual transition and before allowing the next application flow. If connectivity is lost, the transition is stopped.
+- The WebView does not decide whether a Player ID exists or whether Internet is available. It receives only a result code from the native bridge and displays the corresponding visual state.
 
-Use OWASP MASVS as the mobile-app security baseline, especially MASVS-AUTH and MASVS-STORAGE. This is a strong engineering baseline, not a claim of certification, legal compliance, or equivalence to a regulated institution's audited environment.
+### Developer sign-in
 
-### 1. Native Android trust boundary
+- Developer sign-in remains local and may work without Internet.
+- The Developer ID and password verifier are checked by native Android against the encrypted local vault.
+- The password is never sent to a server or embedded in the HTML.
 
-Authentication must run in native Android code, not in the HTML mockup or JavaScript.
+## 2. Native Android trust boundary
 
+Authentication and connectivity checks must run in native Android code, not in HTML or JavaScript.
+
+- Player Internet checks use Android's `ConnectivityManager` and require `NET_CAPABILITY_INTERNET` plus `NET_CAPABILITY_VALIDATED`.
+- The app declares `ACCESS_NETWORK_STATE`; this is used to inspect the operating system's network state. It is not permission to send user credentials to a server.
+- Player ID matching is performed by `OfflineAuthManager` against the encrypted local vault.
 - Keep account records in app-private internal storage.
-- Use an encrypted database such as SQLCipher for sensitive local records.
-- Generate a random database-encryption key per installation.
-- Wrap that database key with an AES-256-GCM key generated in Android Keystore. Unwrap only when opening the database; keep plaintext key material transient and clear references when finished.
+- The current repository uses an AES-GCM encrypted local vault with a key held by Android Keystore. This is not SQLCipher.
 - Prefer StrongBox-backed Keystore when the device supports it. Detect and verify the actual security level at runtime; fall back to TEE-backed Keystore when StrongBox is unavailable. Never report StrongBox protection unless verified.
 - Do not use deprecated AndroidX EncryptedSharedPreferences as the foundation for new storage.
 
-### 2. Password verifier
+## 3. Password verifier
 
+- The current password-verifier flow applies to Developer credentials.
 - Never store or embed plaintext passwords in source, assets, logs, analytics, backups, or the APK.
-- Store a unique cryptographically random salt and an Argon2id verifier for each account.
-- Minimum Argon2id profile: 19 MiB memory, 2 iterations, parallelism 1. Benchmark on supported devices and raise costs where practical without making legitimate login unusable.
-- Keep algorithm name, parameters, salt, and verifier in the encrypted local database.
-- Compare verifier bytes in constant time.
-- Keep any optional pepper separate from the database and protect it with a non-exportable Keystore HMAC key. Treat it as defense in depth, not a replacement for Argon2id.
+- Store a unique cryptographically random salt and an Argon2id verifier for each Developer account.
+- Keep algorithm name, parameters, salt, and verifier in the encrypted local vault.
 - Do not replace Argon2id with plain SHA-256 or a fast general-purpose hash.
 
-### 3. Login and session behavior
+## 4. Login and transition behavior
 
-- Resolve the account by normalized account ID, then verify the supplied password against its stored verifier.
-- Use generic authentication failure behavior; do not disclose whether an account ID exists.
-- Apply increasing local delays after repeated failures. This is a friction control, not a guarantee against a device owner who can modify app data or reinstall a modified build.
+- Native Android returns distinct outcomes for validated-Internet failure, missing Player ID, successful authentication, and local authentication errors.
+- If Player Internet is unavailable at sign-in, the UI presents a shaking **NO INTERNET DETECTED** dialog.
+- If the Player ID is not in the local registry, the chibi cultivator traverses the broken stepping-stone path and stops at a randomly selected internal checkpoint: 70, 79, 85, or 90. These values are animation control points only; no numeric percentage is shown in the UI. The UI then presents a shaking **PLAYER ID NOT FOUND** dialog.
+- If the Player ID exists and connectivity remains validated, the chibi completes the path and the app proceeds to the existing Floating Menu step.
+- If Internet is disconnected during the animation, native Android detects it at the next checkpoint, stops the transition, and the UI presents the no-Internet dialog.
+- Developer sign-in does not use the Player chibi transition.
+- A failed or interrupted Player sign-in must never proceed to Floating Menu.
+
+## 5. Remembered state and sessions
+
+- Remember Me must not persist the raw password. Prefer remembering the account ID and requiring the password again.
 - Keep authenticated state in memory. Clear it on logout, process/session expiry, and relevant security failures.
-- Remember Me must not persist the raw password. Prefer remembering the account ID and requiring the password again. If a persistent trusted session is later required, use a revocable, short-lived, device-bound credential protected by Keystore and explicit product/security review.
 - Do not treat a locally stored boolean such as `isLoggedIn=true` as proof of authentication.
 
-### 4. Provisioning the initial Developer account
+## 6. Provisioning and Player ID registry
 
+- Player IDs must be present in the app's local registry before Player sign-in can succeed.
+- The current Player registration method can add a Player ID to the local vault. If Player IDs are intended to be issued only by the Developer, this registration path must be restricted or replaced with a trusted provisioning/import flow before release.
 - Provision the initial Developer credential locally during a trusted first-run setup or a controlled offline provisioning step.
-- The real password must be entered into the provisioning flow and immediately converted into an Argon2id verifier. Do not put the password, a reusable password hash, or a fixed pepper in Git.
+- The real Developer password must be entered into the provisioning flow and immediately converted into an Argon2id verifier. Do not put the password, a reusable password hash, or a fixed pepper in Git.
 - Do not ship a universal Developer password or shared credential across installations.
-- If an account is reset, replace its verifier through an authenticated local administration flow and invalidate existing sessions.
 
-### 5. Backup, recovery, and tamper considerations
+## 7. Backup, recovery, and tamper considerations
 
-- Exclude database files, wrapped keys, credential verifiers, and session material from Android cloud/device backup unless a separately reviewed recovery design exists.
+- Exclude the local vault, wrapped keys, credential verifiers, and session material from Android cloud/device backup unless a separately reviewed recovery design exists.
 - Treat restore to another device as a fresh installation requiring local provisioning; Keystore-bound keys are not portable.
-- Detect database corruption and fail closed. Never silently create a new Developer account or bypass authentication.
+- Detect vault corruption and fail closed. Never silently create a new Developer account or bypass authentication.
 - Consider root/debugger/tampering signals as risk indicators only; they are not reliable proof that a device is secure.
-- A user with full control of a device can patch a fully offline app or alter its local state. StrongBox/TEE and encrypted storage raise the cost of attacks but cannot provide the same trust boundary as server-side verification on a separately controlled system.
+- A user with full control of a device can patch a fully local app or alter its local state. StrongBox/TEE and encrypted storage raise the cost of attacks but cannot make a local-only account registry equivalent to server-side verification on a separately controlled system.
 
-## Current repository implementation gate
+## 8. Current repository implementation snapshot
 
-The current MWP `main` branch contains the Login Gate as `docs/mockups/application-login.html`, plus navigation/design documentation and game assets. The HTML is a UI mockup: its current Continue/loading interaction is simulated and does not verify credentials against a local account database.
+Relevant implementation paths on `main`:
 
-The repository tree does not contain an MWP Android application module, app manifest, native authentication implementation, or production database layer. The only Android project paths are under `reference/merzkava-pocket/review-apk/`, which is a reference snapshot and must not be mistaken for the MWP app runtime or modified as if it were the MWP implementation.
+- `android/app/src/main/java/com/mwp/android/MainActivity.kt` — native bridge and worker-thread handling.
+- `android/app/src/main/java/com/mwp/android/NetworkAvailability.kt` — validated Internet state check; no server request.
+- `android/app/src/main/java/com/mwp/android/security/OfflineAuthManager.kt` — local Player ID and Developer credential checks.
+- `android/app/src/main/java/com/mwp/android/security/EncryptedLocalVault.kt` and `HardwareKeyVault.kt` — encrypted local vault and Keystore key handling.
+- `android/app/src/main/assets/index.html` — Login Gate presentation, chibi stepping-stone animation, and error dialogs. Authentication decisions are not implemented here.
 
-Therefore, implementing genuine Android Keystore-backed offline authentication in the current Login Gate mockup would be misleading and insecure. The native MWP application module must exist first; then implement this design in that module and connect the existing UI without adding any Login Gate text.
+This implementation has not been device-tested in this update. Do not describe it as production-certified or as a remote/server authentication system.
 
-## Acceptance tests for the native implementation
+## 9. Acceptance tests
 
-- Works in airplane mode after local provisioning.
-- Correct Developer credentials proceed to the existing Floating Menu step.
+- Player sign-in is denied when Android does not report validated Internet.
+- Player sign-in is denied if the ID is absent from the local registry.
+- No Player ID or password is transmitted to any server.
+- Disconnecting Internet during the chibi transition stops the transition and shows the no-Internet dialog.
+- A valid Player ID with validated Internet completes the path and proceeds to Floating Menu.
+- Missing Player IDs stop at one of the internal random checkpoints (70, 79, 85, 90), without showing numeric percentages.
+- Developer authentication remains local and works without Internet.
 - Incorrect credentials never proceed.
 - Player and Developer account types remain separate.
-- No plaintext password or reusable credential is present in repository files, APK assets, logs, crash reports, or backups.
-- Database contents are unreadable without the installation's Keystore-protected key.
-- Runtime reports StrongBox only when the key's actual security level is StrongBox; otherwise it accurately reports TEE/software fallback internally.
-- Repeated failures trigger increasing delays without creating a permanent lockout that cannot be recovered offline.
-- No new text or visual elements are added to the Login Gate.
+- No plaintext Developer password or reusable credential is present in repository files, APK assets, logs, crash reports, or backups.
+- Vault contents are unreadable without the installation's Keystore-protected key.
 
 ## References
 
@@ -81,4 +103,4 @@ Therefore, implementing genuine Android Keystore-backed offline authentication i
 - OWASP MASVS Authentication: https://mas.owasp.org/MASVS/07-MASVS-AUTH/
 - OWASP MASVS Storage: https://mas.owasp.org/MASVS/05-MASVS-STORAGE/
 - Android Keystore system: https://developer.android.com/privacy-and-security/keystore
-- Android EncryptedSharedPreferences API (deprecated): https://developer.android.com/reference/androidx/security/crypto/EncryptedSharedPreferences
+- Android network capabilities: https://developer.android.com/reference/android/net/NetworkCapabilities
