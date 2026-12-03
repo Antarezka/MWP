@@ -1,0 +1,7 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src data:; style-src 'unsafe-inline'; script-src 'unsafe-inline'; connect-src 'none'; object-src 'none'; base-uri 'none'">
+<meta name="theme-color" content="#000103"><title>Donate</title>
+<style>*{box-sizing:border-box}html,body{margin:0;width:100%;height:100%;background:#000103}body{display:grid;place-items:center;min-height:100svh}.qr-frame{width:min(76vw,320px);aspect-ratio:1;background:#fff;padding:10px;border-radius:3px;box-shadow:0 0 32px #ffffff12}.qr-frame img{display:block;width:100%;height:100%;image-rendering:pixelated}</style></head>
+<body><main class="qr-frame"><img id="donate-qr" alt="Scan to open the hidden MWP page"></main>
+<script>try{const src=window.MWPNative&&window.MWPNative.donateQrDataUrl();if(src)document.getElementById('donate-qr').src=src;}catch(_){}</script></body></html>
