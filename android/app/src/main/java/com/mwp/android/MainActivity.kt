@@ -97,7 +97,7 @@ class MainActivity : Activity() {
         loadRequestedRoute(intent)
     }
 
-    override fun onNewIntent(intent: android.content.Intent?) {
+    override fun onNewIntent(intent: android.content.Intent) {
         super.onNewIntent(intent)
         setIntent(intent)
         if (!::webView.isInitialized || !isDonateRoomIntent(intent)) return
