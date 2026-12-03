@@ -126,6 +126,9 @@ button,input{font:inherit}
 .permission-row{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:11px 0;border-top:1px solid #345d6330;font:12px Arial;text-align:left}
 .permission-row strong{color:var(--teal)}
 .flow-back{margin-top:13px;border:1px solid var(--teal);background:transparent;color:var(--teal);padding:9px 15px;border-radius:4px;font:700 10px Arial;letter-spacing:1px;cursor:pointer}
+.donate-entry{display:flex;align-items:center;justify-content:center;gap:9px;width:100%;min-height:44px;margin-top:13px;border:1px solid #e97220;border-radius:5px;background:#34383b;color:#fff1ca;font:700 11px Arial,sans-serif;letter-spacing:3px;cursor:pointer}
+.donate-entry span{color:#f67d22;font-size:20px;line-height:1}
+.donate-entry:focus-visible{outline:2px solid #f67d22;outline-offset:3px}
 
 .auth-error-overlay{display:none;position:fixed;inset:0;z-index:30;place-items:center;padding:22px;background:rgba(7,13,17,.72);backdrop-filter:blur(3px)}
 .auth-error-overlay.active{display:grid}
@@ -453,6 +456,7 @@ button,input{font:inherit}
 <div class="permission-row"><span><strong>Bubble mode</strong><br>Movable floating bubble</span><input type="checkbox" aria-label="Enable bubble mode"></div>
 <p>System overlay permission can be requested when this feature is implemented in the Android app.</p>
 <button class="flow-back" id="back-to-login" type="button">BACK TO LOGIN</button>
+<button class="donate-entry" id="donate-entry" type="button"><span aria-hidden="true">♡</span> DONATE</button>
 </section>
 
 <div class="auth-error-overlay" id="auth-error" aria-hidden="true">
@@ -812,6 +816,11 @@ $('back-to-login').addEventListener('click',()=>{
  $('next-flow').classList.remove('active');
  $('login-flow').style.display='';
  registrationMode=false;
+});
+$('donate-entry').addEventListener('click',()=>{
+ if(window.MWPNative&&window.MWPNative.openDonateQr){
+  window.MWPNative.openDonateQr();
+ }
 });
 })();
 </script>
