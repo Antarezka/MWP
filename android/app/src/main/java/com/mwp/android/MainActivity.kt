@@ -260,6 +260,7 @@ class MainActivity : Activity() {
                     .put("rememberedDeveloperId", "")
                     .put("rememberedDeveloperPassword", "")
                     .put("hasDeveloperAccounts", false)
+                    .put("requiresDeveloperPasswordSetup", true)
                     .toString()
             }
         }
