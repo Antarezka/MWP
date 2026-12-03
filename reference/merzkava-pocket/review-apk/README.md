@@ -47,26 +47,12 @@ Anime.js 4.x owns access pacing, the Pocket Transition, screen transitions, Spla
 
 ## Build
 
-The GitHub Actions workflow builds an installable APK using one persistent signing certificate and a monotonically increasing Android `versionCode`. Updates to `review-apk/**` or `docs/game/**` trigger a new APK, so economy catalogue/specification edits are included in the next package. Android installs the downloaded APK over the existing app when the package ID and signing certificate match; app-private data (including WebView local storage, economy saves, player data and preferences) is retained during a normal package update. The in-app updater is available at the bottom of Settings under Pocket Update. Its compact disclosure shows the installed and latest build, release notes, APK size, and remaining internal storage; Pocket can download the release, verify its SHA-256 digest, and open Android's package installer. A themed native Android notification appears in the device notification shade once per newly detected build. Normal signed updates preserve app-private data.
-
-### One-time signing setup (required)
-
-Create one Android upload keystore and keep it permanently. Add these four GitHub repository Actions secrets under **Settings → Secrets and variables → Actions**:
-
-- `POCKET_KEYSTORE_BASE64` — the keystore file encoded as Base64
-- `POCKET_STORE_PASSWORD` — keystore password
-- `POCKET_KEY_ALIAS` — key alias
-- `POCKET_KEY_PASSWORD` — key password
-
-The workflow stops if these secrets are missing; it must never silently generate a different key for a later build. Keep a secure offline backup of the keystore and passwords. If the signing key is lost, Android will reject in-place updates signed with a replacement key.
-
-**Important migration note:** earlier review builds were signed with GitHub runner-generated debug keys. Those keys were not persisted by the old workflow, so an already-installed APK from that old pipeline may not accept the first persistent-key build as an in-place update. That first transition may require one uninstall/reinstall. After the persistent key is configured and its first APK is installed, subsequent builds can be installed over it without uninstalling and without clearing app data.
+The GitHub Actions workflow builds an installable APK and increments the Android `versionCode`. Updates to `review-apk/**` or `docs/game/**` trigger a new APK, so economy catalogue/specification edits are included in the next package. Android installs the downloaded APK over the existing app when the package ID and signing certificate match; app-private data (including WebView local storage, economy saves, player data and preferences) is retained during a normal package update. The in-app updater is available at the bottom of Settings under Pocket Update. Its compact disclosure shows the installed and latest build, release notes, APK size, and remaining internal storage; Pocket can download the release, verify its SHA-256 digest, and open Android's package installer. A themed native Android notification appears in the device notification shade once per newly detected build. Normal signed updates preserve app-private data.
 
 The APK filename remains:
 
 `Merzkava-Pocket-v.0.01.007-xxxx.apk`
-
-CI no longer relies on a runner-generated debug key. It requires the persistent signing secrets listed above and fails before packaging if they are absent. The APK currently bundles the economy JSON catalogue data; the other catalogue and progression documents remain design/source material until their respective gameplay runtimes are implemented.
+ The APK currently bundles the economy JSON catalogue data; the other catalogue and progression documents remain design/source material until their respective gameplay runtimes are implemented.
 
 
 ## Daily Login live weather (no GPS)
