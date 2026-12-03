@@ -267,6 +267,61 @@ button,input{font:inherit}
 .enter-homepage{width:100%;min-height:43px;margin-top:15px;border:1px solid #718f80;border-radius:4px;background:linear-gradient(120deg,#c6c5a8,#7e9888);color:#1b2c27;font:800 10px Arial,sans-serif;letter-spacing:.2em}
 @media(max-width:370px){.mwp-jh-hero{height:210px}.mwp-jh-title{font-size:52px}.mwp-jh-grid{gap:7px}.mwp-jh-tile{padding:11px}.mwp-jh-wide{gap:9px}.mwp-jh-wide .mwp-jh-tile-meta{font-size:6px;letter-spacing:.08em}}
 @media(prefers-reduced-motion:reduce){.mwp-jh-cloud,.mwp-jh-bird{animation:none!important}.homepage-flow.active{animation:none}}
+
+/* MWP Application Settings + classic vinyl audio player */
+.mwp-settings{display:none;position:fixed;inset:0;z-index:82;overflow-y:auto;overscroll-behavior:contain;background:linear-gradient(160deg,#101b1d,#1a2929 52%,#101719);color:#e7dcc4;font-family:Georgia,"Noto Serif",serif;padding:calc(18px + env(safe-area-inset-top)) 16px calc(88px + env(safe-area-inset-bottom))}
+.mwp-settings.active{display:block;animation:mwp-settings-in .42s ease both}
+@keyframes mwp-settings-in{from{opacity:0;transform:translateY(10px);filter:blur(3px)}to{opacity:1;transform:translateY(0);filter:blur(0)}}
+.mwp-settings-head{display:flex;align-items:center;gap:13px;max-width:560px;margin:0 auto 20px}
+.mwp-settings-back{width:38px;height:38px;flex:none;border:1px solid #a98d5b66;background:#172426;color:#d2b77f;font-size:20px}
+.mwp-settings-heading{flex:1}.mwp-settings-kicker{font:8px Arial,sans-serif;letter-spacing:3px;color:#b79b68}.mwp-settings-title{margin:4px 0 0;font-size:24px;font-weight:400;letter-spacing:1px}
+.mwp-audio-card{max-width:560px;margin:0 auto 18px;border:1px solid #a98d5b66;background:linear-gradient(145deg,#243333eF,#111b1df5);box-shadow:0 15px 38px #0005,inset 0 0 0 4px #ffffff05;overflow:hidden}
+.mwp-audio-card-head{display:flex;justify-content:space-between;align-items:center;padding:15px 16px;border-bottom:1px solid #c2a66d2b}
+.mwp-audio-card-head strong{font:10px Arial,sans-serif;letter-spacing:2px;color:#e0c58d}.mwp-audio-card-head small{font:8px Arial,sans-serif;letter-spacing:1px;color:#82918a}
+.mwp-audio-stage{padding:19px 16px 15px;display:grid;grid-template-columns:minmax(0,1fr) 104px;gap:14px;align-items:center}
+.mwp-turntable{position:relative;width:min(100%,270px);aspect-ratio:1.42;border-radius:8px;background:linear-gradient(145deg,#43504a,#182323 48%,#101718);border:1px solid #8d805f88;box-shadow:inset 0 2px 8px #ffffff16,0 8px 18px #0005;display:grid;place-items:center}
+.mwp-platter{position:relative;width:min(78%,190px);aspect-ratio:1;border-radius:50%;background:radial-gradient(circle,#7d8178 0 3%,#202627 4% 8%,#3a4140 9% 10%,#171d1e 11% 100%);box-shadow:0 0 0 7px #111819,0 0 0 8px #a48b5d88,0 5px 13px #000a;display:grid;place-items:center}
+.mwp-vinyl-disc{position:relative;width:93%;height:93%;border-radius:50%;background:repeating-radial-gradient(circle at 50% 50%,#101516 0 2px,#252c2b 2.5px 3px,#111718 3.5px 5px);box-shadow:inset 0 0 14px #000;display:grid;place-items:center;transform:rotate(0deg);will-change:transform}
+.mwp-vinyl-disc:after{content:"";position:absolute;inset:7%;border:1px solid #ffffff0d;border-radius:50%}
+.mwp-vinyl-label{position:relative;z-index:1;width:36%;aspect-ratio:1;border-radius:50%;background:radial-gradient(circle,#e7d4a2 0 3%,#9b3d2b 4% 10%,#d8c28e 11% 100%);border:2px solid #e7d6ab;box-shadow:0 0 0 2px #332a1c;color:#422f24;display:grid;place-items:center;text-align:center;padding:4px;font:700 6px/1.2 Arial,sans-serif;letter-spacing:.5px}
+.mwp-spindle{position:absolute;z-index:3;width:7px;height:7px;border-radius:50%;background:#d8c28e;border:1px solid #66583e}
+.mwp-tonearm{position:absolute;z-index:4;right:8%;top:9%;width:42%;height:10px;transform-origin:88% 50%;transform:rotate(-18deg);transition:transform .72s cubic-bezier(.2,.7,.2,1)}
+.mwp-tonearm-pivot{position:absolute;right:0;top:-5px;width:20px;height:20px;border-radius:50%;background:radial-gradient(circle,#d6c18c 0 18%,#5d5748 22% 52%,#171c1c 56%);border:1px solid #b49a64}
+.mwp-tonearm-arm{position:absolute;right:12px;top:3px;width:calc(100% - 16px);height:4px;border-radius:5px;background:linear-gradient(#d8d1bb,#777a70 55%,#252b29);box-shadow:0 1px 2px #000}
+.mwp-tonearm-head{position:absolute;left:0;top:0;width:17px;height:10px;border-radius:2px;background:#bba16b;border:1px solid #332f25;transform:rotate(-10deg)}
+.mwp-tonearm-tip{position:absolute;left:2px;bottom:-4px;width:2px;height:5px;background:#eee1b9}
+.mwp-audio-card.is-playing .mwp-tonearm,.mwp-audio-card.is-starting .mwp-tonearm{transform:rotate(9deg)}
+.mwp-turntable-controls{display:flex;flex-direction:column;gap:9px;align-items:stretch}
+.mwp-audio-status-light{width:7px;height:7px;border-radius:50%;background:#59675e;box-shadow:0 0 0 3px #ffffff09;align-self:flex-end}
+.mwp-audio-card.is-playing .mwp-audio-status-light{background:#d6b66e;box-shadow:0 0 10px #d6b66e}
+.mwp-audio-main-button{min-height:43px;border:1px solid #c2a66d;background:linear-gradient(135deg,#d8c394,#8f7042);color:#1b211e;font:800 9px Arial,sans-serif;letter-spacing:1.4px}
+.mwp-audio-main-button:disabled{opacity:.45}
+.mwp-audio-secondary{min-height:34px;border:1px solid #b49a6455;background:#172323;color:#d7c49a;font:8px Arial,sans-serif;letter-spacing:1px}
+.mwp-audio-now{padding:0 17px 15px;text-align:center}
+.mwp-audio-now small{display:block;font:8px Arial,sans-serif;letter-spacing:2px;color:#8d9b8e}
+.mwp-audio-now strong{display:block;margin-top:5px;color:#f0dfbd;font-size:16px;font-weight:400;overflow-wrap:anywhere}
+.mwp-audio-now span{display:block;margin-top:5px;color:#b49a64;font:8px Arial,sans-serif;letter-spacing:1.5px}
+.mwp-audio-progress{width:100%;height:3px;margin-top:12px;background:#ffffff18;appearance:none}
+.mwp-audio-progress::-webkit-progress-bar{background:#ffffff18}.mwp-audio-progress::-webkit-progress-value{background:#c5a66b}
+.mwp-audio-volumes{display:grid;grid-template-columns:1fr 1fr;gap:12px;padding:14px 17px;border-top:1px solid #c2a66d2b}
+.mwp-audio-volumes label{font:8px Arial,sans-serif;letter-spacing:1px;color:#b7b39d}
+.mwp-audio-volumes output{float:right;color:#e2c98f}
+.mwp-audio-volumes input{width:100%;accent-color:#c3a46b;margin:10px 0 0}
+.mwp-audio-library{padding:16px;border-top:1px solid #c2a66d2b}
+.mwp-audio-library-head{display:flex;justify-content:space-between;align-items:center;margin-bottom:12px}
+.mwp-audio-library-head strong{font:9px Arial,sans-serif;letter-spacing:2px;color:#ddc48f}
+.mwp-audio-library-head small{font:8px Arial,sans-serif;color:#8a998e}
+.mwp-audio-track-list{display:grid;gap:7px}
+.mwp-audio-track{display:flex;align-items:center;gap:10px;width:100%;padding:9px;border:1px solid #a98d5b33;background:#182424;color:#e0d3b8;text-align:left}
+.mwp-audio-track.selected{border-color:#c5a66b;background:#2b3029}
+.mwp-audio-track-index{width:28px;height:28px;display:grid;place-items:center;border:1px solid #a98d5b55;color:#c5a66b;font:9px Arial,sans-serif}
+.mwp-audio-track-copy{flex:1;min-width:0}.mwp-audio-track-copy strong{display:block;font:10px Arial,sans-serif;overflow-wrap:anywhere}.mwp-audio-track-copy small{display:block;margin-top:4px;color:#87948b;font:8px Arial,sans-serif}
+.mwp-audio-track-state{font:9px Arial,sans-serif;color:#c5a66b}
+.mwp-audio-empty{padding:15px;border:1px dashed #a98d5b55;color:#9ca89b;font:9px/1.7 Arial,sans-serif;text-align:center}
+.mwp-audio-format{margin:13px 0 0;color:#839187;font:8px/1.7 Arial,sans-serif;text-align:center}
+@media(max-width:390px){.mwp-audio-stage{grid-template-columns:minmax(0,1fr) 88px;gap:9px;padding:14px 10px 12px}.mwp-turntable{width:100%}.mwp-audio-main-button{font-size:8px}.mwp-audio-volumes{gap:8px;padding:12px}}
+@media(prefers-reduced-motion:reduce){.mwp-settings.active{animation:none}.mwp-tonearm{transition:none}}
+
 </style>
 </head>
 <body>
@@ -968,6 +1023,14 @@ let homeToastTimer=0;
 document.querySelectorAll('[data-home-entry]').forEach(button=>{
  button.addEventListener('click',()=>{
   const key=button.dataset.homeEntry||'home';
+  if(key==='settings'){
+   const homepage=$('homepage-flow'),settings=$('mwp-settings');
+   homepage.classList.remove('active');homepage.setAttribute('aria-hidden','true');
+   settings.classList.add('active');settings.setAttribute('aria-hidden','false');
+   document.querySelectorAll('.mwp-jh-nav').forEach(item=>item.classList.toggle('active',item.dataset.homeEntry==='settings'));
+   settings.querySelector('#mwp-settings-back')?.focus();
+   return;
+  }
   const toast=$('mwp-jh-toast');
   toast.textContent=homeEntryMessages[key]||'Menu selected.';
   toast.classList.add('show');
@@ -986,6 +1049,80 @@ $('donate-entry').addEventListener('click',()=>{
  }
 });
 })();
+
+/* MWP standard HTMLAudioElement vinyl player. No CRIWare dependency. */
+(()=>{
+ const settings=document.getElementById("mwp-settings"),home=document.getElementById("homepage-flow");
+ const card=document.getElementById("mwp-audio-card"),disc=document.getElementById("mwp-vinyl-disc");
+ if(!settings||!card||!disc)return;
+ const $=id=>document.getElementById(id);
+ const tracks=[]; // Populate only when the user supplies BGM files in audio/bgm.
+ const allowed={opus:["audio/ogg; codecs=\\"opus\\"","audio/ogg"],ogg:["audio/ogg; codecs=\\"vorbis\\"","audio/ogg"],m4a:["audio/mp4; codecs=\\"mp4a.40.2\\"","audio/mp4"],mp3:["audio/mpeg"]};
+ const audioProbe=document.createElement("audio");
+ const supported=ext=>(allowed[ext]||[]).some(type=>audioProbe.canPlayType(type)!=="");
+ const read=(key,fallback)=>{try{const n=localStorage.getItem(key);return n===null?fallback:Number(n)}catch{return fallback}};
+ const write=(key,value)=>{try{localStorage.setItem(key,String(value))}catch{}};
+ let musicVolume=Math.max(0,Math.min(100,read("mwp-audio-volume",68))),sfxVolume=Math.max(0,Math.min(100,read("mwp-sfx-volume",76)));
+ const music=new Audio();music.preload="metadata";music.loop=false;music.volume=musicVolume/100;
+ const needleSfx=new Audio("audio/sfx/needle-drop.mp3"),placeSfx=new Audio("audio/sfx/record-placement.mp3"),crackle=new Audio("audio/sfx/vinyl-surface-noise.ogg");
+ [needleSfx,placeSfx,crackle].forEach(a=>{a.preload="auto";a.volume=sfxVolume/100});
+ crackle.loop=true;
+ let selected=-1,playing=false,starting=false,fadeToken=0,raf=0,angle=0,speed=0,targetSpeed=0,lastFrame=0;
+ const reduced=()=>window.matchMedia?.("(prefers-reduced-motion: reduce)").matches??false;
+ const title=$("mwp-audio-title"),status=$("mwp-audio-status"),toggle=$("mwp-audio-toggle"),list=$("mwp-audio-track-list"),progress=$("mwp-audio-progress");
+ const state=()=>{card.classList.toggle("is-playing",playing);card.classList.toggle("is-starting",starting);toggle.textContent=playing||starting?"LIFT NEEDLE":"LOWER NEEDLE";status.textContent=playing?"PLAYING · VINYL IN MOTION":starting?"STYLUS CONTACT · PREPARING":"NEEDLE LIFTED · READY"};
+ const setVolume=()=>{music.volume=musicVolume/100;[needleSfx,placeSfx,crackle].forEach(a=>a.volume=sfxVolume/100)};
+ function playSfx(audio){if(!sfxVolume)return;try{audio.currentTime=0;audio.play().catch(()=>{})}catch{}}
+ function motion(now){raf=0;if(!lastFrame)lastFrame=now;const dt=Math.min(.05,(now-lastFrame)/1000);lastFrame=now;speed+=(targetSpeed-speed)*(1-Math.exp(-dt/(targetSpeed>speed?.48:.32)));angle=(angle+speed*dt*6)%360;disc.style.transform="rotate("+angle+"deg)";if(Math.abs(targetSpeed-speed)>.15||targetSpeed>0)raf=requestAnimationFrame(motion);else{speed=0;lastFrame=0}}
+ function setSpin(on){targetSpeed=on&&!reduced()?33.333:0;if(!raf&&(targetSpeed>0||speed>.15)){lastFrame=0;raf=requestAnimationFrame(motion)}}
+ function stopCrackle(){crackle.pause();try{crackle.currentTime=0}catch{}}
+ function fade(audio,to,duration,token){return new Promise(resolve=>{const from=audio.volume,start=performance.now();const step=now=>{if(token!==fadeToken){resolve();return}const p=Math.min(1,(now-start)/duration);audio.volume=from+(to-from)*p;if(p<1)requestAnimationFrame(step);else resolve()};requestAnimationFrame(step)})}
+ function choose(index,manual=false){if(!tracks.length)return;if(index<0)index=tracks.length-1;if(index>=tracks.length)index=0;const wasPlaying=playing||starting;fadeToken++;music.pause();stopCrackle();playing=false;starting=false;selected=index;music.src=tracks[index].src;music.load();title.textContent=tracks[index].title;$("mwp-vinyl-label").innerHTML="MWP<br>"+String(index+1).padStart(2,"0")+"<br>33⅓ RPM";render();state();if(manual){playSfx(placeSfx);animateRecordPlacement(index)}if(wasPlaying&&!manual)startPlayback()}
+ function animateRecordPlacement(index){if(reduced())return;const source=list.querySelector('[data-track-index="'+index+'"]');const target=disc.getBoundingClientRect();if(!source||!target.width)return;const from=source.getBoundingClientRect(),ghost=document.createElement("div");ghost.className="mwp-vinyl-disc";ghost.style.cssText="position:fixed;z-index:1200;left:"+from.left+"px;top:"+from.top+"px;width:42px;height:42px;pointer-events:none";document.body.append(ghost);const dx=target.left+target.width/2-(from.left+from.width/2),dy=target.top+target.height/2-(from.top+from.height/2);ghost.animate([{transform:"translate(0,0) scale(.65) rotate(0deg)",opacity:1},{transform:"translate("+dx+"px,"+dy+"px) scale(1.25) rotate(270deg)",opacity:.9}],{duration:680,easing:"cubic-bezier(.2,.7,.2,1)"}).onfinish=()=>ghost.remove()}
+ function render(){if(!tracks.length){list.innerHTML='<div class="mwp-audio-empty">Your record rack is waiting for your music files.<br>Upload your own tracks to the GitHub BGM folder when ready.</div>';$("mwp-audio-count").textContent="0 RECORDS";return}list.innerHTML=tracks.map((track,i)=>'<button class="mwp-audio-track '+(i===selected?"selected":"")+'" type="button" data-track-index="'+i+'"><span class="mwp-audio-track-index">'+String(i+1).padStart(2,"0")+'</span><span class="mwp-audio-track-copy"><strong>'+escapeText(track.title)+'</strong><small>'+track.extension.toUpperCase()+' · '+(i===selected?"ON PLATTER":"RECORD")+'</small></span><span class="mwp-audio-track-state">'+(i===selected?"◉":"＋")+'</span></button>').join("");$("mwp-audio-count").textContent=tracks.length+" RECORD"+(tracks.length===1?"":"S")}
+ function escapeText(value){return String(value).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]))}
+ async function startPlayback(){if(selected<0||!tracks.length)return false;fadeToken++;const token=fadeToken;starting=true;state();playSfx(needleSfx);await new Promise(resolve=>{let done=false;const finish=()=>{if(done)return;done=true;needleSfx.removeEventListener("ended",finish);resolve()};needleSfx.addEventListener("ended",finish,{once:true});setTimeout(finish,1100)});if(token!==fadeToken)return false;try{music.volume=0;await music.play();playing=true;starting=false;state();setSpin(true);crackle.volume=sfxVolume/100*.16;if(sfxVolume)crackle.play().catch(()=>{});await fade(music,musicVolume/100,700,token);return true}catch{starting=false;state();return false}}
+ async function pausePlayback(){fadeToken++;const token=fadeToken;starting=false;playing=false;state();await fade(music,0,360,token);music.pause();music.volume=musicVolume/100;stopCrackle();setSpin(false);state()}
+ toggle.addEventListener("click",()=>{if(playing||starting)pausePlayback();else startPlayback()});
+ $("mwp-audio-prev").addEventListener("click",()=>choose(selected-1,true));
+ $("mwp-audio-next").addEventListener("click",()=>choose(selected+1,true));
+ list.addEventListener("click",event=>{const button=event.target.closest("[data-track-index]");if(!button)return;choose(Number(button.dataset.trackIndex),true)});
+ music.addEventListener("ended",()=>{if(!tracks.length)return;const next=(selected+1)%tracks.length;choose(next,false);startPlayback()});
+ music.addEventListener("timeupdate",()=>{if(Number.isFinite(music.duration)&&music.duration>0)progress.value=music.currentTime/music.duration*100});
+ music.addEventListener("error",()=>{playing=false;starting=false;stopCrackle();setSpin(false);status.textContent="THIS RECORD COULD NOT BE DECODED";state()});
+ $("mwp-music-volume").value=musicVolume;$("mwp-sfx-volume").value=sfxVolume;$("mwp-music-volume-value").textContent=musicVolume+"%";$("mwp-sfx-volume-value").textContent=sfxVolume+"%";
+ $("mwp-music-volume").addEventListener("input",event=>{musicVolume=Number(event.target.value);music.volume=musicVolume/100;$("mwp-music-volume-value").textContent=musicVolume+"%";write("mwp-audio-volume",musicVolume)});
+ $("mwp-sfx-volume").addEventListener("input",event=>{sfxVolume=Number(event.target.value);setVolume();$("mwp-sfx-volume-value").textContent=sfxVolume+"%";write("mwp-sfx-volume",sfxVolume)});
+ render();state();
+ window.addEventListener("pagehide",()=>{fadeToken++;music.pause();stopCrackle();if(raf)cancelAnimationFrame(raf)});
+ window.MWP_AUDIO_FORMAT_SUPPORT=Object.fromEntries(["opus","m4a","mp3","ogg"].map(ext=>[ext,supported(ext)]));
+})();
+document.getElementById("mwp-settings-back")?.addEventListener("click",()=>{
+ const settings=document.getElementById("mwp-settings"),home=document.getElementById("homepage-flow");
+ settings.classList.remove("active");settings.setAttribute("aria-hidden","true");home.classList.add("active");home.setAttribute("aria-hidden","false");
+ document.querySelectorAll(".mwp-jh-nav").forEach(item=>item.classList.remove("active"));
+ const homeNav=document.querySelector('.mwp-jh-nav[data-home-entry="home"]');if(homeNav)homeNav.classList.add("active");
+});
+
 </script>
+
+<section class="mwp-settings" id="mwp-settings" aria-label="Application Settings" aria-hidden="true">
+ <header class="mwp-settings-head"><button class="mwp-settings-back" id="mwp-settings-back" type="button" aria-label="Back to homepage">‹</button><div class="mwp-settings-heading"><div class="mwp-settings-kicker">系统设置 · PREFERENCES</div><h1 class="mwp-settings-title">Application Settings</h1></div></header>
+ <article class="mwp-audio-card" id="mwp-audio-card">
+  <div class="mwp-audio-card-head"><strong>CLASSIC AUDIO PLAYER</strong><small>MERZKAVA · ANALOG ARCHIVE</small></div>
+  <div class="mwp-audio-stage">
+   <div class="mwp-turntable" aria-label="Animated vinyl turntable">
+    <div class="mwp-platter"><div class="mwp-vinyl-disc" id="mwp-vinyl-disc"><div class="mwp-vinyl-label" id="mwp-vinyl-label">MWP<br>RECORD<br>33⅓ RPM</div></div></div>
+    <div class="mwp-spindle"></div>
+    <div class="mwp-tonearm"><i class="mwp-tonearm-pivot"></i><i class="mwp-tonearm-arm"></i><i class="mwp-tonearm-head"><i class="mwp-tonearm-tip"></i></i></div>
+   </div>
+   <div class="mwp-turntable-controls"><i class="mwp-audio-status-light"></i><button class="mwp-audio-main-button" id="mwp-audio-toggle" type="button">LOWER NEEDLE</button><button class="mwp-audio-secondary" id="mwp-audio-prev" type="button">PREVIOUS</button><button class="mwp-audio-secondary" id="mwp-audio-next" type="button">NEXT TRACK</button></div>
+  </div>
+  <div class="mwp-audio-now"><small>NOW ON THE PLATTER</small><strong id="mwp-audio-title">No record selected</strong><span id="mwp-audio-status">NEEDLE LIFTED · READY</span><progress class="mwp-audio-progress" id="mwp-audio-progress" max="100" value="0"></progress></div>
+  <div class="mwp-audio-volumes"><label>MUSIC VOLUME <output id="mwp-music-volume-value">68%</output><input id="mwp-music-volume" type="range" min="0" max="100" value="68"></label><label>SOUND EFFECTS <output id="mwp-sfx-volume-value">76%</output><input id="mwp-sfx-volume" type="range" min="0" max="100" value="76"></label></div>
+  <div class="mwp-audio-library"><div class="mwp-audio-library-head"><strong>RECORD RACK</strong><small id="mwp-audio-count">0 RECORDS</small></div><div class="mwp-audio-track-list" id="mwp-audio-track-list"><div class="mwp-audio-empty">Your record rack is waiting for your music files.</div></div><p class="mwp-audio-format">SUPPORTED FORMATS · OPUS · M4A · MP3 · OGG<br>Music files will be added from your GitHub BGM library.</p></div>
+ </article>
+</section>
+
 </body>
 </html>
