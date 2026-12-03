@@ -256,11 +256,12 @@ button,input{font:inherit}
 .mwp-jh-settings .mwp-jh-tile-title{color:#dfd0b3;font-size:10px;letter-spacing:.2em}
 .mwp-jh-settings .mwp-jh-tile-meta{color:#9daf9f}
 .mwp-jh-footnote{margin:14px 0 0;color:#71847a;font-size:8px;letter-spacing:.24em;text-align:center}
-.mwp-jh-dock{position:fixed;z-index:65;bottom:0;left:0;right:0;height:67px;display:flex;justify-content:space-around;align-items:center;padding:0 8px max(0px,env(safe-area-inset-bottom));border-top:1px solid #b99a6255;background:linear-gradient(180deg,#292e2c,#101515)}
-.mwp-jh-nav{min-width:49px;display:flex;flex-direction:column;align-items:center;gap:4px;border:0;background:none;color:#84968a;font:8px Arial,sans-serif;letter-spacing:.1em}
-.mwp-jh-nav i{font:normal 17px Georgia,serif;color:#bba16f}
-.mwp-jh-nav.active{color:#e0d1b2}
-.mwp-jh-nav.active i{color:#d45b42}
+.mwp-jh-dock{position:fixed;z-index:65;bottom:0;left:0;right:0;height:67px;display:flex;justify-content:space-around;align-items:center;gap:3px;padding:0 8px max(0px,env(safe-area-inset-bottom));border-top:1px solid #b99a6255;background:linear-gradient(180deg,#292e2c,#101515);box-shadow:inset 0 1px #ffffff0b}
+.mwp-jh-nav{flex:1;min-width:0;min-height:54px;padding:4px 2px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;border:0;border-radius:0;background:transparent;color:#aeb8a6;font:8px Arial,sans-serif;letter-spacing:.08em;white-space:nowrap;cursor:pointer}
+.mwp-jh-nav i{height:24px;display:grid;place-items:center;font:normal 19px Georgia,serif;color:#c2a66d;transition:color .16s,filter .16s}
+.mwp-jh-nav i svg{display:block;width:25px;height:25px;fill:currentColor;stroke:currentColor}
+.mwp-jh-nav.active i{color:#e8230b;filter:drop-shadow(0 0 5px #e8230b66)}
+@media(max-width:370px){.mwp-jh-nav{font-size:7px;letter-spacing:0}.mwp-jh-nav i svg{width:23px;height:23px}}
 .mwp-jh-toast{position:fixed;z-index:70;left:50%;bottom:78px;transform:translate(-50%,12px);opacity:0;max-width:calc(100vw - 28px);padding:9px 14px;background:#d9c9a8;color:#182421;font:10px/1.35 Arial,sans-serif;letter-spacing:.04em;text-align:center;pointer-events:none;transition:opacity .2s,transform .2s}
 .mwp-jh-toast.show{opacity:1;transform:translate(-50%,0)}
 .enter-homepage{width:100%;min-height:43px;margin-top:15px;border:1px solid #718f80;border-radius:4px;background:linear-gradient(120deg,#c6c5a8,#7e9888);color:#1b2c27;font:800 10px Arial,sans-serif;letter-spacing:.2em}
@@ -573,11 +574,11 @@ button,input{font:inherit}
   <p class="mwp-jh-footnote">天地为局 · 众生为棋</p>
  </div>
  <nav class="mwp-jh-dock" aria-label="Homepage shortcuts">
-  <button class="mwp-jh-nav active" type="button" data-home-entry="home"><i>⌂</i>HOME</button>
-  <button class="mwp-jh-nav" type="button" data-home-entry="game"><i>◈</i>JIANGHU</button>
-  <button class="mwp-jh-nav" type="button" data-home-entry="database"><i>卷</i>ARCHIVE</button>
-  <button class="mwp-jh-nav" type="button" data-home-entry="profile"><i>♙</i>PROFILE</button>
-  <button class="mwp-jh-nav" type="button" data-home-entry="settings"><i>☯</i>SETTINGS</button>
+  <button class="mwp-jh-nav active" type="button" data-home-entry="home"><i aria-hidden="true"><svg viewBox="0 0 24 24"><path d="m3 10 9-7 9 7"/><path d="M5.5 9v11h13V9M9 20v-6h6v6" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg></i>HOME</button>
+  <button class="mwp-jh-nav" type="button" data-home-entry="game"><i aria-hidden="true"><svg viewBox="0 0 32 32" viewBox="0 0 32 32"><g transform="translate(16 16)"><path d="M0-14C8-14 11-6 6-1 3 2-1 0-1-4-1-7 3-8 5-5 7-10 3-13 0-11-4-9-4-4-2 0 0 4 1 8 0 13-9 8-9-6 0-14Z"/><path d="M0-14C8-14 11-6 6-1 3 2-1 0-1-4-1-7 3-8 5-5 7-10 3-13 0-11-4-9-4-4-2 0 0 4 1 8 0 13-9 8-9-6 0-14Z" transform="rotate(120)"/><path d="M0-14C8-14 11-6 6-1 3 2-1 0-1-4-1-7 3-8 5-5 7-10 3-13 0-11-4-9-4-4-2 0 0 4 1 8 0 13-9 8-9-6 0-14Z" transform="rotate(240)"/></g><circle cx="16" cy="16" r="2" fill="#292e2c"/></svg></i>MERZKAVA RPG</button>
+  <button class="mwp-jh-nav" type="button" data-home-entry="database"><i aria-hidden="true"><svg viewBox="0 0 40 24"><path d="M2 12 20 2 38 12 20 22Z" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/><path d="M7 12 20 5 33 12 20 19Z" fill="none" stroke="currentColor" stroke-width="1.1" opacity=".72"/><path d="M20 2V22" fill="none" stroke="currentColor" stroke-width="1.2" opacity=".8"/></svg></i>GRIMOIRE</button>
+  <button class="mwp-jh-nav" type="button" data-home-entry="profile"><i aria-hidden="true"><svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="3.3" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="M4.5 20c.7-4.2 3.2-6.3 7.5-6.3s6.8 2.1 7.5 6.3Z" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/></svg></i>PROFILE</button>
+  <button class="mwp-jh-nav" type="button" data-home-entry="settings"><i aria-hidden="true"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="M12 3.5c3 3.6 3 13.4 0 17M12 3.5c-3 3.6-3 13.4 0 17M3.5 12h17" fill="none" stroke="currentColor" stroke-width="1.5"/></svg></i>SETTINGS</button>
  </nav>
  <div class="mwp-jh-toast" id="mwp-jh-toast" role="status" aria-live="polite"></div>
 </section>
@@ -974,7 +975,7 @@ document.querySelectorAll('[data-home-entry]').forEach(button=>{
   homeToastTimer=setTimeout(()=>toast.classList.remove('show'),2300);
   if(button.classList.contains('mwp-jh-nav')){
    document.querySelectorAll('.mwp-jh-nav').forEach(item=>item.classList.remove('active'));
-   if(key==='home')button.classList.add('active');
+   button.classList.add('active');
   }
  });
 });
