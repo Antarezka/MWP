@@ -17,10 +17,9 @@ button,input{font:inherit}
 .scenery-world{position:absolute;inset:0;transform-style:preserve-3d;transform-origin:50% 44%;will-change:transform}
 .scene-plane{position:absolute;inset:0;transform:translateZ(var(--plane-depth)) scale(var(--plane-scale));transform-origin:50% 44%;transform-style:preserve-3d;backface-visibility:hidden;-webkit-backface-visibility:hidden;will-change:transform}
 .scene-plane svg{display:block;width:100%;height:100%;overflow:visible}
-.scene-plane-moon-clouds .moon-cloud{filter:url(#plane-moon-clouds-scene-cloud-soft)}
 .scene-mist{animation:scene-mist 18s ease-in-out infinite alternate}
 @keyframes scene-mist{from{transform:translateX(-8px);opacity:.18}to{transform:translateX(9px);opacity:.32}}
-.moon-cloud{opacity:.88;filter:url(#scene-cloud-soft);pointer-events:none;will-change:transform}
+.moon-cloud{opacity:.88;filter:url(#plane-moon-clouds-scene-cloud-soft);pointer-events:none;will-change:transform}
 .cloud-drift-left{animation:cloud-drift-left 46s ease-in-out infinite alternate}
 .cloud-drift-right{animation:cloud-drift-right 53s ease-in-out infinite alternate}
 .cloud-drift-low{animation:cloud-drift-low 39s ease-in-out infinite alternate}
