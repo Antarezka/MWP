@@ -7,6 +7,7 @@ import android.graphics.Bitmap
 import android.util.Base64
 import java.io.ByteArrayOutputStream
 import android.os.Bundle
+import android.provider.OpenableColumns
 import android.os.Handler
 import android.os.Looper
 import android.view.WindowManager
@@ -146,6 +147,10 @@ class MainActivity : Activity() {
                 if (uri == null) {
                     JSONObject().put("ok", false).put("code", "PICK_CANCELLED")
                 } else {
+                    val displayName = contentResolver.query(uri, arrayOf(OpenableColumns.DISPLAY_NAME), null, null, null)?.use { cursor ->
+                        if (cursor.moveToFirst()) cursor.getString(0).orEmpty() else ""
+                    }.orEmpty()
+                    require(displayName.endsWith(".Korz", ignoreCase = true)) { "Choose a file with the .Korz extension." }
                     val archive = contentResolver.openInputStream(uri)!!.use { input ->
                         val bytes = input.readBytes()
                         require(bytes.size in 1..MAX_KORZ_BYTES) { "The .Korz file is empty or too large." }
@@ -434,8 +439,8 @@ class MainActivity : Activity() {
                 pendingKorzPickCallback = callbackId
                 val intent = Intent(Intent.ACTION_OPEN_DOCUMENT).apply {
                     addCategory(Intent.CATEGORY_OPENABLE)
-                    type = "*/*"
-                    putExtra(Intent.EXTRA_MIME_TYPES, arrayOf("application/octet-stream", "application/vnd.mwp.korz", "application/json"))
+                    type = "application/vnd.mwp.korz"
+                    putExtra(Intent.EXTRA_MIME_TYPES, arrayOf("application/vnd.mwp.korz", "application/octet-stream"))
                 }
                 try {
                     startActivityForResult(intent, REQUEST_PICK_KORZ)
@@ -463,8 +468,8 @@ class MainActivity : Activity() {
                 pendingKorzSave = Triple(callbackId, envelope, safeName)
                 val intent = Intent(Intent.ACTION_CREATE_DOCUMENT).apply {
                     addCategory(Intent.CATEGORY_OPENABLE)
-                    type = "application/octet-stream"
-                    putExtra(Intent.EXTRA_TITLE, safeName)
+                    type = "application/vnd.mwp.korz"
+                    putExtra(Intent.EXTRA_TITLE, if (safeName.endsWith(".Korz", true)) safeName else "$safeName.Korz")
                 }
                 try {
                     startActivityForResult(intent, REQUEST_SAVE_KORZ)
