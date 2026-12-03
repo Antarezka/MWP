@@ -83,7 +83,7 @@ Relevant implementation paths on `main`:
 
 - `android/app/src/main/java/com/mwp/android/MainActivity.kt` — native bridge and worker-thread handling.
 - `android/app/src/main/java/com/mwp/android/NetworkAvailability.kt` — validated Internet state check; no server request.
-- `android/app/src/main/java/com/mwp/android/security/OfflineAuthManager.kt` — local Player ID and multi-Developer credential checks, first-run provisioning, authorized Developer account addition, and remembered credential state.
+- `android/app/src/main/java/com/mwp/android/security/OfflineAuthManager.kt` — local Player ID and single-Developer credential checks, one-time Kōrzova migration, first-run provisioning, and remembered credential state.
 - `android/app/src/main/java/com/mwp/android/security/EncryptedLocalVault.kt` and `HardwareKeyVault.kt` — encrypted local vault and Keystore key handling.
 - `android/app/src/main/assets/index.html` — Login Gate presentation, chibi stepping-stone animation, and error dialogs. Authentication decisions are not implemented here.
 
