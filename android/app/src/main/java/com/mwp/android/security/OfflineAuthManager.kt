@@ -39,6 +39,10 @@ internal class OfflineAuthManager(context: Context) {
             .put("rememberedDeveloperId", rememberedId)
             .put("rememberedDeveloperPassword", rememberedPassword)
             .put("hasDeveloperAccounts", developerAccounts(state).length > 0)
+            .put(
+                "requiresDeveloperPasswordSetup",
+                state.optInt("developerCredentialVersion", 0) < DEVELOPER_CREDENTIAL_VERSION
+            )
     }
 
     @Synchronized
