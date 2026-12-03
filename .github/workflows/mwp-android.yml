@@ -62,7 +62,7 @@ jobs:
           if not apk.is_file():
               raise SystemExit("Release APK was not produced")
           if not launcher_source.is_file():
-              raise SystemExit("Prepared Grimoire launcher source is missing")
+              raise SystemExit("Prepared Shimaenaga launcher source is missing")
           if 'android:icon="@drawable/ic_launcher"' not in manifest_source.read_text(encoding="utf-8"):
               raise SystemExit("Android manifest does not reference the prepared launcher icon")
 
