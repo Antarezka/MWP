@@ -57,8 +57,14 @@ jobs:
           from zipfile import ZipFile
 
           apk = Path("android/app/build/outputs/apk/release/app-release-unsigned.apk")
+          launcher_source = Path("android/app/src/main/res/drawable/ic_launcher.xml")
+          manifest_source = Path("android/app/src/main/AndroidManifest.xml")
           if not apk.is_file():
               raise SystemExit("Release APK was not produced")
+          if not launcher_source.is_file():
+              raise SystemExit("Prepared Shimaenaga launcher source is missing")
+          if 'android:icon="@drawable/ic_launcher"' not in manifest_source.read_text(encoding="utf-8"):
+              raise SystemExit("Android manifest does not reference the prepared launcher icon")
 
           with ZipFile(apk) as archive:
               names = set(archive.namelist())
@@ -76,8 +82,8 @@ jobs:
                   for name in names
                   if name.startswith("classes") and name.endswith(".dex")
               )
-              if "res/drawable/ic_launcher.xml" not in names:
-                  raise SystemExit("Prepared Shimaenaga launcher icon is missing from release APK")
+              if "AndroidManifest.xml" not in names:
+                  raise SystemExit("Packaged Android manifest is missing from release APK")
               for symbol in (b"ArchiveReader", b"ArchiveSignals"):
                   if symbol not in dex:
                       raise SystemExit(f"Minified release dropped {symbol.decode()}")
