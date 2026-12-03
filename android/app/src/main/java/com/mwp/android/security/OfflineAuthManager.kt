@@ -149,32 +149,6 @@ internal class OfflineAuthManager(context: Context) {
     }
 
     @Synchronized
-    fun replaceDeveloperCredentials(accountId: String, password: String, remember: Boolean): Boolean {
-        val cleanId = validAccountId(accountId) ?: return false
-        if (normalize(cleanId) != normalize(DEFAULT_DEVELOPER_ID)) return false
-        if (password.length !in MIN_PASSWORD_LENGTH..MAX_PASSWORD_LENGTH) return false
-
-        val state = vault.read()
-        val accounts = developerAccounts(state)
-        // This action replaces exactly one existing local Developer account; it never
-        // creates an additional Developer or silently clears a multi-account vault.
-        if (accounts.length != 1) return false
-
-        val verifier = passwordHasher.createVerifier(password)
-        val replacement = JSONArray().put(
-            JSONObject()
-                .put("id", DEFAULT_DEVELOPER_ID)
-                .put("normalizedId", normalize(DEFAULT_DEVELOPER_ID))
-                .put("verifier", verifier)
-        )
-        state.put("developers", replacement).remove("developer")
-        state.put("failedAttempts", 0).put("blockedUntil", 0L)
-        storeRememberedCredentials(state, DEFAULT_DEVELOPER_ID, password, remember)
-        vault.write(state)
-        return true
-    }
-
-    @Synchronized
     fun isGameIgnAvailable(value: String): Boolean {
         val ign = validIgn(value) ?: return false
         val accounts = vault.read().optJSONArray("gameAccounts") ?: JSONArray()
