@@ -11,8 +11,8 @@ android {
         applicationId = "com.mwp.app"
         minSdk = 24
         targetSdk = 35
-        versionCode = 1
-        versionName = "0.1.0"
+        versionCode = providers.gradleProperty("mwpVersionCode").orElse("1").get().toInt()
+        versionName = "0.0.1"
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
 
