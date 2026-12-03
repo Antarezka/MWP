@@ -1054,7 +1054,7 @@ function renderAuthPresentation(){
    :(registrationMode?'Register Player ID':'Enter your Player ID');
  password.placeholder=registrationMode&&developer?'Create the first Developer password':'Enter password';
  $('registration-copy').textContent=developer
-   ?(hasDeveloperAccounts?'The existing Developer account will be renamed after its password is verified.':'First-time local Developer setup.')
+   ?(hasDeveloperAccounts?'The old Developer ID and password are replaced on your first Kōrzova login.':'First login creates the Kōrzova Developer credential on this device.')
    :(registrationMode?'Register this Player ID on this device.':"Don't have a Player ID yet?");
  $('register-link').classList.toggle('hidden',developer);
  $('register-link').textContent=registrationMode?'Cancel':'Register here';
