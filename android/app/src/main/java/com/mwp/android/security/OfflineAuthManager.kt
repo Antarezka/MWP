@@ -174,45 +174,6 @@ internal class OfflineAuthManager(context: Context) {
     }
 
     @Synchronized
-    fun addDeveloperAccount(
-        adminId: String,
-        adminPassword: String,
-        newAccountId: String,
-        newPassword: String,
-        remember: Boolean
-    ): String {
-        val cleanNewId = validAccountId(newAccountId) ?: return "NEW_DEVELOPER_ID_INVALID"
-        if (newPassword.length !in MIN_PASSWORD_LENGTH..MAX_PASSWORD_LENGTH) {
-            return "NEW_DEVELOPER_PASSWORD_INVALID"
-        }
-
-        // Require an existing Developer credential before another ID can be added.
-        val adminResult = authenticateDeveloperResult(adminId, adminPassword, false)
-        if (adminResult != "OK") return adminResult
-
-        val state = vault.read()
-        val accounts = developerAccounts(state)
-        val normalizedNewId = normalize(cleanNewId)
-        if (findDeveloperAccount(accounts, normalizedNewId) != null) {
-            return "NEW_DEVELOPER_ID_EXISTS"
-        }
-
-        val verifier = passwordHasher.createVerifier(newPassword)
-        accounts.put(
-            JSONObject()
-                .put("id", cleanNewId)
-                .put("normalizedId", normalizedNewId)
-                .put("verifier", verifier)
-        )
-        state.put("developers", accounts)
-        state.remove("developer")
-        state.put("developerCredentialVersion", DEVELOPER_CREDENTIAL_VERSION)
-        storeRememberedCredentials(state, cleanNewId, newPassword, remember)
-        vault.write(state)
-        return "OK"
-    }
-
-    @Synchronized
     fun isGameIgnAvailable(value: String): Boolean {
         val ign = validIgn(value) ?: return false
         val accounts = vault.read().optJSONArray("gameAccounts") ?: JSONArray()
