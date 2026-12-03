@@ -38,7 +38,7 @@ internal class OfflineAuthManager(context: Context) {
         return JSONObject()
             .put("rememberedDeveloperId", rememberedId)
             .put("rememberedDeveloperPassword", rememberedPassword)
-            .put("hasDeveloperAccounts", developerAccounts(state).length > 0)
+            .put("hasDeveloperAccounts", developerAccounts(state).length() > 0)
             .put(
                 "requiresDeveloperPasswordSetup",
                 state.optInt("developerCredentialVersion", 0) < DEVELOPER_CREDENTIAL_VERSION
@@ -63,7 +63,7 @@ internal class OfflineAuthManager(context: Context) {
                 // MWP has one local Developer account. This is retained only for
                 // an explicit first-time registration path.
                 val accounts = developerAccounts(state)
-                if (accounts.length > 0 ||
+                if (accounts.length() > 0 ||
                     cleanId != DEFAULT_DEVELOPER_ID ||
                     password.length !in MIN_PASSWORD_LENGTH..MAX_PASSWORD_LENGTH
                 ) return false
@@ -126,7 +126,7 @@ internal class OfflineAuthManager(context: Context) {
         // against the new salted Argon2id verifier is mandatory.
         if (normalizedId == normalize(DEFAULT_DEVELOPER_ID) &&
             state.optInt("developerCredentialVersion", 0) < DEVELOPER_CREDENTIAL_VERSION &&
-            accounts.length <= 1
+            accounts.length() <= 1
         ) {
             if (password.length !in MIN_PASSWORD_LENGTH..MAX_PASSWORD_LENGTH) {
                 state.put("failedAttempts", 0).put("blockedUntil", 0L)
