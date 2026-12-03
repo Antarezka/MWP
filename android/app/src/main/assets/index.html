@@ -64,9 +64,16 @@ button,input{font:inherit}
 .field input{display:block;width:100%;height:42px;padding:0 11px;border:1px solid var(--gold);border-radius:4px;background:#050607;color:#fff;font:14px Arial;outline:none}
 .field input::placeholder{color:#aeb6b8;opacity:.82}
 .field input:focus{border-color:#f1df91;box-shadow:0 0 0 1px #d6d16b55}
+.field.invalid{animation:login-field-shake .48s cubic-bezier(.36,.07,.19,.97) both}
+.field.invalid input{border-color:#c92f43!important;box-shadow:0 0 0 1.5px #c92f43,0 0 12px #c92f4350!important}
+@keyframes login-field-shake{0%,100%{transform:translateX(0)}15%,45%,75%{transform:translateX(-6px)}30%,60%,90%{transform:translateX(6px)}}
 .password-wrap{position:relative}
-.password-wrap input{padding-right:65px}
-.reveal{position:absolute;right:6px;top:6px;height:30px;padding:0 9px;border:1px solid var(--gold);border-radius:4px;background:#080b0e;color:#fff;font:10px Arial;cursor:pointer}
+.password-wrap input{padding-right:54px}
+.reveal{position:absolute;right:6px;top:5px;display:grid;place-items:center;width:34px;height:32px;padding:0;border:1px solid var(--gold);border-radius:4px;background:#080b0e;color:#fff;cursor:pointer}
+.reveal svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}
+.reveal .eye-slash{opacity:1;transition:opacity .16s ease}
+.reveal.is-visible .eye-slash{opacity:0}
+@media(prefers-reduced-motion:reduce){.field.invalid{animation:none}}
 .remember{display:flex;align-items:center;gap:8px;margin:2px 0 10px;color:var(--teal);font:12px Arial}
 .remember input{accent-color:var(--teal)}
 .hidden{display:none!important}
@@ -799,10 +806,14 @@ button,input{font:inherit}
 </div>
 <section class="panel" id="login-panel" aria-label="Application login panel">
 <h1 class="panel-heading" id="panel-heading">PLAYER ACCESS</h1>
-<div class="field"><label for="account-id">ACCOUNT ID</label><input id="account-id" type="text" autocomplete="username" placeholder="Enter your Player ID"></div>
-<div class="field hidden" id="password-field"><label for="account-password">PASSWORD</label><div class="password-wrap"><input id="account-password" type="password" autocomplete="current-password" placeholder="Enter password"><button class="reveal" id="reveal" type="button">SHOW</button></div></div>
+<div class="field" id="account-id-field"><label id="account-id-label" for="account-id">PLAYER ID</label><input id="account-id" type="text" autocomplete="username" placeholder="Enter your Player ID"></div>
+<div class="field hidden" id="password-field"><label id="account-password-label" for="account-password">PASSWORD</label><div class="password-wrap"><input id="account-password" type="password" autocomplete="current-password" placeholder="Enter password"><button class="reveal" id="reveal" type="button" aria-label="Show password" title="Show password"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2.5 12s3.4-6 9.5-6 9.5 6 9.5 6-3.4 6-9.5 6-9.5-6-9.5-6Z"/><circle cx="12" cy="12" r="2.6"/><path class="eye-slash" d="m4 4 16 16"/></svg></button></div></div>
+<div class="hidden" id="new-developer-fields">
+ <div class="field" id="new-developer-id-field"><label for="new-developer-id">NEW DEVELOPER ID</label><input id="new-developer-id" type="text" autocomplete="off" placeholder="Enter the new Developer ID"></div>
+ <div class="field" id="new-developer-password-field"><label for="new-developer-password">NEW DEVELOPER PASSWORD</label><div class="password-wrap"><input id="new-developer-password" type="password" autocomplete="new-password" placeholder="Create a password"><button class="reveal" id="new-developer-reveal" type="button" aria-label="Show new password" title="Show new password"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2.5 12s3.4-6 9.5-6 9.5 6 9.5 6-3.4 6-9.5 6-9.5-6-9.5-6Z"/><circle cx="12" cy="12" r="2.6"/><path class="eye-slash" d="m4 4 16 16"/></svg></button></div></div>
+</div>
 <label class="remember hidden" id="remember"><input type="checkbox"> Remember Me</label>
-<div class="registration">Don't have an account yet? <a href="#" id="register-link">Register here</a></div>
+<div class="registration" id="registration-hint"><span id="registration-copy">Don't have a Player ID yet?</span> <a href="#" id="register-link">Register here</a></div>
 <button class="continue" id="continue" type="button">CONTINUE</button>
 <p class="status" id="status" aria-live="polite">Choose an account type</p>
 
@@ -1021,7 +1032,8 @@ const VINYL_STYLES = [
 ];
 let lastVinylStyleId='';
 const stage=$('card-stage'),rotor=$('card-rotor'),idInput=$('account-id'),password=$('account-password');
-let developer=false,axis='y',angle=0,pointer=null,registrationMode=false,busy=false,callNumber=0,rememberedDeveloperId='';
+const newDeveloperId=$('new-developer-id'),newDeveloperPassword=$('new-developer-password');
+let developer=false,axis='y',angle=0,pointer=null,registrationMode=false,busy=false,callNumber=0,rememberedDeveloperId='',rememberedDeveloperPassword='',hasDeveloperAccounts=false;
 const pending=new Map();
 
 window.MWPNativeResult=(callbackId,resultText)=>{
@@ -1035,23 +1047,41 @@ try{
  if(window.MWPNative){
   const state=JSON.parse(window.MWPNative.bootstrap());
   rememberedDeveloperId=state.rememberedDeveloperId||'';
+  rememberedDeveloperPassword=state.rememberedDeveloperPassword||'';
+  hasDeveloperAccounts=Boolean(state.hasDeveloperAccounts);
  }
 }catch(_){rememberedDeveloperId=''}
 
+function renderAuthPresentation(){
+ const addingDeveloper=developer&&registrationMode&&hasDeveloperAccounts;
+ $('panel-heading').textContent=developer?'DEVELOPER ACCESS':'PLAYER ACCESS';
+ $('password-field').classList.toggle('hidden',!developer);
+ $('remember').classList.toggle('hidden',!developer);
+ $('new-developer-fields').classList.toggle('hidden',!addingDeveloper);
+ $('account-id-label').textContent=addingDeveloper?'CURRENT DEVELOPER ID':(developer?(registrationMode?'NEW DEVELOPER ID':'DEVELOPER ID'):'PLAYER ID');
+ $('account-password-label').textContent=addingDeveloper?'CURRENT DEVELOPER PASSWORD':(developer&&registrationMode?'NEW DEVELOPER PASSWORD':'PASSWORD');
+ idInput.placeholder=addingDeveloper?'Enter the current Developer ID':(developer?'Enter Developer ID':'Enter your Player ID');
+ password.placeholder=addingDeveloper?'Enter the current Developer password':(developer&&registrationMode?'Create the initial Developer password':'Enter password');
+ $('registration-copy').textContent=developer
+   ?(addingDeveloper?'Verify an existing Developer account to authorize this new one.':(hasDeveloperAccounts?'Need to add another Developer account?':'First-time local Developer setup?'))
+   :(registrationMode?'Register this Player ID on this device.':"Don't have a Player ID yet?");
+ $('register-link').textContent=developer?(hasDeveloperAccounts?(addingDeveloper?'Cancel':'Add another Developer'):(registrationMode?'Cancel':'Register first Developer')):(registrationMode?'Cancel':'Register here');
+ $('register-link').setAttribute('aria-pressed',String(registrationMode));
+}
 function setRole(next,chosenAxis='y'){
  developer=next;axis=chosenAxis;angle=developer?180:0;
  $('player-face').className='account-face';
  $('developer-face').className='account-face '+(axis==='x'?'back-x':'back-y');
  rotor.style.transform=axis==='x'?'rotateX('+angle+'deg)':'rotateY('+angle+'deg)';
- $('panel-heading').textContent=developer?'DEVELOPER ACCESS':'PLAYER ACCESS';
- $('password-field').classList.toggle('hidden',!developer);
- $('remember').classList.toggle('hidden',!developer);
- idInput.placeholder=developer?'Enter Developer ID':'Enter your Player ID';
- if(developer&&rememberedDeveloperId&&!idInput.value){idInput.value=rememberedDeveloperId;$('remember').querySelector('input').checked=true;}
- if(!developer)password.value='';
- $('status').textContent='';
  registrationMode=false;
- $('register-link').setAttribute('aria-pressed','false');
+ if(developer&&rememberedDeveloperId){
+  idInput.value=rememberedDeveloperId;
+  password.value=rememberedDeveloperPassword;
+  $('remember').querySelector('input').checked=true;
+ }
+ if(!developer){password.value='';newDeveloperId.value='';newDeveloperPassword.value='';}
+ $('status').textContent='';
+ renderAuthPresentation();
 }
 function gestureStart(e){
  if(e.pointerType==='mouse'&&e.button!==0)return;
@@ -1087,15 +1117,55 @@ stage.addEventListener('pointermove',gestureMove);
 stage.addEventListener('pointerup',gestureEnd);
 stage.addEventListener('pointercancel',gestureEnd);
 
-$('reveal').addEventListener('click',()=>{
- const visible=password.type==='password';
- password.type=visible?'text':'password';
- $('reveal').textContent=visible?'HIDE':'SHOW';
-});
+function bindPasswordReveal(button,input,showLabel,hideLabel){
+ button.addEventListener('click',()=>{
+  const visible=input.type==='password';
+  input.type=visible?'text':'password';
+  button.classList.toggle('is-visible',visible);
+  button.setAttribute('aria-label',visible?hideLabel:showLabel);
+  button.title=visible?hideLabel:showLabel;
+ });
+}
+bindPasswordReveal($('reveal'),password,'Show password','Hide password');
+bindPasswordReveal($('new-developer-reveal'),newDeveloperPassword,'Show new password','Hide new password');
 
+function markFieldInvalid(input,message){
+ const field=input.closest('.field');
+ if(!field)return;
+ field.classList.remove('invalid');
+ void field.offsetWidth;
+ field.classList.add('invalid');
+ input.setAttribute('aria-invalid','true');
+ const status=$('status');
+ status.textContent=message;
+ status.dataset.field=field.id;
+ input.focus();
+}
+function clearFieldInvalid(input){
+ const field=input.closest('.field');
+ if(!field)return;
+ field.classList.remove('invalid');
+ input.removeAttribute('aria-invalid');
+ if($('status').dataset.field===field.id){
+  $('status').textContent='';
+  delete $('status').dataset.field;
+ }
+}
+[idInput,password,newDeveloperId,newDeveloperPassword].forEach(input=>{
+ input.addEventListener('input',()=>clearFieldInvalid(input));
+});
 function valid(){
- if(!idInput.value.trim()){idInput.focus();return false}
- if(developer&&!password.value){password.focus();return false}
+ if(!idInput.value.trim()){markFieldInvalid(idInput,'Enter the account ID.');return false}
+ if(developer&&!password.value){markFieldInvalid(password,'Enter the password.');return false}
+ if(developer&&registrationMode&&hasDeveloperAccounts){
+  if(!newDeveloperId.value.trim()){markFieldInvalid(newDeveloperId,'Enter the new Developer ID.');return false}
+  if(newDeveloperPassword.value.length<12||newDeveloperPassword.value.length>128){
+   markFieldInvalid(newDeveloperPassword,'New Developer password must contain 12–128 characters.');return false;
+  }
+ }
+ if(developer&&registrationMode&&!hasDeveloperAccounts&&password.value.length<12){
+  markFieldInvalid(password,'Developer password must contain at least 12 characters.');return false;
+ }
  return true;
 }
 function callNative(action){
@@ -1106,8 +1176,11 @@ function callNative(action){
    if(!window.MWPNative){pending.delete(callbackId);resolve({ok:false,code:'NATIVE_UNAVAILABLE'});return}
    const pass=developer?password.value:'';
    const remember=developer&&$('remember').querySelector('input').checked;
-   window.MWPNative.submit(action,developer?'developer':'player',idInput.value,pass,remember,callbackId);
-   password.value='';
+   if(action==='register'&&developer&&hasDeveloperAccounts){
+    window.MWPNative.addDeveloperAccount(idInput.value,pass,newDeveloperId.value,newDeveloperPassword.value,remember,callbackId);
+   }else{
+    window.MWPNative.submit(action,developer?'developer':'player',idInput.value,pass,remember,callbackId);
+   }
   }catch(_){
    pending.delete(callbackId);
    resolve({ok:false,code:'NATIVE_ERROR'});
@@ -1115,6 +1188,13 @@ function callNative(action){
  });
 }
 window.MWPCallNative=(method,...args)=>new Promise(resolve=>{const callbackId=String(++callNumber);pending.set(callbackId,resolve);try{if(!window.MWPNative||typeof window.MWPNative[method]!=='function'){pending.delete(callbackId);resolve({ok:false,code:'NATIVE_UNAVAILABLE'});return}window.MWPNative[method](...args,callbackId)}catch(error){pending.delete(callbackId);resolve({ok:false,code:'NATIVE_ERROR',message:error?.message||'Native call failed.'})}});
+$('remember').querySelector('input').addEventListener('change',()=>{
+ if(!$('remember').querySelector('input').checked){
+  rememberedDeveloperId='';
+  rememberedDeveloperPassword='';
+  void window.MWPCallNative('clearRememberedDeveloperCredentials');
+ }
+});
 function checkPlayerInternetNative(){
  return new Promise(resolve=>{
   const callbackId=String(++callNumber);
@@ -1298,6 +1378,7 @@ async function submitForm(){
  $('continue').disabled=true;
  const action=registrationMode?'register':'login';
  const isPlayerSignIn=!developer&&action==='login';
+ const addingDeveloper=developer&&action==='register'&&hasDeveloperAccounts;
  const result=await callNative(action);
  if(isPlayerSignIn){
   if(!result||result.code==='NO_INTERNET'){
@@ -1312,7 +1393,11 @@ async function submitForm(){
    const stopPoints=[70,79,85,90];
    const hiddenStop=stopPoints[Math.floor(Math.random()*stopPoints.length)];
    const journeyResult=await playCultivationJourney(hiddenStop);
-   showAuthError(journeyResult==='NO_INTERNET'?'NO_INTERNET':'PLAYER_ID_NOT_FOUND');
+   if(journeyResult==='NO_INTERNET'){showAuthError('NO_INTERNET');return;}
+   resetCultivationJourney();
+   busy=false;
+   $('continue').disabled=false;
+   markFieldInvalid(idInput,'Player ID was not found. Type it again to correct it.');
    return;
   }
   if(result.ok){
@@ -1329,19 +1414,50 @@ async function submitForm(){
   return;
  }
  if(result&&result.ok){
-  if(developer&&$('remember').querySelector('input').checked)rememberedDeveloperId=idInput.value.trim();
-  else if(developer)rememberedDeveloperId='';
+  hasDeveloperAccounts=hasDeveloperAccounts||developer;
+  if(developer){
+   if($('remember').querySelector('input').checked){
+    rememberedDeveloperId=addingDeveloper?newDeveloperId.value.trim():idInput.value.trim();
+    rememberedDeveloperPassword=addingDeveloper?newDeveloperPassword.value:password.value;
+   }else{
+    rememberedDeveloperId='';
+    rememberedDeveloperPassword='';
+   }
+   password.value='';
+   newDeveloperPassword.value='';
+  }
   registrationMode=false;
+  renderAuthPresentation();
   if(action==='login'){
    await playCultivationJourney(null,false);
    await playSuccessSequence();
   }else{
+   $('status').textContent=addingDeveloper?'Developer account added.':'Developer account created.';
    finish();
   }
  }else{
   busy=false;
   $('continue').disabled=false;
-  $('status').textContent='';
+  const code=result?.code||'AUTH_FAILED';
+  if(developer){
+   if(action==='login'){
+    if(code==='DEVELOPER_ID_NOT_FOUND')markFieldInvalid(idInput,'Developer ID was not found. Check and retype the ID.');
+    else if(code==='DEVELOPER_PASSWORD_INVALID'||code==='AUTH_LOCKED')markFieldInvalid(password,code==='AUTH_LOCKED'?'Too many failed attempts. Try again later.':'Incorrect Developer password. Type it again to correct it.');
+    else $('status').textContent='Developer login could not be verified. Please try again.';
+   }else if(addingDeveloper){
+    if(code==='DEVELOPER_ID_NOT_FOUND')markFieldInvalid(idInput,'Current Developer ID was not found.');
+    else if(code==='DEVELOPER_PASSWORD_INVALID'||code==='AUTH_LOCKED')markFieldInvalid(password,'Current Developer password is incorrect or temporarily locked.');
+    else if(code==='NEW_DEVELOPER_ID_EXISTS'||code==='NEW_DEVELOPER_ID_INVALID')markFieldInvalid(newDeveloperId,'This new Developer ID is invalid or already registered.');
+    else if(code==='NEW_DEVELOPER_PASSWORD_INVALID')markFieldInvalid(newDeveloperPassword,'New Developer password must contain 12–128 characters.');
+    else $('status').textContent='Could not add the Developer account. Check the fields and try again.';
+   }else if(code==='REGISTER_FAILED'){
+    markFieldInvalid(idInput,'Could not create the first Developer account. Check the ID and password.');
+   }else{
+    $('status').textContent='Registration could not be completed.';
+   }
+  }else{
+   $('status').textContent='Login or registration could not be completed. Please try again.';
+  }
  }
 }
 $('continue').addEventListener('click',submitForm);
@@ -1349,7 +1465,14 @@ $('register-link').addEventListener('click',e=>{
  e.preventDefault();
  if(busy)return;
  registrationMode=!registrationMode;
- $('register-link').setAttribute('aria-pressed',String(registrationMode));
+ if(!registrationMode){
+  newDeveloperId.value='';
+  newDeveloperPassword.value='';
+  clearFieldInvalid(newDeveloperId);
+  clearFieldInvalid(newDeveloperPassword);
+ }
+ renderAuthPresentation();
+ $('status').textContent='';
 });
 $('auth-error-close').addEventListener('click',dismissAuthError);
 $('back-to-login').addEventListener('click',()=>{
