@@ -329,28 +329,6 @@ class MainActivity : Activity() {
         }
 
         @JavascriptInterface
-        fun replaceDeveloperCredentials(
-            accountId: String,
-            password: String,
-            remember: Boolean,
-            callbackId: String
-        ) {
-            if (!CALLBACK_ID.matches(callbackId)) return
-            worker.execute {
-                val code = try {
-                    if (authManager.replaceDeveloperCredentials(accountId, password, remember)) {
-                        "OK"
-                    } else {
-                        "REPLACE_FAILED"
-                    }
-                } catch (_: Exception) {
-                    "AUTH_FAILED"
-                }
-                deliver(callbackId, code)
-            }
-        }
-
-        @JavascriptInterface
         fun checkGameIgn(ign: String, callbackId: String) {
             if (!CALLBACK_ID.matches(callbackId)) return
             worker.execute {
