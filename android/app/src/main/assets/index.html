@@ -267,6 +267,49 @@ button,input{font:inherit}
 .enter-homepage{width:100%;min-height:43px;margin-top:15px;border:1px solid #718f80;border-radius:4px;background:linear-gradient(120deg,#c6c5a8,#7e9888);color:#1b2c27;font:800 10px Arial,sans-serif;letter-spacing:.2em}
 @media(max-width:370px){.mwp-jh-hero{height:210px}.mwp-jh-title{font-size:52px}.mwp-jh-grid{gap:7px}.mwp-jh-tile{padding:11px}.mwp-jh-wide{gap:9px}.mwp-jh-wide .mwp-jh-tile-meta{font-size:6px;letter-spacing:.08em}}
 @media(prefers-reduced-motion:reduce){.mwp-jh-cloud,.mwp-jh-bird{animation:none!important}.homepage-flow.active{animation:none}}
+
+/* Application Settings — local music player */
+.mwp-settings-screen{position:fixed;inset:0;z-index:90;display:none;overflow:auto;padding:calc(18px + env(safe-area-inset-top)) 16px calc(86px + env(safe-area-inset-bottom));background:radial-gradient(ellipse at 50% 0%,#3b5149 0,#202b29 48%,#101616 100%);color:#e8dcc1}
+.mwp-settings-screen.active{display:block;animation:mwp-settings-in .34s cubic-bezier(.2,.7,.2,1) both}
+@keyframes mwp-settings-in{from{opacity:0;transform:translateY(12px)}to{opacity:1;transform:translateY(0)}}
+.mwp-settings-top{max-width:520px;margin:0 auto 18px;display:flex;align-items:center;justify-content:space-between;border-bottom:1px solid #c2a66d55;padding-bottom:13px}
+.mwp-settings-kicker{font:9px Arial,sans-serif;letter-spacing:.25em;color:#c2a66d}
+.mwp-settings-title{margin:5px 0 0;font:24px Georgia,serif;letter-spacing:.08em;color:#f0e5ce}
+.mwp-settings-back{border:1px solid #a68d60;background:#18211f;color:#e6d4ad;padding:10px 12px;font:9px Arial;letter-spacing:.12em}
+.mwp-audio-card{max-width:520px;margin:0 auto;border:1px solid #9c855c88;background:linear-gradient(145deg,#263431ee,#131a19f5);box-shadow:0 18px 38px #0007;padding:18px}
+.mwp-audio-heading{display:flex;justify-content:space-between;align-items:center;font:9px Arial;letter-spacing:.18em;color:#b8aa8a}
+.mwp-audio-deck{position:relative;display:grid;place-items:center;min-height:220px;margin:12px 0 15px;overflow:hidden;background:radial-gradient(ellipse at 50% 100%,#4a5144 0,#202a27 45%,#17201e 100%);border:1px solid #c2a66d44}
+.mwp-vinyl{position:relative;width:min(58vw,190px);aspect-ratio:1;border-radius:50%;border:1px solid #555b56;background:repeating-radial-gradient(circle,#171b1b 0 2px,#252a29 3px 4px,#111616 5px 6px);box-shadow:0 8px 20px #0009;transform:rotate(0deg)}
+.mwp-vinyl:before{content:"";position:absolute;inset:8%;border:1px solid #7a7c70;border-radius:50%;opacity:.5}
+.mwp-vinyl:after{content:"";position:absolute;inset:35%;border-radius:50%;background:radial-gradient(circle,#e2d4ae 0 7%,#8e7750 8% 12%,#243b36 13% 100%);border:2px solid #c2a66d;box-shadow:0 0 0 5px #1118}
+.mwp-vinyl.playing{animation:mwp-vinyl-spin 1.85s linear infinite}
+.mwp-vinyl.slowing{animation:mwp-vinyl-spin 5s linear 1}
+@keyframes mwp-vinyl-spin{to{transform:rotate(360deg)}}
+.mwp-tonearm{position:absolute;z-index:2;top:18px;right:17%;width:7px;height:112px;border-radius:8px;background:linear-gradient(90deg,#6b6659,#e4d5b3,#6b6659);transform-origin:top center;transform:rotate(-23deg);transition:transform .82s cubic-bezier(.2,.7,.2,1)}
+.mwp-tonearm:after{content:"";position:absolute;bottom:-3px;left:-4px;width:15px;height:18px;border-radius:3px;background:#b9a47a;border:1px solid #eee0c0}
+.mwp-audio-card.is-playing .mwp-tonearm{transform:rotate(5deg)}
+.mwp-track-title{min-height:20px;margin:4px 0 5px;text-align:center;color:#f0e5ce;font:15px Georgia,serif;letter-spacing:.04em;overflow-wrap:anywhere}
+.mwp-track-subtitle{text-align:center;color:#9da99a;font:9px Arial;letter-spacing:.12em}
+.mwp-audio-progress{width:100%;height:3px;margin:15px 0 7px;accent-color:#c2a66d}
+.mwp-audio-times{display:flex;justify-content:space-between;color:#9da99a;font:9px Arial;font-variant-numeric:tabular-nums}
+.mwp-audio-controls{display:flex;align-items:center;justify-content:center;gap:13px;margin:15px 0}
+.mwp-audio-controls button{width:42px;height:38px;border:1px solid #927c55;background:#1a2421;color:#e5d5b3;font:17px Georgia;cursor:pointer}
+.mwp-audio-controls button.primary{width:52px;height:46px;background:linear-gradient(145deg,#c5ae7c,#806a43);color:#17201c;font-size:20px}
+.mwp-audio-controls button:disabled{opacity:.35}
+.mwp-audio-import{width:100%;min-height:42px;border:1px solid #c2a66d;background:linear-gradient(110deg,#c6b184,#8f7951);color:#17201d;font:700 10px Arial;letter-spacing:.16em}
+.mwp-audio-formats{margin:10px 0 0;color:#9ca99a;text-align:center;font:9px/1.6 Arial;letter-spacing:.04em}
+.mwp-audio-status{min-height:18px;margin:9px 0 0;color:#c7b58e;text-align:center;font:10px/1.45 Arial}
+.mwp-audio-list{max-width:520px;margin:14px auto 0;border:1px solid #9c855c66;background:#141d1b}
+.mwp-audio-list-head{padding:12px 14px;border-bottom:1px solid #9c855c44;color:#c2a66d;font:9px Arial;letter-spacing:.18em}
+.mwp-audio-track{width:100%;display:flex;gap:12px;align-items:center;padding:12px 14px;border:0;border-bottom:1px solid #ffffff12;background:transparent;color:#e4dcc9;text-align:left}
+.mwp-audio-track:last-child{border-bottom:0}
+.mwp-audio-track.selected{background:#b89c6120}
+.mwp-audio-track-index{width:20px;color:#c2a66d;font:10px Arial}
+.mwp-audio-track-name{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font:12px Arial}
+.mwp-audio-track-type{color:#85978a;font:8px Arial;letter-spacing:.1em}
+.mwp-audio-empty{padding:18px 14px;color:#9ba79a;text-align:center;font:11px/1.5 Arial}
+@media(prefers-reduced-motion:reduce){.mwp-settings-screen.active{animation:none}.mwp-vinyl.playing,.mwp-vinyl.slowing{animation:none}}
+
 </style>
 </head>
 <body>
@@ -962,7 +1005,7 @@ const homeEntryMessages={
  daily:'Daily Login Lounge selected. Daily check-in content is not wired yet.',
  profile:'Player Profile selected. Profile content is not wired yet.',
  database:'Developer Database selected. Database content is not wired yet.',
- settings:'Application Settings selected. Settings content is not wired yet.'
+ settings:'Application Settings opened.'
 };
 let homeToastTimer=0;
 document.querySelectorAll('[data-home-entry]').forEach(button=>{
