@@ -60,6 +60,51 @@ button,input{font:inherit}
 .continue{width:100%;height:40px;margin-top:11px;border:1px solid #25292c;border-radius:4px;background:#34383b;color:var(--cream);font-size:11px;font-weight:700;letter-spacing:3px;cursor:pointer}
 .continue:active{transform:scale(.99);background:#25292c}
 .status{min-height:13px;margin:8px 0 0;text-align:center;color:#65756a;font:10px Arial}
+
+/* Player's post-authentication cultivation journey */
+.panel.is-loading .field,
+.panel.is-loading .remember,
+.panel.is-loading .registration,
+.panel.is-loading .continue,
+.panel.is-loading .status{display:none!important}
+.cultivation-loader{display:none;margin:3px 0 1px;padding:10px 2px 0;position:relative}
+.panel.is-loading .cultivation-loader{display:block;animation:cultivation-arrive .32s ease-out both}
+@keyframes cultivation-arrive{from{opacity:0;transform:translateY(5px)}to{opacity:1;transform:translateY(0)}}
+.cultivation-svg{display:block;width:100%;height:auto;overflow:visible}
+.cultivation-stone{fill:#53635c;stroke:#8c8056;stroke-width:2;stroke-linejoin:round;transition:fill .12s ease,stroke .12s ease}
+.cultivation-stone .stone-top{fill:#788477;stroke:#bca66e;stroke-width:1.4}
+.cultivation-stone.reached{fill:#9e8a55;stroke:#d6d16b}
+.cultivation-stone.reached .stone-top{fill:#d6c184;stroke:#fff1ca}
+.cultivation-stone.current .stone-top{fill:#f2df9a;stroke:#fff9df;stroke-width:2}
+.cultivation-mark{fill:#748078;font:700 18px Arial,sans-serif;letter-spacing:1px}
+.cultivation-percent{margin:0 0 2px;text-align:center;color:var(--teal);font:700 11px Arial,sans-serif;letter-spacing:2px;font-variant-numeric:tabular-nums}
+#cultivation-runner{pointer-events:none;will-change:transform}
+.chibi-character{transform-box:fill-box;transform-origin:center bottom;animation:chibi-run-bob .22s steps(2,end) infinite}
+.chibi-left-leg,.chibi-right-leg,.chibi-left-arm,.chibi-right-arm{transform-box:fill-box;transform-origin:50% 8%;animation-duration:.30s;animation-timing-function:steps(2,end);animation-iteration-count:infinite}
+.chibi-left-leg{animation-name:chibi-leg-a}
+.chibi-right-leg{animation-name:chibi-leg-b}
+.chibi-left-arm{animation-name:chibi-arm-a}
+.chibi-right-arm{animation-name:chibi-arm-b}
+.chibi-sash{transform-box:fill-box;transform-origin:left center;animation:chibi-sash .42s ease-in-out infinite alternate}
+#cultivation-runner.jumping .chibi-character{animation:chibi-jump-bob .34s ease-out both}
+#cultivation-runner.jumping .chibi-left-leg{animation:chibi-fold-a .34s ease-out both}
+#cultivation-runner.jumping .chibi-right-leg{animation:chibi-fold-b .34s ease-out both}
+#cultivation-runner.jumping .chibi-left-arm{animation:chibi-air-arm-a .34s ease-out both}
+#cultivation-runner.jumping .chibi-right-arm{animation:chibi-air-arm-b .34s ease-out both}
+@keyframes chibi-run-bob{0%,100%{transform:translateY(0)}50%{transform:translateY(-1.6px)}}
+@keyframes chibi-leg-a{0%,100%{transform:rotate(21deg)}50%{transform:rotate(-22deg)}}
+@keyframes chibi-leg-b{0%,100%{transform:rotate(-22deg)}50%{transform:rotate(21deg)}}
+@keyframes chibi-arm-a{0%,100%{transform:rotate(-22deg)}50%{transform:rotate(25deg)}}
+@keyframes chibi-arm-b{0%,100%{transform:rotate(25deg)}50%{transform:rotate(-22deg)}}
+@keyframes chibi-sash{from{transform:rotate(-9deg) translateX(0)}to{transform:rotate(12deg) translateX(2px)}}
+@keyframes chibi-jump-bob{0%,100%{transform:translateY(0)}48%{transform:translateY(-2px)}}
+@keyframes chibi-fold-a{0%,100%{transform:rotate(24deg)}50%{transform:rotate(44deg)}}
+@keyframes chibi-fold-b{0%,100%{transform:rotate(-24deg)}50%{transform:rotate(-42deg)}}
+@keyframes chibi-air-arm-a{0%,100%{transform:rotate(-22deg)}50%{transform:rotate(-72deg)}}
+@keyframes chibi-air-arm-b{0%,100%{transform:rotate(24deg)}50%{transform:rotate(72deg)}}
+@media(prefers-reduced-motion:reduce){
+ .chibi-character,.chibi-left-leg,.chibi-right-leg,.chibi-left-arm,.chibi-right-arm,.chibi-sash{animation-duration:.55s}
+}
 .next-flow{display:none;text-align:center;padding:28px 21px 22px;border:1px solid var(--gold);border-radius:9px;background:var(--cream);color:var(--deep);box-shadow:0 13px 28px #223b4230}
 .next-flow.active{display:block}
 .next-flow h2{font-size:19px;letter-spacing:2px;color:var(--teal);margin:0 0 10px}
@@ -167,7 +212,7 @@ button,input{font:inherit}
 <div class="account-face back-y" id="developer-face"><div class="seal">管理 · DEVELOPER</div><div class="role">DEVELOPER</div><div class="flip-hint">FLIP IT!</div></div>
 </div>
 </div>
-<section class="panel" aria-label="Application login panel">
+<section class="panel" id="login-panel" aria-label="Application login panel">
 <h1 class="panel-heading" id="panel-heading">PLAYER ACCESS</h1>
 <div class="field"><label for="account-id">ACCOUNT ID</label><input id="account-id" type="text" autocomplete="username" placeholder="Enter your Player ID"></div>
 <div class="field hidden" id="password-field"><label for="account-password">PASSWORD</label><div class="password-wrap"><input id="account-password" type="password" autocomplete="current-password" placeholder="Enter password"><button class="reveal" id="reveal" type="button">SHOW</button></div></div>
@@ -175,6 +220,61 @@ button,input{font:inherit}
 <div class="registration">Don't have an account yet? <a href="#" id="register-link">Register here</a></div>
 <button class="continue" id="continue" type="button">CONTINUE</button>
 <p class="status" id="status" aria-live="polite">Choose an account type</p>
+
+<div class="cultivation-loader" id="cultivation-loader" aria-hidden="true">
+<svg class="cultivation-svg" viewBox="0 0 1000 154" role="img" aria-label="Chibi cultivator running and jumping across stepping stones from zero to one hundred percent">
+<defs>
+ <linearGradient id="cultivation-stone-side" x1="0" y1="0" x2="0" y2="1"><stop stop-color="#746d52"/><stop offset="1" stop-color="#374743"/></linearGradient>
+</defs>
+<g id="cultivation-stones">
+ <g class="cultivation-stone" data-from="0" data-to="7"><path d="M30 102H95.8L101 112H30Z" fill="url(#cultivation-stone-side)"/><path class="stone-top" d="M30 102H95.8L92 95H34Z"/></g>
+ <g class="cultivation-stone" data-from="7" data-to="14"><path d="M95.8 94H161.6L166.6 104H95.8Z" fill="url(#cultivation-stone-side)"/><path class="stone-top" d="M95.8 94H161.6L157.6 87H99.8Z"/></g>
+ <g class="cultivation-stone" data-from="14" data-to="21"><path d="M161.6 102H227.4L232.4 112H161.6Z" fill="url(#cultivation-stone-side)"/><path class="stone-top" d="M161.6 102H227.4L223.4 95H165.6Z"/></g>
+ <g class="cultivation-stone" data-from="26" data-to="33"><path d="M274.4 88H340.2L345.2 98H274.4Z" fill="url(#cultivation-stone-side)"/><path class="stone-top" d="M274.4 88H340.2L336.2 81H278.4Z"/></g>
+ <g class="cultivation-stone" data-from="33" data-to="40"><path d="M340.2 96H406L411 106H340.2Z" fill="url(#cultivation-stone-side)"/><path class="stone-top" d="M340.2 96H406L402 89H344.2Z"/></g>
+ <g class="cultivation-stone" data-from="40" data-to="47"><path d="M406 84H471.8L476.8 94H406Z" fill="url(#cultivation-stone-side)"/><path class="stone-top" d="M406 84H471.8L467.8 77H410Z"/></g>
+ <g class="cultivation-stone" data-from="52" data-to="59"><path d="M518.8 98H584.6L589.6 108H518.8Z" fill="url(#cultivation-stone-side)"/><path class="stone-top" d="M518.8 98H584.6L580.6 91H522.8Z"/></g>
+ <g class="cultivation-stone" data-from="59" data-to="66"><path d="M584.6 89H650.4L655.4 99H584.6Z" fill="url(#cultivation-stone-side)"/><path class="stone-top" d="M584.6 89H650.4L646.4 82H588.6Z"/></g>
+ <g class="cultivation-stone" data-from="66" data-to="73"><path d="M650.4 77H716.2L721.2 87H650.4Z" fill="url(#cultivation-stone-side)"/><path class="stone-top" d="M650.4 77H716.2L712.2 70H654.4Z"/></g>
+ <g class="cultivation-stone" data-from="78" data-to="85"><path d="M763.2 91H829L834 101H763.2Z" fill="url(#cultivation-stone-side)"/><path class="stone-top" d="M763.2 91H829L825 84H767.2Z"/></g>
+ <g class="cultivation-stone" data-from="85" data-to="92"><path d="M829 102H894.8L899.8 112H829Z" fill="url(#cultivation-stone-side)"/><path class="stone-top" d="M829 102H894.8L890.8 95H833Z"/></g>
+ <g class="cultivation-stone" data-from="92" data-to="100"><path d="M894.8 86H970L975 96H894.8Z" fill="url(#cultivation-stone-side)"/><path class="stone-top" d="M894.8 86H970L966 79H898.8Z"/></g>
+</g>
+<g fill="#d6d16b" opacity=".7">
+ <path d="M241 65l3-8 3 8 8 3-8 3-3 8-3-8-8-3Z"/>
+ <path d="M486 54l2-6 2 6 6 2-6 2-2 6-2-6-6-2Z"/>
+ <path d="M740 65l3-8 3 8 8 3-8 3-3 8-3-8-8-3Z"/>
+</g>
+<g id="cultivation-runner" transform="translate(30 102)">
+ <g class="chibi-character">
+  <ellipse cx="0" cy="1.5" rx="11" ry="2.8" fill="#19272a" opacity=".35"/>
+  <g class="chibi-left-leg"><path d="M-5-14L-7-4" fill="none" stroke="#263b3d" stroke-width="4.2" stroke-linecap="round"/><path d="M-8-4q-6 1-6 4 0 2 8 2l3-2-1-4Z" fill="#34363a" stroke="#d6d16b" stroke-width=".8"/></g>
+  <g class="chibi-right-leg"><path d="M5-14L7-4" fill="none" stroke="#263b3d" stroke-width="4.2" stroke-linecap="round"/><path d="M5-4q6 1 7 4 0 2-8 2l-3-2 1-4Z" fill="#34363a" stroke="#d6d16b" stroke-width=".8"/></g>
+  <path d="M-8-31Q0-35 8-31L12-8Q1-4-12-8Z" fill="#25474a" stroke="#172c31" stroke-width="1.4"/>
+  <path d="M-7-29Q0-26 7-29L8-10H-8Z" fill="#3a6560"/>
+  <path d="M-8-18Q0-14 8-18" fill="none" stroke="#d6d16b" stroke-width="1.4"/>
+  <path d="M-4-23L0-9 4-23" fill="none" stroke="#f0d9a1" stroke-width="1.2"/>
+  <g class="chibi-left-arm"><path d="M-7-29Q-15-25-13-15" fill="none" stroke="#25474a" stroke-width="5" stroke-linecap="round"/><circle cx="-13" cy="-14" r="3.2" fill="#f0caa6"/></g>
+  <g class="chibi-right-arm"><path d="M7-29Q15-25 13-15" fill="none" stroke="#25474a" stroke-width="5" stroke-linecap="round"/><circle cx="13" cy="-14" r="3.2" fill="#f0caa6"/></g>
+  <path class="chibi-sash" d="M7-26Q16-22 20-12L16-10Q12-18 5-19Z" fill="#a8483b" stroke="#71352f" stroke-width=".8"/>
+  <path d="M-10-41Q-12-54 0-56Q12-54 10-41L9-33Q0-29-9-33Z" fill="#282c30" stroke="#161f25" stroke-width="1.3"/>
+  <ellipse cx="0" cy="-41" rx="10.5" ry="11.5" fill="#f0caa6" stroke="#9d725b" stroke-width=".8"/>
+  <path d="M-10-44Q-12-57-1-59Q10-58 11-45L7-48Q1-44-3-48L-8-45Z" fill="#222b30"/>
+  <path d="M-4-53Q1-61 7-56Q11-53 8-49" fill="none" stroke="#222b30" stroke-width="3.2" stroke-linecap="round"/>
+  <circle cx="7" cy="-61" r="3.8" fill="#283137" stroke="#d6d16b" stroke-width=".7"/>
+  <path d="M-10-47Q0-50 10-47" fill="none" stroke="#d6d16b" stroke-width="1.3"/>
+  <circle cx="-3.5" cy="-41" r="1.05" fill="#253239"/><circle cx="3.5" cy="-41" r="1.05" fill="#253239"/>
+  <path d="M-2-36Q0-34 2-36" fill="none" stroke="#a45e54" stroke-width=".8" stroke-linecap="round"/>
+  <path d="M-10-33Q0-29 10-33" fill="none" stroke="#f4e6c4" stroke-width="1.1"/>
+ </g>
+</g>
+<g class="cultivation-mark">
+ <text x="30" y="141">0%</text><text x="265" y="141" text-anchor="middle">25%</text><text x="500" y="141" text-anchor="middle">50%</text><text x="735" y="141" text-anchor="middle">75%</text><text x="970" y="141" text-anchor="end">100%</text>
+</g>
+</svg>
+<p class="cultivation-percent" id="cultivation-percent">0%</p>
+</div>
+
 </section>
 </section>
 <section class="next-flow" id="next-flow" aria-label="Next application flow">
@@ -295,19 +395,94 @@ function finish(){
  $('login-flow').style.display='none';
  $('next-flow').classList.add('active');
 }
+function animateCultivationSegment(from,to,startY,endY,duration,jumping){
+ const runner=$('cultivation-runner');
+ const percentLabel=$('cultivation-percent');
+ const stones=Array.from(document.querySelectorAll('#cultivation-stones .cultivation-stone'));
+ if(jumping)runner.classList.add('jumping');
+ return new Promise(resolve=>{
+  const started=performance.now();
+  function frame(now){
+   const raw=Math.min(1,(now-started)/duration);
+   const eased=raw<0.5?2*raw*raw:1-Math.pow(-2*raw+2,2)/2;
+   const progress=from+(to-from)*eased;
+   const x=30+(progress*9.4);
+   const arc=jumping?Math.sin(Math.PI*raw)*34:Math.abs(Math.sin(now/65))*1.3;
+   const y=startY+(endY-startY)*eased-arc;
+   runner.setAttribute('transform','translate('+x.toFixed(1)+' '+y.toFixed(1)+')');
+   percentLabel.textContent=Math.round(progress)+'%';
+   stones.forEach(stone=>{
+    const stoneStart=Number(stone.dataset.from);
+    const stoneEnd=Number(stone.dataset.to);
+    stone.classList.toggle('reached',progress>=stoneEnd);
+    stone.classList.toggle('current',progress>=stoneStart&&progress<stoneEnd);
+   });
+   if(raw<1){
+    requestAnimationFrame(frame);
+   }else{
+    if(jumping)runner.classList.remove('jumping');
+    resolve();
+   }
+  }
+  requestAnimationFrame(frame);
+ });
+}
+function shortPause(duration){
+ return new Promise(resolve=>setTimeout(resolve,duration));
+}
+async function playCultivationJourney(){
+ const panel=$('login-panel');
+ const loader=$('cultivation-loader');
+ panel.classList.add('is-loading');
+ loader.setAttribute('aria-hidden','false');
+ const route=[
+  {from:0,to:7,y:102},
+  {from:7,to:14,y:94},
+  {from:14,to:21,y:102},
+  {from:26,to:33,y:88},
+  {from:33,to:40,y:96},
+  {from:40,to:47,y:84},
+  {from:52,to:59,y:98},
+  {from:59,to:66,y:89},
+  {from:66,to:73,y:77},
+  {from:78,to:85,y:91},
+  {from:85,to:92,y:102},
+  {from:92,to:100,y:86}
+ ];
+ const runner=$('cultivation-runner');
+ runner.setAttribute('transform','translate(30 102)');
+ $('cultivation-percent').textContent='0%';
+ for(let i=0;i<route.length;i++){
+  const segment=route[i];
+  if(i>0){
+   const previous=route[i-1];
+   await animateCultivationSegment(previous.to,segment.from,previous.y,segment.y,380,true);
+   await shortPause(90);
+  }
+  await animateCultivationSegment(segment.from,segment.to,segment.y,segment.y,390,false);
+  await shortPause(55);
+ }
+ $('cultivation-percent').textContent='100%';
+ await shortPause(280);
+}
 async function submitForm(){
  if(busy||!valid())return;
  busy=true;
  $('continue').disabled=true;
- const result=await callNative(registrationMode?'register':'login');
- busy=false;
- $('continue').disabled=false;
+ const action=registrationMode?'register':'login';
+ const isPlayerSignIn=!developer&&action==='login';
+ const result=await callNative(action);
  if(result&&result.ok){
   if(developer&&$('remember').querySelector('input').checked)rememberedDeveloperId=idInput.value.trim();
   else if(developer)rememberedDeveloperId='';
   registrationMode=false;
+  if(isPlayerSignIn){
+   await playCultivationJourney();
+  }
   finish();
  }else{
+  busy=false;
+  $('continue').disabled=false;
   $('status').textContent='';
  }
 }
