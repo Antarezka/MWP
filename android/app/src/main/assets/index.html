@@ -571,7 +571,7 @@ button,input{font:inherit}
 .game-gate-rule{height:1px;width:76%;margin:18px auto;background:linear-gradient(90deg,transparent,#898f8d,transparent)}
 .game-gate-choice{width:100%;padding:14px 9px;border:1px solid #a6aaa8;background:linear-gradient(100deg,#f7f7f3,#e5e7e4);color:#292e30;text-align:center;cursor:pointer;transition:.22s}
 .game-gate-choice:hover{border-color:#454b4c;background:#fff;transform:translateY(-1px)}
-.game-gate-choice strong{display:block;font-weight:400;font-size:16px}.game-gate-choice small{display:block;font:10px system-ui;color:#777d7c;margin-top:5px}
+.game-gate-choice strong{display:block;font-weight:400;font-size:13px}.game-gate-choice .game-gate-click{font-weight:700}.game-gate-choice small{display:block;font:10px system-ui;color:#777d7c;margin-top:5px}
 .game-gate-back-panel{align-self:flex-start;border:0;background:none;color:#51595a;font:11px system-ui;cursor:pointer;padding:0 0 15px}
 .game-gate-field{width:100%;margin:10px 0}
 .game-gate-field label{display:block;font:9px system-ui;letter-spacing:2px;color:#606768;margin-bottom:6px}
@@ -937,11 +937,11 @@ button,input{font:inherit}
   </div>
   <div class="game-gate-screen" id="merz-game-screen">
    <div class="game-gate-panel">
-    <h2>Enter the Jianghu</h2><p class="game-gate-desc">Where the mist conceals a thousand untold legends</p>
+    <h2>Spirit East World</h2><p class="game-gate-desc">Where the mist conceals a thousand untold legends</p>
     <div class="game-gate-rule"></div>
     <button class="game-gate-choice" data-game-gate-page="login"><strong>Welcome back, my lord</strong><small>Return to your path of cultivation</small></button>
     <div style="height:12px"></div>
-    <button class="game-gate-choice" data-game-gate-page="register"><strong>Are you new here? Click me</strong><small>Begin your first journey into Jianghu</small></button>
+    <button class="game-gate-choice" data-game-gate-page="register"><strong>Are you new here? <span class="game-gate-click">Click me</span></strong><small>Begin your first journey into Jianghu</small></button>
    </div>
    <div class="game-gate-foot">雲 · 龍 · 山 · 水</div>
   </div>
