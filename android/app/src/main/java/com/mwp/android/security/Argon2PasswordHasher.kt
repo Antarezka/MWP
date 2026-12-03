@@ -4,6 +4,7 @@ import com.lambdapioneer.argon2kt.Argon2Kt
 import com.lambdapioneer.argon2kt.Argon2Mode
 import com.lambdapioneer.argon2kt.Argon2Version
 import java.security.SecureRandom
+import java.nio.ByteBuffer
 import java.util.Arrays
 
 internal class Argon2PasswordHasher {
@@ -12,7 +13,7 @@ internal class Argon2PasswordHasher {
         val salt = ByteArray(SALT_BYTES).also { SecureRandom().nextBytes(it) }
 
         try {
-            return Argon2Kt().hash(
+            val result = Argon2Kt().hash(
                 mode = Argon2Mode.ARGON2_ID,
                 password = passwordBytes,
                 salt = salt,
@@ -21,7 +22,13 @@ internal class Argon2PasswordHasher {
                 parallelism = LANES,
                 hashLengthInBytes = OUTPUT_BYTES,
                 version = Argon2Version.V13
-            ).encodedOutputAsString()
+            )
+            try {
+                result.encodedOutputAsString()
+            } finally {
+                wipeDirectBuffer(result.rawHash)
+                wipeDirectBuffer(result.encodedOutput)
+            }
         } finally {
             Arrays.fill(passwordBytes, 0)
             Arrays.fill(salt, 0)
@@ -39,6 +46,13 @@ internal class Argon2PasswordHasher {
         } finally {
             Arrays.fill(passwordBytes, 0)
         }
+    }
+
+    private fun wipeDirectBuffer(buffer: ByteBuffer) {
+        if (!buffer.isDirect) return
+        val view = buffer.duplicate()
+        view.clear()
+        while (view.hasRemaining()) view.put(0.toByte())
     }
 
     private companion object {
