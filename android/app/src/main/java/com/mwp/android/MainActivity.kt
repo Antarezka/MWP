@@ -153,7 +153,7 @@ class MainActivity : Activity() {
                     }
                     require(archive.startsWith("KORZ\n")) { "This is not a valid MWP .Korz archive." }
                     val token = java.util.UUID.randomUUID().toString()
-                    pendingKorzImports[token] = archive.substringAfter("KORZ\n")
+                    synchronized(pendingKorzImports) { pendingKorzImports[token] = archive.substringAfter("KORZ\n") }
                     JSONObject().put("ok", true).put("fileToken", token)
                         .put("fileName", data?.data?.lastPathSegment ?: "Selected .Korz archive")
                 }
@@ -185,6 +185,8 @@ class MainActivity : Activity() {
             webView.destroy()
         }
         worker.shutdownNow()
+        synchronized(pendingKorzImports) { pendingKorzImports.clear() }
+        pendingKorzSave = null
         super.onDestroy()
     }
 
@@ -447,7 +449,11 @@ class MainActivity : Activity() {
 
         @JavascriptInterface
         fun saveKorzFile(fileName: String, envelope: String, callbackId: String) {
-            if (!CALLBACK_ID.matches(callbackId) || envelope.length > MAX_KORZ_BYTES) return
+            if (!CALLBACK_ID.matches(callbackId)) return
+            if (envelope.length > MAX_KORZ_BYTES) {
+                deliverPayload(callbackId, JSONObject().put("ok", false).put("code", "SAVE_TOO_LARGE"))
+                return
+            }
             mainHandler.post {
                 if (isFinishing || pendingKorzSave != null) {
                     deliverPayload(callbackId, JSONObject().put("ok", false).put("code", "SAVE_BUSY"))
