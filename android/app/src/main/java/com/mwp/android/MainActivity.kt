@@ -127,7 +127,7 @@ class MainActivity : Activity() {
                     JSONObject().put("ok", false).put("code", "SAVE_CANCELLED")
                 } else {
                     contentResolver.openOutputStream(uri, "w")!!.use { output ->
-                        output.write(("KORZ\\n" + archive).toByteArray(Charsets.UTF_8))
+                        output.write(("KORZ\n" + archive).toByteArray(Charsets.UTF_8))
                         output.flush()
                     }
                     JSONObject().put("ok", true).put("code", "OK")
@@ -151,9 +151,9 @@ class MainActivity : Activity() {
                         require(bytes.size in 1..MAX_KORZ_BYTES) { "The .Korz file is empty or too large." }
                         String(bytes, Charsets.UTF_8).also { bytes.fill(0) }
                     }
-                    require(archive.startsWith("KORZ\\n")) { "This is not a valid MWP .Korz archive." }
+                    require(archive.startsWith("KORZ\n")) { "This is not a valid MWP .Korz archive." }
                     val token = java.util.UUID.randomUUID().toString()
-                    pendingKorzImports[token] = archive.substringAfter("KORZ\\n")
+                    pendingKorzImports[token] = archive.substringAfter("KORZ\n")
                     JSONObject().put("ok", true).put("fileToken", token)
                         .put("fileName", data?.data?.lastPathSegment ?: "Selected .Korz archive")
                 }
