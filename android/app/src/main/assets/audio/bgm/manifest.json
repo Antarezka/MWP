@@ -1,3 +1,14 @@
 {
-  "tracks": []
+  "tracks": [
+    {
+      "title": "BGM — Day Cycle 3",
+      "src": "audio/bgm/beiming-familia-bgm-day-cycle-3.mp3",
+      "extension": "mp3"
+    },
+    {
+      "title": "The Unfortunate Sleeping God",
+      "src": "audio/bgm/the-unfortunate-sleeping-god.mp3",
+      "extension": "mp3"
+    }
+  ]
 }
