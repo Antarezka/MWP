@@ -538,6 +538,55 @@ button,input{font:inherit}
 .style-r20 .label-word{font:700 clamp(7px,10cqi,12px)/1 Georgia,serif;text-shadow:0 0 4px #b5d8ed}
 
 .mwp-vinyl-label{width:56%;max-width:none;}
+
+/* MERZKAVA RPG — separate game login gate, entered from the homepage Game tile. */
+.game-gate{display:none;position:fixed;inset:0;z-index:75;overflow:auto;isolation:isolate;background:#e5e6e2;color:#292d30;font-family:Georgia,"Noto Serif",serif}
+.game-gate.active{display:block;animation:game-gate-arrive .45s ease both}
+@keyframes game-gate-arrive{from{opacity:0;filter:blur(4px)}to{opacity:1;filter:blur(0)}}
+.game-gate *{box-sizing:border-box}
+.game-gate-scene{position:fixed;inset:0;z-index:-1;overflow:hidden;pointer-events:none;background:linear-gradient(180deg,#f4f4f0 0%,#e0e3e1 43%,#c4c9c8 75%,#ecece7 100%)}
+.game-gate-sun{position:absolute;right:12%;top:8%;width:130px;height:130px;border-radius:50%;background:radial-gradient(circle,#fff 0%,#fffefa 49%,#ffffff55 75%,transparent 76%)}
+.game-gate-mountains{position:absolute;inset:22% 0 0}
+.game-gate-mountains svg{width:100%;height:100%}
+.game-gate-cloud{position:absolute;left:-25%;width:150%;height:100px;background:linear-gradient(180deg,transparent,#fff9 42%,#fff5 65%,transparent);filter:blur(12px);animation:game-gate-cloud 17s ease-in-out infinite alternate}
+.game-gate-cloud.a{top:38%}.game-gate-cloud.b{top:68%;animation-duration:22s;animation-delay:-8s}
+@keyframes game-gate-cloud{to{transform:translateX(10%)}}
+.game-gate-dragon-track{position:absolute;top:8%;left:0;width:100%;height:160px;overflow:hidden}
+.game-gate-dragon{position:absolute;top:0;left:0;width:470px;height:155px;animation:game-gate-dragon-flight 21s linear infinite;filter:drop-shadow(0 2px 2px #20242620)}
+@keyframes game-gate-dragon-flight{0%,12%{transform:translateX(110%)}18%{transform:translateX(76%)}67%{transform:translateX(-110%)}72%,100%{transform:translateX(-125%)}}
+.game-gate-wrap{min-height:100svh;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:24px 17px max(24px,env(safe-area-inset-bottom));position:relative}
+.game-gate-back{position:absolute;top:max(17px,env(safe-area-inset-top));left:17px;border:1px solid #9da2a1;background:#f5f5f1dd;color:#424849;padding:9px 12px;font:10px Arial,sans-serif;letter-spacing:1px;cursor:pointer}
+.game-gate-identity{display:flex;flex-direction:column;align-items:center;gap:8px;text-align:center}
+.game-gate-crest{width:43px;height:43px;display:block}
+.game-gate-brand{font:600 12px/1.2 system-ui,sans-serif;letter-spacing:6px;padding-left:6px;color:#303638}
+.game-gate-tagline{font:9px/1.5 system-ui;letter-spacing:2px;color:#777b7a}
+.game-gate-panel{width:min(100%,340px);padding:25px 21px 22px;position:relative;margin-top:22px;background:linear-gradient(145deg,#f8f8f4f3,#e8e9e6f5);border:1px solid #9da2a1;box-shadow:0 9px 25px #31363822,inset 0 0 0 4px #ffffff80;backdrop-filter:blur(8px)}
+.game-gate-panel:before,.game-gate-panel:after{content:"";position:absolute;width:14px;height:14px;border-color:#4d5354;border-style:solid}
+.game-gate-panel:before{top:5px;left:5px;border-width:1px 0 0 1px}.game-gate-panel:after{bottom:5px;right:5px;border-width:0 1px 1px 0}
+.game-gate-panel h2{font-size:24px;font-weight:400;text-align:center;color:#252a2c;margin:0 0 7px}
+.game-gate-desc{font:10px/1.7 system-ui;color:#707575;text-align:center;letter-spacing:.8px}
+.game-gate-rule{height:1px;width:76%;margin:18px auto;background:linear-gradient(90deg,transparent,#898f8d,transparent)}
+.game-gate-choice{width:100%;padding:14px 9px;border:1px solid #a6aaa8;background:linear-gradient(100deg,#f7f7f3,#e5e7e4);color:#292e30;text-align:center;cursor:pointer;transition:.22s}
+.game-gate-choice:hover{border-color:#454b4c;background:#fff;transform:translateY(-1px)}
+.game-gate-choice strong{display:block;font-weight:400;font-size:16px}.game-gate-choice small{display:block;font:10px system-ui;color:#777d7c;margin-top:5px}
+.game-gate-back-panel{align-self:flex-start;border:0;background:none;color:#51595a;font:11px system-ui;cursor:pointer;padding:0 0 15px}
+.game-gate-field{width:100%;margin:10px 0}
+.game-gate-field label{display:block;font:9px system-ui;letter-spacing:2px;color:#606768;margin-bottom:6px}
+.game-gate-field input{width:100%;border:1px solid #a5aaa8;background:#fbfbf8;color:#252a2c;padding:11px;outline:none;font:12px system-ui}
+.game-gate-field input:focus{border-color:#414849}
+.game-gate-action{border:1px solid #363d3f;background:linear-gradient(#484e50,#252b2d);color:#f5f5ef;padding:11px 16px;font:10px system-ui;letter-spacing:2px;cursor:pointer}
+.game-gate-action.secondary{background:#eceeea;color:#343a3b;border-color:#999f9e}
+.game-gate-check{display:flex;align-items:center;gap:7px;font:10px system-ui;color:#535a5b;margin:8px 0}
+.game-gate-check input{accent-color:#3c4244}
+.game-gate-tiny{font:10px/1.6 system-ui;color:#6d7372}
+.game-gate-status{min-height:17px;margin-top:10px;text-align:center;font:10px/1.5 system-ui;color:#464d4e}
+.game-gate-foot{font:9px system-ui;letter-spacing:4px;color:#606666;margin-top:17px;text-align:center}
+.game-gate-screen{width:100%;display:flex;flex-direction:column;align-items:center;transition:opacity .22s,transform .22s}
+.game-gate-screen.out{opacity:0;transform:translateY(9px)}
+.game-gate-screen.in{animation:game-gate-panel-in .38s ease both}
+@keyframes game-gate-panel-in{from{opacity:0;transform:translateY(-8px)}to{opacity:1;transform:translateY(0)}}
+@media(prefers-reduced-motion:reduce){.game-gate-cloud,.game-gate-dragon{animation:none}.game-gate-screen{transition:none}.game-gate-screen.in{animation:none}}
+
 </style>
 </head>
 <body>
@@ -852,6 +901,57 @@ button,input{font:inherit}
   <button class="mwp-jh-nav" type="button" data-home-entry="settings"><i aria-hidden="true"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="M12 3.5c3 3.6 3 13.4 0 17M12 3.5c-3 3.6-3 13.4 0 17M3.5 12h17" fill="none" stroke="currentColor" stroke-width="1.5"/></svg></i>SETTINGS</button>
  </nav>
  <div class="mwp-jh-toast" id="mwp-jh-toast" role="status" aria-live="polite"></div>
+</section>
+
+
+<section class="game-gate" id="merz-game-gate" aria-label="MERZKAVA RPG Login Gate" aria-hidden="true">
+ <div class="game-gate-scene" aria-hidden="true">
+  <div class="game-gate-sun"></div>
+  <div class="game-gate-dragon-track">
+   <svg class="game-gate-dragon" viewBox="0 0 620 190" xmlns="http://www.w3.org/2000/svg">
+    <g fill="#242a2b">
+     <path d="M18 103C52 68 83 67 111 89c34 28 59 42 92 13 31-28 49-59 84-45 33 13 38 55 72 60 33 4 53-36 81-44 29-9 47 18 72 13 25-5 36-27 54-32l11 12c-20 22-37 46-65 45-34-1-49-20-71-15-31 7-44 48-84 47-45 0-50-50-74-61-23-11-45 21-72 45-39 36-72 13-107-15-29-23-55-19-86 7Z"/>
+     <path d="M557 54q16-23 34-16l17-10-7 18 18 7-19 12q-11 11-29 3l-16 10-5-13Z"/>
+     <path d="M573 43q-14-25-29-30 21 1 37 21l9-22q8 16 0 32Z M591 43q14-21 27-23-13 16-15 29Z"/>
+     <path d="M558 55q-23-21-33-34 26 7 40 25L542 6q28 13 35 37Z M563 65q-27 3-39 23 22-5 41-13l-24 29q27-13 39-32Z"/>
+     <path d="M600 56q17 8 19 27-11-13-25-15Z M588 68q15 16 13 32-9-15-20-22Z"/>
+     <path d="M165 118q-14 19-22 33l-14 6 9-12-16 1 15-11 10-16Z M177 126q3 22 18 31h14l-12-9 15-3-19-8-3-18Z M347 127q-3 21-16 34l-14 2 11-11-15-1 20-11 1-17Z M373 124q13 21 31 25l14-5-15-3 9-9-18 2-11-19Z"/>
+     <path d="M20 103Q4 89 0 69q22 10 31 25 7-19 25-26-7 23-14 37 12 13 16 32-24-9-30-21l-18 25q-1-22 10-38Z"/>
+     <path d="m102 83 9-18 12 24Zm49 30 11-19 11 25Zm63-15 10-21 13 14Zm62-38 9-22 13 25Zm78 59 11-21 12 21Zm84-43 11-19 13 21Zm62 11 10-18 10 22Z"/>
+     <circle cx="593" cy="52" r="2.5" fill="#f2f1ec"/>
+    </g>
+   </svg>
+  </div>
+  <div class="game-gate-mountains"><svg viewBox="0 0 450 390" preserveAspectRatio="xMidYMax slice">
+   <path d="M0 165 61 68 101 117 168 12 221 119 280 53 332 134 390 39 450 136V390H0Z" fill="#a4aaa8" opacity=".35"/>
+   <path d="M0 220 66 125 108 169 171 78 224 177 284 106 340 187 398 99 450 182V390H0Z" fill="#7e8787" opacity=".32"/>
+   <path d="M0 272 74 183 126 226 192 145 248 233 310 164 371 244 420 174 450 220V390H0Z" fill="#596366" opacity=".24"/>
+   <path d="M0 309Q95 270 188 309T450 293V390H0Z" fill="#687274" opacity=".3"/>
+   <path d="M0 342Q95 302 180 340T450 327" stroke="#fff" stroke-width="5" opacity=".55" fill="none"/>
+  </svg></div>
+  <div class="game-gate-cloud a"></div><div class="game-gate-cloud b"></div>
+ </div>
+ <button class="game-gate-back" id="merz-game-back" type="button">← GAME MENU</button>
+ <div class="game-gate-wrap">
+  <div class="game-gate-identity">
+   <svg class="game-gate-crest" viewBox="0 0 100 100" aria-label="Mitama crest">
+    <circle cx="50" cy="50" r="46" fill="none" stroke="#555b5c" stroke-width="1.5"/>
+    <g fill="#343a3b"><path d="M50 13C68 14 76 31 63 43 57 49 49 48 46 41 43 34 51 30 56 34 61 38 66 33 63 26 61 20 56 17 50 13Z"/><path d="M50 13C68 14 76 31 63 43 57 49 49 48 46 41 43 34 51 30 56 34 61 38 66 33 63 26 61 20 56 17 50 13Z" transform="rotate(120 50 50)"/><path d="M50 13C68 14 76 31 63 43 57 49 49 48 46 41 43 34 51 30 56 34 61 38 66 33 63 26 61 20 56 17 50 13Z" transform="rotate(240 50 50)"/></g><circle cx="50" cy="50" r="5" fill="#555b5c"/>
+   </svg>
+   <div class="game-gate-brand">MERZKAVA</div>
+   <div class="game-gate-tagline">BEYOND THE MORTAL HORIZON</div>
+  </div>
+  <div class="game-gate-screen" id="merz-game-screen">
+   <div class="game-gate-panel">
+    <h2>Enter the Jianghu</h2><p class="game-gate-desc">Where the mist conceals a thousand untold legends</p>
+    <div class="game-gate-rule"></div>
+    <button class="game-gate-choice" data-game-gate-page="login"><strong>Welcome back, my lord</strong><small>Return to your path of cultivation</small></button>
+    <div style="height:12px"></div>
+    <button class="game-gate-choice" data-game-gate-page="register"><strong>Are you new here? Click me</strong><small>Begin your first journey into Jianghu</small></button>
+   </div>
+   <div class="game-gate-foot">雲 · 龍 · 山 · 水</div>
+  </div>
+ </div>
 </section>
 
 <div class="auth-error-overlay" id="auth-error" aria-hidden="true">
@@ -1280,6 +1380,14 @@ let homeToastTimer=0;
 document.querySelectorAll('[data-home-entry]').forEach(button=>{
  button.addEventListener('click',()=>{
   const key=button.dataset.homeEntry||'home';
+  if(key==='game'){
+   const homepage=$('homepage-flow'),gameGate=$('merz-game-gate');
+   homepage.classList.remove('active');homepage.setAttribute('aria-hidden','true');
+   gameGate.classList.add('active');gameGate.setAttribute('aria-hidden','false');
+   $('merz-game-back').focus();
+   document.querySelectorAll('.mwp-jh-nav').forEach(item=>item.classList.toggle('active',item.dataset.homeEntry==='game'));
+   return;
+  }
   if(key==='settings'){
    const homepage=$('homepage-flow'),settings=$('mwp-settings');
    homepage.classList.remove('active');homepage.setAttribute('aria-hidden','true');
@@ -1410,6 +1518,63 @@ document.getElementById("mwp-settings-back")?.addEventListener("click",()=>{
  document.querySelectorAll(".mwp-jh-nav").forEach(item=>item.classList.remove("active"));
  const homeNav=document.querySelector('.mwp-jh-nav[data-home-entry="home"]');if(homeNav)homeNav.classList.add("active");
 });
+
+
+/* MERZKAVA RPG gate UI. Native game-account authentication is a separate integration step. */
+(()=>{
+ const gate=document.getElementById('merz-game-gate');if(!gate)return;
+ const screen=gate.querySelector('#merz-game-screen'),initial=screen.innerHTML;
+ const back='<button class="game-gate-back-panel" data-game-gate-page="start">← Return to the mountain gate</button>';
+ const login=`<div class="game-gate-panel">${back}<h2>Welcome back, my lord</h2><p class="game-gate-desc">Your name remains within the Jianghu records</p><div class="game-gate-rule"></div>
+ <div class="game-gate-field"><label>PLAYER IGN · 名号</label><input id="merz-game-ign" autocomplete="username" placeholder="Enter your in-game name" maxlength="24"></div>
+ <div class="game-gate-field"><label>SECRET PASSCODE · 密令</label><div style="display:flex;gap:6px"><input id="merz-game-password" type="password" autocomplete="current-password" placeholder="18-character password"><button class="game-gate-action secondary" id="merz-game-reveal" type="button">SHOW</button></div></div>
+ <label class="game-gate-check"><input type="checkbox"> Remember my IGN</label><label class="game-gate-check"><input type="checkbox"> Remember my password</label>
+ <div class="game-gate-rule"></div><div style="text-align:center"><button class="game-gate-action" id="merz-game-submit" type="button">ENTER THE JIANGHU</button></div><div class="game-gate-status" id="merz-game-status" role="status">Game authentication is not connected yet.</div></div><div class="game-gate-foot">歸來 · 入世</div>`;
+ const register=`<div class="game-gate-panel">${back}<h2>A New Wanderer</h2><p class="game-gate-desc">Every legend begins with a name</p><div class="game-gate-rule"></div>
+ <div class="game-gate-field"><label>CHOOSE YOUR IGN · 名号</label><input id="merz-game-new-ign" placeholder="Your in-game name" maxlength="24"></div>
+ <p class="game-gate-tiny" style="text-align:center;margin:15px 0">An 18-character passcode will be generated after your IGN is confirmed.</p>
+ <div class="game-gate-rule"></div><div style="text-align:center"><button class="game-gate-action" id="merz-game-generate" type="button">CONFIRM & GENERATE</button></div><div class="game-gate-status" id="merz-game-status" role="status">Registration is a visual preview; no account is saved.</div></div><div class="game-gate-foot">初入江湖 · 立名</div>`;
+ function transition(markup){screen.classList.add('out');setTimeout(()=>{screen.innerHTML=markup;screen.classList.remove('out');screen.classList.add('in');setTimeout(()=>screen.classList.remove('in'),450)},210)}
+ function makePassword(){
+  const groups=['ABCDEFGHJKLMNPQRSTUVWXYZ','abcdefghijkmnopqrstuvwxyz','23456789','!@#$%&*?'];
+  const pick=a=>a[Math.floor(Math.random()*a.length)];
+  const chars=groups.map(pick);
+  const all=groups.join('');
+  while(chars.length<18)chars.push(pick(all));
+  for(let i=chars.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[chars[i],chars[j]]=[chars[j],chars[i]]}
+  return chars.join('');
+ }
+ gate.addEventListener('click',e=>{
+  const b=e.target.closest('button');if(!b)return;
+  if(b.dataset.gameGatePage==='login')transition(login);
+  if(b.dataset.gameGatePage==='register')transition(register);
+  if(b.dataset.gameGatePage==='start')transition(initial);
+  if(b.id==='merz-game-reveal'){const p=gate.querySelector('#merz-game-password');p.type=p.type==='password'?'text':'password';b.textContent=p.type==='password'?'SHOW':'HIDE'}
+  if(b.id==='merz-game-submit'){
+   const ign=gate.querySelector('#merz-game-ign'),pass=gate.querySelector('#merz-game-password'),status=gate.querySelector('#merz-game-status');
+   if(!ign.value.trim()){ign.focus();status.textContent='Enter your IGN first.';return}
+   if(!pass.value){pass.focus();status.textContent='Enter your passcode.';return}
+   status.textContent='Game authentication is not connected yet. No login was attempted.';
+  }
+  if(b.id==='merz-game-generate'){
+   const field=gate.querySelector('#merz-game-new-ign'),status=gate.querySelector('#merz-game-status'),ign=field.value.trim();
+   if(!ign){field.focus();status.textContent='Enter your IGN first.';return}
+   const pass=makePassword();
+   transition(`<div class="game-gate-panel">${back}<h2>Identity Prepared</h2><p class="game-gate-desc">Your first mark upon the Jianghu</p><div class="game-gate-rule"></div><p class="game-gate-tiny" style="text-align:center">PLAYER IGN · ${ign.replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}</p><div class="game-gate-field"><label>GENERATED 18-CHARACTER PASSCODE</label><input id="merz-game-generated" readonly value="${pass}"></div><div style="text-align:center"><button class="game-gate-action" id="merz-game-copy" type="button">COPY PASSCODE</button></div><p class="game-gate-tiny" style="text-align:center;margin-top:12px">Preview only: this passcode is not saved to an account or device.</p><div class="game-gate-status" id="merz-game-status" role="status"></div></div><div class="game-gate-foot">天命已啟 · JIANGHU</div>`);
+  }
+  if(b.id==='merz-game-copy'){
+   const input=gate.querySelector('#merz-game-generated'),status=gate.querySelector('#merz-game-status');
+   if(navigator.clipboard&&navigator.clipboard.writeText){navigator.clipboard.writeText(input.value).then(()=>status.textContent='Passcode copied.').catch(()=>{input.select();status.textContent='Select and copy the passcode.'})}
+   else{input.select();status.textContent='Select and copy the passcode.'}
+  }
+ });
+ document.getElementById('merz-game-back').addEventListener('click',()=>{
+  gate.classList.remove('active');gate.setAttribute('aria-hidden','true');
+  const homepage=document.getElementById('homepage-flow');homepage.classList.add('active');homepage.setAttribute('aria-hidden','false');
+  document.querySelectorAll('.mwp-jh-nav').forEach(item=>item.classList.remove('active'));
+  const gameNav=document.querySelector('.mwp-jh-nav[data-home-entry="game"]');if(gameNav)gameNav.classList.add('active');
+ });
+})();
 
 </script>
 
