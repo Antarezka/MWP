@@ -514,9 +514,12 @@ function showAuthError(code){
  if(code==='NO_INTERNET'){
   title.textContent='NO INTERNET DETECTED';
   message.textContent='Connect to the internet, then try again.';
- }else{
+ }else if(code==='PLAYER_ID_NOT_FOUND'){
   title.textContent='PLAYER ID NOT FOUND';
   message.textContent='This Player ID is not registered on this app. Check the ID and try again.';
+ }else{
+  title.textContent='AUTHENTICATION ERROR';
+  message.textContent='The Player record could not be checked. Please try again.';
  }
  const overlay=$('auth-error');
  overlay.classList.remove('active');
@@ -545,6 +548,10 @@ async function submitForm(){
  if(isPlayerSignIn){
   if(!result||result.code==='NO_INTERNET'){
    showAuthError('NO_INTERNET');
+   return;
+  }
+  if(result.code==='AUTH_ERROR'||result.code==='NATIVE_UNAVAILABLE'||result.code==='NATIVE_ERROR'){
+   showAuthError('AUTH_ERROR');
    return;
   }
   if(result.code==='PLAYER_ID_NOT_FOUND'){
