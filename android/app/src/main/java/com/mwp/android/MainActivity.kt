@@ -121,7 +121,7 @@ class MainActivity : Activity() {
         ) {
             if (!CALLBACK_ID.matches(callbackId)) return
             if (action != "login" && action != "register") {
-                deliver(callbackId, false)
+                deliver(callbackId, "INVALID_ACTION")
                 return
             }
 
