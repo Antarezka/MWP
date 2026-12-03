@@ -127,7 +127,13 @@ class MainActivity : Activity() {
 
             worker.execute {
                 val success = try {
-                    if (action == "register") {
+                    // Player sign-in requires Android to report validated Internet.
+                    // The ID itself is still checked only against the encrypted local app vault.
+                    if (action == "login" && role == "player" &&
+                        !NetworkAvailability.hasValidatedInternet(applicationContext)
+                    ) {
+                        false
+                    } else if (action == "register") {
                         authManager.register(role, accountId, password, remember)
                     } else {
                         authManager.authenticate(role, accountId, password, remember)
