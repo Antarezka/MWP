@@ -25,13 +25,13 @@ internal class OfflineAuthManager(context: Context) {
 
         // Clear any pre-update remembered password before the one-time credential
         // replacement, even if the old account happened to use the same ID text.
-        if (state.optInt("developerCredentialVersion", 0) < DEVELOPER_CREDENTIAL_VERSION &&
-            (rememberedId.isNotEmpty() || rememberedPassword.isNotEmpty())
-        ) {
+        if (state.optInt("developerCredentialVersion", 0) < DEVELOPER_CREDENTIAL_VERSION) {
             rememberedId = ""
             rememberedPassword = ""
             state.put("rememberedDeveloperId", "")
                 .put("rememberedDeveloperPassword", "")
+                .put("failedAttempts", 0)
+                .put("blockedUntil", 0L)
             vault.write(state)
         }
 
