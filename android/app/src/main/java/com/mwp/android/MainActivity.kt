@@ -13,6 +13,7 @@ import android.graphics.Bitmap
 import android.util.Base64
 import java.io.ByteArrayOutputStream
 import android.os.Bundle
+import android.os.Build
 import android.provider.OpenableColumns
 import android.os.Handler
 import android.os.Looper
@@ -713,6 +714,7 @@ class MainActivity : Activity() {
     private companion object {
         const val ASSET_DOMAIN = "appassets.androidplatform.net"
         const val BRIDGE_NAME = "MWPNative"
+        const val ACTION_OPEN_FLOATING_WINDOW = "com.mwp.android.OPEN_FLOATING_WINDOW"
         const val DONATE_SCHEME = "mwp"
         const val DONATE_HOST = "hidden"
         const val DONATE_PATH = "/donate-room"
