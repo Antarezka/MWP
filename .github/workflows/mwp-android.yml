@@ -53,7 +53,10 @@ jobs:
           if not data.startswith(b"RIFF") or data[8:12] != b"WEBP":
               raise SystemExit("Grimoire artwork is not a valid WebP image.")
           checks = {
-              "bubble tap opens the same app in mini-window": "setAction(ACTION_OPEN_WINDOW)" in service and "ACTION_OPEN_FLOATING_WINDOW" in activity and "floatingWindow?.show()" in activity,
+              "bubble tap opens Homepage and closes previous floating UI": "setAction(ACTION_OPEN_HOMEPAGE)" in service and "ACTION_OPEN_HOMEPAGE" in activity and "floatingWindow?.restoreToActivity()" in activity and "routeHomepageWhenReady()" in activity,
+              "Mini Window remains a separate Quick Action": "fun enterMiniWindow(callbackId: String)" in activity and "floatingWindow?.show()" in activity,
+              "native Homepage route retries until Homepage is ready": "routeHomepageWhenReady" in activity and "attempts < 30" in activity,
+              "Continue invokes the native route before browser-only fallback": "const result=await call('enterHomepage')" in control and control.index("const result=await call('enterHomepage')") < control.index("typeof parent.MWPEnterHomepage"),
               "app backgrounds only after bubble is visible": "MWPFloatingService.running && MWPFloatingService.bubbleVisible" in activity and "BUBBLE_NOT_VISIBLE" in activity,
               "mini-window opening hides bubble": "ACTION_HIDE_BUBBLE" in window and "activity.startForegroundService(hideBubble)" in window,
               "mini-window minimize returns to visible bubble": "ACTION_BUBBLE" in window and "MWPFloatingService.isBubbleReady()" in window,
@@ -64,6 +67,7 @@ jobs:
               "Homepage header uses Library image": 'src="mystical_jade_grimoire.webp"' in homepage and ".mwp-jh-brand img" in homepage,
               "Floating Control fans fold and UI collapses": "enterHomepageCinematic" in control and "mwp-floating-collapse" in control,
               "Homepage staged entrance is integrated": "MWPEnterHomepage" in homepage and "cinematic-arrival" in homepage,
+              "Homepage route closes every prior menu and overlay": all(token in homepage for token in ["mwp-settings","mwp-profile-flow","merz-game-gate","mwp-korz-modal","auth-error-overlay","cinematic-overlay"]) and "document.body.classList.remove('native-floating-mode')" in homepage,
               "Homepage Game tile opens separate Game Login Gate": "if(key==='game')" in homepage and "gameGate.classList.add('active')" in homepage,
               "Game Login Gate back returns to Homepage with exit and arrival animations": "merz-game-back').addEventListener('click'" in homepage and "game-gate-depart" in homepage and "homepage.classList.add('active','cinematic-arrival')" in homepage,
               "Homepage return animates Floating Control": "MWP_FLOATING_MENU_ENTER" in homepage and "mwp-floating-arrival" in control,

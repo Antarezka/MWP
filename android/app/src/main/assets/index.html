@@ -1430,13 +1430,19 @@ const floatingControlFrame=document.querySelector('#next-flow iframe');
 window.MWPEnterHomepage=()=>{
  const floating=$('next-flow'),page=$('homepage-flow');
  if(!floating||!page)return false;
- floating.classList.remove('active');
- floating.setAttribute('aria-hidden','true');
+ // Close every screen that can sit above Homepage, not only the Floating Menu iframe.
+ ['next-flow','mwp-settings','mwp-profile-flow','merz-game-gate','mwp-korz-modal','auth-error-overlay','cinematic-overlay'].forEach(id=>{
+  const view=$(id);if(!view)return;
+  view.classList.remove('active','leaving');
+  view.setAttribute('aria-hidden','true');
+ });
+ document.body.classList.remove('native-floating-mode');
  page.classList.remove('cinematic-arrival');
  page.classList.add('active','cinematic-arrival');
  page.setAttribute('aria-hidden','false');
+ document.querySelectorAll('.mwp-jh-nav').forEach(item=>item.classList.toggle('active',item.dataset.homeEntry==='home'));
  window.setTimeout(()=>page.classList.remove('cinematic-arrival'),1350);
- $('back-to-floating')?.focus();
+ page.querySelector('.mwp-jh-tile[data-home-entry="game"]')?.focus();
  return true;
 };
 window.MWPShowFloatingControl=()=>{

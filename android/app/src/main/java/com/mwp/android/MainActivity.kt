@@ -231,17 +231,50 @@ class MainActivity : Activity() {
     }
 
     private fun handleFloatingLaunchIntent(intent: android.content.Intent?): Boolean {
-        if (intent?.action != ACTION_OPEN_FLOATING_WINDOW) return false
+        val action = intent?.action ?: return false
+        if (action != ACTION_OPEN_FLOATING_WINDOW && action != ACTION_OPEN_HOMEPAGE) return false
         intent.action = null
         setIntent(intent)
         mainHandler.post {
             try {
-                floatingWindow?.show()
+                if (action == ACTION_OPEN_HOMEPAGE) {
+                    // The bubble is a direct Homepage shortcut; dismiss any overlay and stop its service.
+                    floatingWindow?.restoreToActivity()
+                    if (floatingWindow == null) setContentView(webView)
+                    routeHomepageWhenReady()
+                } else {
+                    // Mini Window remains an independent Quick Action.
+                    floatingWindow?.show()
+                }
             } catch (_: Exception) {
                 if (::webView.isInitialized) setContentView(webView)
             }
         }
         return true
+    }
+
+    private fun routeHomepageWhenReady(onComplete: (Boolean) -> Unit = {}) {
+        var attempts = 0
+        lateinit var attempt: Runnable
+        attempt = Runnable {
+            if (!::webView.isInitialized || isFinishing) {
+                onComplete(false)
+            } else {
+                webView.evaluateJavascript("(typeof window.MWPEnterHomepage === 'function')") { ready ->
+                    if (ready == "true") {
+                        webView.evaluateJavascript("(window.MWPEnterHomepage() === true)") { result ->
+                            onComplete(result == "true")
+                        }
+                    } else if (attempts < 30) {
+                        attempts += 1
+                        webView.postDelayed(attempt, 100)
+                    } else {
+                        onComplete(false)
+                    }
+                }
+            }
+        }
+        webView.post(attempt)
     }
 
     private fun loadRequestedRoute(intent: android.content.Intent?) {
@@ -594,10 +627,14 @@ class MainActivity : Activity() {
                     deliverPayload(callbackId, JSONObject().put("ok", false).put("code", "HOME_ACTIVITY_UNAVAILABLE"))
                     return@post
                 }
-                webView.evaluateJavascript(
-                    "(function(){return typeof window.MWPEnterHomepage==='function' && window.MWPEnterHomepage()===true;})()"
-                ) { result ->
-                    val opened = result == "true"
+                // A Continue tap may originate inside the native Mini Window. Restore the full Activity first.
+                if (floatingWindow?.isShowing() == true) {
+                    floatingWindow?.restoreToActivity()
+                } else {
+                    stopService(Intent(this@MainActivity, MWPFloatingService::class.java))
+                    webView.evaluateJavascript("document.body.classList.remove('native-floating-mode')", null)
+                }
+                routeHomepageWhenReady { opened ->
                     deliverPayload(
                         callbackId,
                         JSONObject().put("ok", opened)
@@ -810,6 +847,7 @@ class MainActivity : Activity() {
         const val ASSET_DOMAIN = "appassets.androidplatform.net"
         const val BRIDGE_NAME = "MWPNative"
         const val ACTION_OPEN_FLOATING_WINDOW = "com.mwp.android.OPEN_FLOATING_WINDOW"
+        const val ACTION_OPEN_HOMEPAGE = "com.mwp.android.OPEN_HOMEPAGE"
         const val DONATE_SCHEME = "mwp"
         const val DONATE_HOST = "hidden"
         const val DONATE_PATH = "/donate-room"
