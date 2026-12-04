@@ -148,13 +148,13 @@ button,input{font:inherit}
 @keyframes auth-error-shake{0%,100%{transform:translateX(0)}15%,45%,75%{transform:translateX(-7px)}30%,60%,90%{transform:translateX(7px)}}
 @media(prefers-reduced-motion:reduce){.auth-error-overlay.active .auth-error-card{animation:none}}
 
-.cinematic-overlay{position:fixed;inset:0;z-index:80;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:28px;background:#020306;opacity:0;visibility:hidden;pointer-events:none;transition:opacity .85s ease,visibility 0s linear .85s}
+.cinematic-overlay{position:fixed;inset:0;z-index:300;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:18px;padding:28px max(24px,env(safe-area-inset-right)) 28px max(24px,env(safe-area-inset-left));background:#020306;opacity:0;visibility:hidden;pointer-events:none;text-align:center;transition:opacity .85s ease,visibility 0s linear .85s}
 .cinematic-overlay.active{opacity:1;visibility:visible;transition:opacity .85s ease,visibility 0s}
-.cinematic-line{max-width:90%;text-align:center;color:#fff1ca;opacity:0;transform:translateY(9px);transition:opacity 1.25s ease,transform 1.25s ease;text-shadow:0 0 22px #d6d16b35}
+.cinematic-line{display:block;width:min(100%,620px);max-width:90%;margin:0 auto;text-align:center;color:#fff1ca;opacity:0;transform:translateY(12px);transition:opacity .9s ease,transform .9s ease;text-shadow:0 0 22px #d6d16b55}
 .cinematic-line.visible{opacity:1;transform:translateY(0)}
-.cinematic-line.first{font:italic 600 clamp(20px,5vw,28px) Georgia,serif;letter-spacing:1.5px}
-.cinematic-line.second{font:500 clamp(17px,4.6vw,23px) Georgia,serif;letter-spacing:.4px;line-height:1.55}
-.cinematic-account{display:block;margin-top:12px;color:#d6d16b;font:700 clamp(12px,3.6vw,16px) Arial,sans-serif;letter-spacing:3px;overflow-wrap:anywhere}
+.cinematic-line.first{font:italic 600 clamp(22px,5.6vw,32px)/1.35 Georgia,serif;letter-spacing:1.6px}
+.cinematic-line.second{font:500 clamp(19px,4.9vw,26px)/1.6 Georgia,serif;letter-spacing:.55px}
+.cinematic-account{display:block;margin-top:13px;color:#d6d16b;font:700 clamp(13px,3.8vw,17px)/1.5 Arial,sans-serif;letter-spacing:3px;overflow-wrap:anywhere}
 .gate.cinematic-collapse .card-stage{animation:gate-card-collapse .78s cubic-bezier(.55,.06,.68,.19) forwards;transform-origin:center center}
 .gate.cinematic-collapse .panel{animation:gate-panel-collapse .82s cubic-bezier(.55,.06,.68,.19) forwards;transform-origin:center top}
 .gate.cinematic-collapse .top-ornament{animation:gate-ornament-collapse .58s ease-in forwards}
@@ -985,13 +985,7 @@ button,input{font:inherit}
 <iframe title="MWP Floating Control" src="floating-control.html" style="display:block;width:100%;height:100vh;height:100dvh;min-height:0;border:0;border-radius:0;background:#000103"></iframe>
 </section>
 
-<div class="cinematic-overlay" id="cinematic-overlay" aria-live="polite">
- <div class="cinematic-line first" id="cinematic-line-one">The Heavens Have Been Stirred</div>
- <div class="cinematic-line second" id="cinematic-line-two">
-  <span>We Have Heard Thy Wish</span>
-  <span class="cinematic-account" id="cinematic-account-name"></span>
- </div>
-</div>
+
 
 </div>
 <section class="mwp-settings" id="mwp-settings" aria-label="Application Settings" aria-hidden="true">
@@ -1199,26 +1193,25 @@ async function playSuccessSequence(){
  // The camera then accelerates forward, passes through the torii, and heads toward the moon.
  gate.classList.add('cinematic-collapse','cinematic-camera');
 
- // Begin the blackout late in the approach; it finishes before the camera reaches the moon.
- await shortPause(2800);
+ // Finish the collapse and camera approach before revealing the full-screen text fade.
+ await shortPause(4200);
  overlay.classList.add('active');
- await shortPause(900);
+ await shortPause(950);
 
+ // Fade in the first line, then add the second; keep both visible together.
  $('cinematic-line-one').classList.add('visible');
- await shortPause(2300);
- $('cinematic-line-one').classList.remove('visible');
- await shortPause(1350);
-
+ await shortPause(900);
  $('cinematic-line-two').classList.add('visible');
- await shortPause(2750);
- $('cinematic-line-two').classList.remove('visible');
- await shortPause(1350);
+ await shortPause(3000);
 
- // Reveal the next flow underneath darkness, then fade the darkness away.
+ // Fade both lines away before revealing the Floating Control underneath the screen.
+ $('cinematic-line-one').classList.remove('visible');
+ $('cinematic-line-two').classList.remove('visible');
+ await shortPause(900);
  finish();
- await shortPause(180);
+ await shortPause(120);
  overlay.classList.remove('active');
- await shortPause(850);
+ await shortPause(900);
  gate.classList.remove('cinematic-collapse','cinematic-camera');
 }
 function animateCultivationSegment(from,to,startY,endY,duration,jumping){
@@ -1629,5 +1622,12 @@ document.getElementById("mwp-settings-back")?.addEventListener("click",()=>{
 </script>
 
 
+<div class="cinematic-overlay" id="cinematic-overlay" aria-live="polite">
+ <div class="cinematic-line first" id="cinematic-line-one">The Heavens Have Been Stirred</div>
+ <div class="cinematic-line second" id="cinematic-line-two">
+  <span>We Have Heard Thy Wish</span>
+  <span class="cinematic-account" id="cinematic-account-name"></span>
+ </div>
+</div>
 </body>
 </html>
