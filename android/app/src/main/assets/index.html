@@ -1022,6 +1022,50 @@ button,input{font:inherit}
 </section>
 
 <script>
+/* Keep the Floating Menu → Homepage route independent from the main app bootstrap. */
+(()=>{
+ const floatingFrame=document.querySelector('#next-flow iframe');
+ window.MWPEnterHomepage=()=>{
+  const floating=document.getElementById('next-flow');
+  const page=document.getElementById('homepage-flow');
+  if(!floating||!page)return false;
+  // Hide the entire permission/Floating Control screen and any stale menu/modal.
+  ['next-flow','mwp-settings','mwp-profile-flow','merz-game-gate','mwp-korz-modal','auth-error','cinematic-overlay'].forEach(id=>{
+   const view=document.getElementById(id);
+   if(!view)return;
+   view.classList.remove('active','leaving');
+   view.setAttribute('aria-hidden','true');
+  });
+  document.body.classList.remove('native-floating-mode');
+  page.classList.remove('cinematic-arrival');
+  page.classList.add('active','cinematic-arrival');
+  page.setAttribute('aria-hidden','false');
+  document.querySelectorAll('.mwp-jh-nav').forEach(item=>item.classList.toggle('active',item.dataset.homeEntry==='home'));
+  window.setTimeout(()=>page.classList.remove('cinematic-arrival'),1350);
+  page.querySelector('.mwp-jh-tile[data-home-entry="game"]')?.focus();
+  return true;
+ };
+ window.MWPShowFloatingControl=()=>{
+  const floating=document.getElementById('next-flow');
+  const page=document.getElementById('homepage-flow');
+  if(!floating||!page)return false;
+  page.classList.remove('active','cinematic-arrival');
+  page.setAttribute('aria-hidden','true');
+  floating.classList.add('active');
+  floating.setAttribute('aria-hidden','false');
+  floatingFrame?.contentWindow?.postMessage({type:'MWP_FLOATING_MENU_ENTER'},'*');
+  floatingFrame?.focus();
+  return true;
+ };
+ window.addEventListener('message',event=>{
+  if(event.source!==floatingFrame?.contentWindow||event.data?.type!=='MWP_ENTER_HOMEPAGE')return;
+  window.MWPEnterHomepage();
+ });
+ document.getElementById('back-to-floating')?.addEventListener('click',()=>window.MWPShowFloatingControl());
+})();
+</script>
+
+<script>
 (()=>{
 const $=id=>document.getElementById(id);
 const VINYL_STYLES = [
@@ -1424,43 +1468,6 @@ $('back-to-login').addEventListener('click',()=>{
  $('login-flow').style.display='';
  registrationMode=false;
 });
-
-const floatingControlFrame=document.querySelector('#next-flow iframe');
-/* Direct, shared menu routes avoid relying only on a cross-frame message event. */
-window.MWPEnterHomepage=()=>{
- const floating=$('next-flow'),page=$('homepage-flow');
- if(!floating||!page)return false;
- // Close every screen that can sit above Homepage, not only the Floating Menu iframe.
- ['next-flow','mwp-settings','mwp-profile-flow','merz-game-gate','mwp-korz-modal','auth-error-overlay','cinematic-overlay'].forEach(id=>{
-  const view=$(id);if(!view)return;
-  view.classList.remove('active','leaving');
-  view.setAttribute('aria-hidden','true');
- });
- document.body.classList.remove('native-floating-mode');
- page.classList.remove('cinematic-arrival');
- page.classList.add('active','cinematic-arrival');
- page.setAttribute('aria-hidden','false');
- document.querySelectorAll('.mwp-jh-nav').forEach(item=>item.classList.toggle('active',item.dataset.homeEntry==='home'));
- window.setTimeout(()=>page.classList.remove('cinematic-arrival'),1350);
- page.querySelector('.mwp-jh-tile[data-home-entry="game"]')?.focus();
- return true;
-};
-window.MWPShowFloatingControl=()=>{
- const floating=$('next-flow'),page=$('homepage-flow');
- if(!floating||!page)return false;
- page.classList.remove('active','cinematic-arrival');
- page.setAttribute('aria-hidden','true');
- floating.classList.add('active');
- floating.setAttribute('aria-hidden','false');
- floatingControlFrame?.contentWindow?.postMessage({type:'MWP_FLOATING_MENU_ENTER'},'*');
- floatingControlFrame?.focus();
- return true;
-};
-window.addEventListener('message',event=>{
- if(event.source!==floatingControlFrame?.contentWindow||event.data?.type!=='MWP_ENTER_HOMEPAGE')return;
- window.MWPEnterHomepage();
-});
-$('back-to-floating').addEventListener('click',()=>window.MWPShowFloatingControl());
 
 // The Game Login Gate must return to the app Homepage, not strand the user on a dead back button.
 let gameGateBackBusy=false;

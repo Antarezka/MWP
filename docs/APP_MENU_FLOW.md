@@ -25,7 +25,7 @@ Application Launch
 → Game Main Menu
 ```
 
-The interactive loading and cinematic transition are part of the successful Application Login handoff. They happen **before** the Floating Menu; they do not replace or skip it. The Floating Menu and its permission/setup step must be completed before the Homepage is entered.
+The interactive loading and cinematic transition are part of the successful Application Login handoff. They happen **before** the Floating Menu; they do not replace or skip it. The Floating Menu and its permission/setup step must be completed before the Homepage is entered. The **Continue to Homepage** action is the normal-app entry route: finish its Floating Menu transition, stop any active floating service/overlay, close the entire permission screen, and reveal the Homepage. Bubble tap and Mini-Window actions keep their separate floating behavior; they are not the Homepage entry button.
 
 ### R.U.N.T.U.H. — cinematic login collapse
 
