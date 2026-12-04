@@ -584,6 +584,7 @@ class MainActivity : Activity() {
             val payload = JSONObject().put("ok", true).put("overlay", overlay)
                 .put("notifications", notifications).put("batteryExempt", battery)
                 .put("serviceRunning", MWPFloatingService.running)
+                .put("bubbleVisible", MWPFloatingService.bubbleVisible)
             deliverPayload(callbackId, payload)
         }
 
@@ -620,7 +621,11 @@ class MainActivity : Activity() {
         fun openBatterySettings(callbackId: String) {
             if (!CALLBACK_ID.matches(callbackId)) return
             try {
-                startActivity(Intent(Settings.ACTION_IGNORE_BATTERY_OPTIMIZATION_SETTINGS))
+                try {
+                    startActivity(Intent(Settings.ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS, Uri.parse("package:$packageName")))
+                } catch (_: Exception) {
+                    startActivity(Intent(Settings.ACTION_IGNORE_BATTERY_OPTIMIZATION_SETTINGS))
+                }
                 deliverPayload(callbackId, JSONObject().put("ok", true).put("code", "SETTINGS_OPENED"))
             } catch (error: Exception) {
                 deliverPayload(callbackId, JSONObject().put("ok", false).put("code", "SETTINGS_FAILED")
@@ -636,7 +641,23 @@ class MainActivity : Activity() {
                     deliverPayload(callbackId, JSONObject().put("ok", false).put("code", "OVERLAY_PERMISSION_REQUIRED"))
                     return
                 }
+                val notifications = (getSystemService(NOTIFICATION_SERVICE) as NotificationManager).areNotificationsEnabled()
+                if (!notifications) {
+                    deliverPayload(callbackId, JSONObject().put("ok", false).put("code", "NOTIFICATIONS_PERMISSION_REQUIRED"))
+                    return
+                }
+                val batteryExempt = (getSystemService(POWER_SERVICE) as PowerManager).isIgnoringBatteryOptimizations(packageName)
+                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M && !batteryExempt) {
+                    deliverPayload(callbackId, JSONObject().put("ok", false).put("code", "BATTERY_EXEMPTION_REQUIRED"))
+                    return
+                }
+                if (floatingWindow?.isShowing() == true) {
+                    floatingWindow?.minimizeToBubble()
+                    deliverPayload(callbackId, JSONObject().put("ok", true).put("code", "BUBBLE_MODE_STARTED"))
+                    return
+                }
                 val intent = Intent(this@MainActivity, MWPFloatingService::class.java)
+                    .setAction(MWPFloatingService.ACTION_BUBBLE)
                 if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) startForegroundService(intent) else startService(intent)
                 deliverPayload(callbackId, JSONObject().put("ok", true).put("code", "START_REQUESTED"))
             } catch (error: Exception) {
