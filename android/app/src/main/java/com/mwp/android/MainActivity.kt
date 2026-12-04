@@ -677,6 +677,7 @@ class MainActivity : Activity() {
                     deliverPayload(callbackId, JSONObject().put("ok", true).put("code", "BUBBLE_MODE_STARTED"))
                     return
                 }
+                webView.evaluateJavascript("document.body.classList.add('native-floating-mode')", null)
                 val intent = Intent(this@MainActivity, MWPFloatingService::class.java)
                     .setAction(MWPFloatingService.ACTION_BUBBLE)
                 if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) startForegroundService(intent) else startService(intent)
@@ -691,6 +692,9 @@ class MainActivity : Activity() {
         fun stopFloatingBubble(callbackId: String) {
             if (!CALLBACK_ID.matches(callbackId)) return
             val stopped = stopService(Intent(this@MainActivity, MWPFloatingService::class.java))
+            if (floatingWindow?.isShowing() != true) {
+                webView.evaluateJavascript("document.body.classList.remove('native-floating-mode')", null)
+            }
             deliverPayload(callbackId, JSONObject().put("ok", true).put("stopped", stopped).put("code", "STOP_REQUESTED"))
         }
 
