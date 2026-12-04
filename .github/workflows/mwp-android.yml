@@ -24,10 +24,10 @@ jobs:
       - name: Validate Android resource formats
         run: |
           set -euo pipefail
-          invalid_resources="$(find android/app/src/main/res -type f \\( -iname '*.svg' -o -iname '*.webp.svg' \\) -print)"
+          invalid_resources="$(find android/app/src/main/res -type f -name '*.svg' -print)"
           if [[ -n "$invalid_resources" ]]; then
             echo "::error::Unsupported SVG files found inside Android res/. Keep SVG source files under app/src/main/assets/ instead."
-            printf '%s\\n' "$invalid_resources"
+            printf '%s\n' "$invalid_resources"
             exit 1
           fi
           echo "Android resource directory contains no unsupported SVG files."
