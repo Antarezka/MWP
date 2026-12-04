@@ -1,6 +1,9 @@
 package com.mwp.android
 
 import android.app.Activity
+import android.content.BroadcastReceiver
+import android.content.Context
+import android.content.IntentFilter
 import android.net.Uri
 import android.provider.Settings
 import android.app.PictureInPictureParams
@@ -42,6 +45,25 @@ class MainActivity : Activity() {
     private var pendingKorzSave: Triple<String, String, String>? = null
     private var pendingKorzPickCallback: String? = null
     private val pendingKorzImports = mutableMapOf<String, String>()
+    private var audioReceiverRegistered = false
+    private val audioStateReceiver = object : BroadcastReceiver() {
+        override fun onReceive(context: Context?, intent: Intent?) {
+            if (!::webView.isInitialized || isFinishing || intent == null) return
+            val payload = JSONObject()
+                .put("index", intent.getIntExtra(MWPAudioService.EXTRA_INDEX, 0))
+                .put("title", intent.getStringExtra(MWPAudioService.EXTRA_TITLE).orEmpty())
+                .put("playing", intent.getBooleanExtra(MWPAudioService.EXTRA_PLAYING, false))
+                .put("preparing", intent.getBooleanExtra(MWPAudioService.EXTRA_PREPARING, false))
+                .put("position", intent.getIntExtra(MWPAudioService.EXTRA_POSITION, 0))
+                .put("duration", intent.getIntExtra(MWPAudioService.EXTRA_DURATION, 0))
+                .put("error", intent.getStringExtra(MWPAudioService.EXTRA_ERROR).orEmpty())
+            val script = "window.MWPAudioPlayerState&&window.MWPAudioPlayerState(" +
+                JSONObject.quote(payload.toString()) + ");"
+            webView.post {
+                if (::webView.isInitialized && !isFinishing) webView.evaluateJavascript(script, null)
+            }
+        }
+    }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -107,6 +129,14 @@ class MainActivity : Activity() {
         }
 
         setContentView(webView)
+        val audioFilter = IntentFilter(MWPAudioService.ACTION_STATE)
+        if (Build.VERSION.SDK_INT >= 33) {
+            registerReceiver(audioStateReceiver, audioFilter, Context.RECEIVER_NOT_EXPORTED)
+        } else {
+            @Suppress("DEPRECATION")
+            registerReceiver(audioStateReceiver, audioFilter)
+        }
+        audioReceiverRegistered = true
         floatingWindow = MWPFloatingWindow(this, webView)
         loadRequestedRoute(intent)
         handleFloatingLaunchIntent(intent)
@@ -200,6 +230,7 @@ class MainActivity : Activity() {
 
     override fun onResume() {
         super.onResume()
+        MWPAudioService.requestSnapshot()
         if (::webView.isInitialized) {
             handleFloatingLaunchIntent(intent)
             webView.postDelayed({
@@ -209,6 +240,10 @@ class MainActivity : Activity() {
     }
 
     override fun onDestroy() {
+        if (audioReceiverRegistered) {
+            try { unregisterReceiver(audioStateReceiver) } catch (_: Exception) {}
+            audioReceiverRegistered = false
+        }
         floatingWindow?.dispose()
         floatingWindow = null
         if (::webView.isInitialized) {
@@ -316,6 +351,62 @@ class MainActivity : Activity() {
         @JavascriptInterface
         fun donateQrDataUrl(): String {
             return try { buildDonateQrDataUrl() } catch (_: Exception) { "" }
+        }
+
+        @JavascriptInterface
+        fun startAudioPlayback(playlistJson: String, index: Int, musicVolume: Int, sfxVolume: Int, fadeMs: Int) {
+            if (playlistJson.length > 12000) return
+            val intent = Intent(this@MainActivity, MWPAudioService::class.java)
+                .setAction(MWPAudioService.ACTION_PLAY)
+                .putExtra(MWPAudioService.EXTRA_PLAYLIST, playlistJson)
+                .putExtra(MWPAudioService.EXTRA_INDEX, index)
+                .putExtra(MWPAudioService.EXTRA_MUSIC_VOLUME, musicVolume)
+                .putExtra(MWPAudioService.EXTRA_SFX_VOLUME, sfxVolume)
+                .putExtra(MWPAudioService.EXTRA_FADE_MS, fadeMs)
+            try {
+                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) startForegroundService(intent)
+                else startService(intent)
+            } catch (_: Exception) {}
+        }
+
+        @JavascriptInterface
+        fun pauseAudioPlayback(fadeMs: Int) {
+            startService(
+                Intent(this@MainActivity, MWPAudioService::class.java)
+                    .setAction(MWPAudioService.ACTION_PAUSE)
+                    .putExtra(MWPAudioService.EXTRA_FADE_MS, fadeMs)
+            )
+        }
+
+        @JavascriptInterface
+        fun selectAudioTrack(index: Int) {
+            startService(
+                Intent(this@MainActivity, MWPAudioService::class.java)
+                    .setAction(MWPAudioService.ACTION_SELECT)
+                    .putExtra(MWPAudioService.EXTRA_INDEX, index)
+            )
+        }
+
+        @JavascriptInterface
+        fun setAudioVolumes(musicVolume: Int, sfxVolume: Int) {
+            startService(
+                Intent(this@MainActivity, MWPAudioService::class.java)
+                    .setAction(MWPAudioService.ACTION_VOLUMES)
+                    .putExtra(MWPAudioService.EXTRA_MUSIC_VOLUME, musicVolume)
+                    .putExtra(MWPAudioService.EXTRA_SFX_VOLUME, sfxVolume)
+            )
+        }
+
+        @JavascriptInterface
+        fun playAudioSfx(name: String) {
+            if (name !in setOf("needle", "placement")) return
+            try {
+                startService(
+                    Intent(this@MainActivity, MWPAudioService::class.java)
+                        .setAction(MWPAudioService.ACTION_SFX)
+                        .putExtra(MWPAudioService.EXTRA_SFX, name)
+                )
+            } catch (_: Exception) {}
         }
 
         @JavascriptInterface

@@ -89,6 +89,48 @@ jobs:
           print("PASS - previous app icons removed; monochrome notification glyph remains separate.")
           PY
 
+      - name: Verify native background audio playback and bundled MWP audio
+        run: |
+          python3 - <<'PY'
+          import json
+          from pathlib import Path
+          root = Path("android/app/src/main")
+          service = (root / "java/com/mwp/android/MWPAudioService.kt").read_text(encoding="utf-8")
+          activity = (root / "java/com/mwp/android/MainActivity.kt").read_text(encoding="utf-8")
+          manifest = (root / "AndroidManifest.xml").read_text(encoding="utf-8")
+          index = (root / "assets/index.html").read_text(encoding="utf-8")
+          audio_block = index[index.index("/* MWP native Android vinyl player bridge."):index.index("window.MWP_AUDIO_FORMAT_SUPPORT=")]
+          playlist = json.loads((root / "assets/audio/bgm/manifest.json").read_text(encoding="utf-8"))
+          if len(playlist.get("tracks", [])) != 3:
+              raise SystemExit("MWP must retain its three bundled BGM entries.")
+          for entry in playlist["tracks"]:
+              path = root / "assets" / entry["src"]
+              if not path.is_file() or path.stat().st_size == 0:
+                  raise SystemExit("Bundled BGM asset is missing: " + entry["src"])
+          for name in ("needle-drop.mp3", "record-placement.mp3", "vinyl-surface-noise.ogg"):
+              path = root / "assets/audio/sfx" / name
+              if not path.is_file() or path.stat().st_size == 0:
+                  raise SystemExit("Bundled SFX asset is missing: " + name)
+          checks = {
+              "native Android media player owns background BGM": "MediaPlayer()" in service and "startForegroundNow()" in service,
+              "native SoundPool owns separate SFX": "SoundPool.Builder()" in service and "playOneShot" in service,
+              "BGM playlist automatically cycles and wraps": "setOnCompletionListener" in service and "(selectedIndex + 1) % tracks.size" in service,
+              "audio focus interruptions pause and resume safely": "AudioFocusRequest.Builder" in service and "AUDIOFOCUS_LOSS_TRANSIENT" in service and "resumeAfterFocusLoss" in service,
+              "media controls are exposed through a MediaSession": "MediaSession(this, \"MWP Audio Player\")" in service and "ACTION_SKIP_TO_NEXT" in service,
+              "media playback foreground service is declared": 'android:name=".MWPAudioService"' in manifest and 'android:foregroundServiceType="mediaPlayback"' in manifest and "FOREGROUND_SERVICE_MEDIA_PLAYBACK" in manifest,
+              "Activity receives native player state": "MWPAudioService.ACTION_STATE" in activity and "MWPAudioPlayerState" in activity,
+              "WebView controls the native playback bridge": "startAudioPlayback" in audio_block and "playAudioSfx" in audio_block,
+              "WebView does not directly own playback": "new Audio(" not in audio_block and ".play()" not in audio_block,
+              "pagehide does not pause the background player": 'pagehide",()=>{fadeToken++;music.pause()' not in audio_block,
+              "CRIWare configuration is absent from the new MWP player": "import com.cri" not in service and "AtomEx" not in service and "ADX" not in service,
+          }
+          for name, ok in checks.items():
+              print(("PASS" if ok else "FAIL") + " - " + name)
+          if not all(checks.values()):
+              raise SystemExit("MWP background audio architecture check failed.")
+          print("PASS - all three MWP BGM and all three MWP SFX assets are present.")
+          PY
+
       - name: Set up Java
         uses: actions/setup-java@v4
         with:
