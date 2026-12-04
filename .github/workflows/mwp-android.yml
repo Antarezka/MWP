@@ -7,7 +7,8 @@ on:
       - "android/**"
       - ".github/workflows/mwp-android.yml"
   workflow_dispatch:
-  # Launcher verification follows the actual WebP resource referenced by AndroidManifest.xml.
+  schedule:
+    - cron: "*/15 * * * *"
 
 permissions:
   contents: read
@@ -18,7 +19,29 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
+  check-latest:
+    runs-on: ubuntu-latest
+    outputs:
+      should_build: ${{ steps.check.outputs.should_build }}
+    steps:
+      - name: Skip if this commit already has a successful build
+        id: check
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TARGET_SHA: ${{ github.sha }}
+        run: |
+          set -euo pipefail
+          if gh api "repos/${GITHUB_REPOSITORY}/actions/runs?branch=main&status=success&per_page=100" --jq '.workflow_runs[].head_sha' | grep -Fxq "$TARGET_SHA"; then
+            echo "should_build=false" >> "$GITHUB_OUTPUT"
+            echo "This commit already has a successful build."
+          else
+            echo "should_build=true" >> "$GITHUB_OUTPUT"
+            echo "This commit has no successful build yet; proceed."
+          fi
+
   build:
+    needs: check-latest
+    if: needs.check-latest.outputs.should_build == 'true'
     runs-on: ubuntu-latest
     steps:
       - name: Checkout
