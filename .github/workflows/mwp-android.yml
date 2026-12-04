@@ -83,12 +83,12 @@ jobs:
           from zipfile import ZipFile
 
           apk = Path("android/app/build/outputs/apk/release/app-release.apk")
-          launcher_source = Path("android/app/src/main/res/drawable/ic_launcher.xml")
+          launcher_source = Path("android/app/src/main/res/drawable-nodpi/ic_launcher.webp")
           manifest_source = Path("android/app/src/main/AndroidManifest.xml")
           if not apk.is_file():
               raise SystemExit("Release APK was not produced")
           if not launcher_source.is_file():
-              raise SystemExit("Prepared Shimaenaga launcher source is missing")
+              raise SystemExit("Current MWP launcher image is missing: drawable-nodpi/ic_launcher.webp")
           if 'android:icon="@drawable/ic_launcher"' not in manifest_source.read_text(encoding="utf-8"):
               raise SystemExit("Android manifest does not reference the prepared launcher icon")
 
