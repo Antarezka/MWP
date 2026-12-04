@@ -1,6 +1,12 @@
 package com.mwp.android
 
 import android.app.Activity
+import android.net.Uri
+import android.provider.Settings
+import android.app.PictureInPictureParams
+import android.util.Rational
+import android.os.PowerManager
+import android.app.NotificationManager
 import android.content.Intent
 import android.graphics.Color
 import android.graphics.Bitmap
@@ -180,6 +186,15 @@ class MainActivity : Activity() {
             }
         }
         super.onBackPressed()
+    }
+
+    override fun onResume() {
+        super.onResume()
+        if (::webView.isInitialized) {
+            webView.postDelayed({
+                if (!isFinishing) webView.evaluateJavascript("window.MWPRefreshFloatingStatus?.()", null)
+            }, 250)
+        }
     }
 
     override fun onDestroy() {
@@ -541,6 +556,100 @@ class MainActivity : Activity() {
                         .put("message", error.message ?: "Could not restore the backup.")
                 }
                 deliverPayload(callbackId, payload)
+            }
+        }
+
+        @JavascriptInterface
+        fun floatingStatus(callbackId: String) {
+            if (!CALLBACK_ID.matches(callbackId)) return
+            val overlay = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) Settings.canDrawOverlays(this@MainActivity) else true
+            val notifications = (getSystemService(NOTIFICATION_SERVICE) as NotificationManager).areNotificationsEnabled()
+            val battery = (getSystemService(POWER_SERVICE) as PowerManager).isIgnoringBatteryOptimizations(packageName)
+            val payload = JSONObject().put("ok", true).put("overlay", overlay)
+                .put("notifications", notifications).put("batteryExempt", battery)
+                .put("serviceRunning", MWPFloatingService.running)
+            deliverPayload(callbackId, payload)
+        }
+
+        @JavascriptInterface
+        fun openOverlaySettings(callbackId: String) {
+            if (!CALLBACK_ID.matches(callbackId)) return
+            try {
+                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M && !Settings.canDrawOverlays(this@MainActivity)) {
+                    startActivity(Intent(Settings.ACTION_MANAGE_OVERLAY_PERMISSION, Uri.parse("package:$packageName")))
+                }
+                deliverPayload(callbackId, JSONObject().put("ok", true).put("code", "SETTINGS_OPENED"))
+            } catch (error: Exception) {
+                deliverPayload(callbackId, JSONObject().put("ok", false).put("code", "SETTINGS_FAILED")
+                    .put("message", error.message ?: "Could not open overlay settings."))
+            }
+        }
+
+        @JavascriptInterface
+        fun openNotificationSettings(callbackId: String) {
+            if (!CALLBACK_ID.matches(callbackId)) return
+            try {
+                val intent = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+                    Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS).putExtra(Settings.EXTRA_APP_PACKAGE, packageName)
+                } else Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.parse("package:$packageName"))
+                startActivity(intent)
+                deliverPayload(callbackId, JSONObject().put("ok", true).put("code", "SETTINGS_OPENED"))
+            } catch (error: Exception) {
+                deliverPayload(callbackId, JSONObject().put("ok", false).put("code", "SETTINGS_FAILED")
+                    .put("message", error.message ?: "Could not open notification settings."))
+            }
+        }
+
+        @JavascriptInterface
+        fun openBatterySettings(callbackId: String) {
+            if (!CALLBACK_ID.matches(callbackId)) return
+            try {
+                startActivity(Intent(Settings.ACTION_IGNORE_BATTERY_OPTIMIZATION_SETTINGS))
+                deliverPayload(callbackId, JSONObject().put("ok", true).put("code", "SETTINGS_OPENED"))
+            } catch (error: Exception) {
+                deliverPayload(callbackId, JSONObject().put("ok", false).put("code", "SETTINGS_FAILED")
+                    .put("message", error.message ?: "Could not open battery settings."))
+            }
+        }
+
+        @JavascriptInterface
+        fun startFloatingBubble(callbackId: String) {
+            if (!CALLBACK_ID.matches(callbackId)) return
+            try {
+                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M && !Settings.canDrawOverlays(this@MainActivity)) {
+                    deliverPayload(callbackId, JSONObject().put("ok", false).put("code", "OVERLAY_PERMISSION_REQUIRED"))
+                    return
+                }
+                val intent = Intent(this@MainActivity, MWPFloatingService::class.java)
+                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) startForegroundService(intent) else startService(intent)
+                deliverPayload(callbackId, JSONObject().put("ok", true).put("code", "START_REQUESTED"))
+            } catch (error: Exception) {
+                deliverPayload(callbackId, JSONObject().put("ok", false).put("code", "SERVICE_START_FAILED")
+                    .put("message", error.message ?: "Could not start the floating bubble."))
+            }
+        }
+
+        @JavascriptInterface
+        fun stopFloatingBubble(callbackId: String) {
+            if (!CALLBACK_ID.matches(callbackId)) return
+            val stopped = stopService(Intent(this@MainActivity, MWPFloatingService::class.java))
+            deliverPayload(callbackId, JSONObject().put("ok", true).put("stopped", stopped).put("code", "STOP_REQUESTED"))
+        }
+
+        @JavascriptInterface
+        fun enterMiniWindow(callbackId: String) {
+            if (!CALLBACK_ID.matches(callbackId)) return
+            try {
+                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+                    val params = PictureInPictureParams.Builder().setAspectRatio(Rational(9, 16)).build()
+                    val entered = enterPictureInPictureMode(params)
+                    deliverPayload(callbackId, JSONObject().put("ok", entered).put("code", if (entered) "PIP_ENTERED" else "PIP_UNAVAILABLE"))
+                } else {
+                    deliverPayload(callbackId, JSONObject().put("ok", false).put("code", "PIP_UNSUPPORTED"))
+                }
+            } catch (error: Exception) {
+                deliverPayload(callbackId, JSONObject().put("ok", false).put("code", "PIP_FAILED")
+                    .put("message", error.message ?: "Could not enter mini-window mode."))
             }
         }
 
