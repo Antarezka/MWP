@@ -130,7 +130,7 @@ button{font:inherit}
   set('device-overlay',r.overlay?'ENABLED':'NEEDED');
   set('device-notifications',r.notifications?'ENABLED':'OFF');
   set('device-battery',r.batteryExempt?'UNRESTRICTED':'OPTIMIZED');
-  set('device-service',r.serviceRunning?'RUNNING':'STOPPED');
+  set('device-service',r.bubbleVisible?'BUBBLE':(r.serviceRunning?'WINDOW':'STOPPED'));
   set('setup-overlay',r.overlay?'GRANTED':'GRANT');
   set('setup-notifications',r.notifications?'GRANTED':'OPEN');
   set('setup-battery',r.batteryExempt?'UNRESTRICTED':'REVIEW');
