@@ -11,7 +11,6 @@ import android.graphics.Color
 import android.graphics.Paint
 import android.graphics.Path
 import android.graphics.PixelFormat
-import android.graphics.RectF
 import android.os.Build
 import android.os.IBinder
 import android.view.Gravity
@@ -40,11 +39,24 @@ class MWPFloatingService : Service() {
             @Suppress("DEPRECATION")
             Notification.Builder(this)
         }
-        startForeground(NOTIFICATION_ID, builder.setSmallIcon(android.R.drawable.ic_menu_view)
+        val notification = builder.setSmallIcon(R.drawable.ic_notification_grimoire)
             .setContentTitle("MWP Floating Control")
             .setContentText("Mystical Jade Grimoire shortcut is active.")
-            .setContentIntent(openApp).setOngoing(true).build())
-        showBubble()
+            .setContentIntent(openApp).setOngoing(true).build()
+        if (Build.VERSION.SDK_INT >= 34) {
+            startForeground(NOTIFICATION_ID, notification, android.content.pm.ServiceInfo.FOREGROUND_SERVICE_TYPE_SPECIAL_USE)
+        } else {
+            startForeground(NOTIFICATION_ID, notification)
+        }
+    }
+
+    override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
+        when (intent?.action) {
+            ACTION_HIDE_BUBBLE -> removeBubble()
+            ACTION_BUBBLE, null -> showBubble()
+            else -> showBubble()
+        }
+        return START_STICKY
     }
 
     private fun createNotificationChannel() {
@@ -56,6 +68,10 @@ class MWPFloatingService : Service() {
     }
 
     private fun showBubble() {
+        if (bubble?.parent != null) {
+            bubbleVisible = true
+            return
+        }
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M && !android.provider.Settings.canDrawOverlays(this)) {
             stopSelf(); return
         }
@@ -114,8 +130,8 @@ class MWPFloatingService : Service() {
         })
         try {
             windowManager?.addView(mark, p)
-            bubble = mark; params = p
-        } catch (_: Exception) { stopSelf() }
+            bubble = mark; params = p; bubbleVisible = true
+        } catch (_: Exception) { bubbleVisible = false; stopSelf() }
     }
 
     private inner class GrimoireBubble : View(this@MWPFloatingService) {
@@ -197,11 +213,18 @@ class MWPFloatingService : Service() {
         }
     }
 
+    private fun removeBubble() {
+        try { bubble?.let { if (it.parent != null) windowManager?.removeView(it) } } catch (_: Exception) {}
+        bubble = null
+        params = null
+        bubbleVisible = false
+    }
+
     private fun dp(value: Int) = (value * resources.displayMetrics.density).toInt()
 
     override fun onDestroy() {
-        try { bubble?.let { windowManager?.removeView(it) } } catch (_: Exception) {}
-        bubble = null; params = null; windowManager = null; running = false
+        removeBubble()
+        windowManager = null; running = false
         super.onDestroy()
     }
 
@@ -209,7 +232,11 @@ class MWPFloatingService : Service() {
 
     companion object {
         const val ACTION_OPEN_WINDOW = "com.mwp.android.OPEN_FLOATING_WINDOW"
+        const val ACTION_BUBBLE = "com.mwp.android.FLOATING_BUBBLE"
+        const val ACTION_HIDE_BUBBLE = "com.mwp.android.HIDE_FLOATING_BUBBLE"
         @Volatile var running = false
+            private set
+        @Volatile var bubbleVisible = false
             private set
         private const val CHANNEL_ID = "mwp_floating_control"
         private const val NOTIFICATION_ID = 7301
