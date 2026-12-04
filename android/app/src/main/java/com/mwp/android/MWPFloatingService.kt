@@ -42,7 +42,7 @@ class MWPFloatingService : Service() {
         }
         startForeground(NOTIFICATION_ID, builder.setSmallIcon(android.R.drawable.ic_menu_view)
             .setContentTitle("MWP Floating Control")
-            .setContentText("Floating television shortcut is active.")
+            .setContentText("Mystical Jade Grimoire shortcut is active.")
             .setContentIntent(openApp).setOngoing(true).build())
         showBubble()
     }
