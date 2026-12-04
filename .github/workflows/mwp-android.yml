@@ -69,7 +69,7 @@ jobs:
               "Homepage staged entrance is integrated": "MWPEnterHomepage" in homepage and "cinematic-arrival" in homepage,
               "Homepage route closes the entire Floating Control and previous menus": all(token in homepage for token in ["'next-flow'","'mwp-settings'","'mwp-profile-flow'","'merz-game-gate'","'mwp-korz-modal'","'auth-error'","'cinematic-overlay'"]) and "document.body.classList.remove('native-floating-mode')" in homepage,
               "Homepage route is independent from the main app bootstrap": homepage.index("window.MWPEnterHomepage=()=>") < homepage.index("const $=id=>document.getElementById(id)") and "window.MWPShowFloatingControl" in homepage,
-              "Homepage Game tile opens separate Game Login Gate": "if(key==='game')" in homepage and "gameGate.classList.add('active')" in homepage,
+              "Homepage Game tile opens separate Game Login Gate": "if(key==='game')" in homepage and "activateAppView('merz-game-gate')" in homepage,
               "Game Login Gate back returns to Homepage with exit and arrival animations": "merz-game-back').addEventListener('click'" in homepage and "game-gate-depart" in homepage and "homepage.classList.add('active','cinematic-arrival')" in homepage,
               "Homepage return animates Floating Control": "MWP_FLOATING_MENU_ENTER" in homepage and "mwp-floating-arrival" in control,
               "launcher and round icon use Library Grimoire": 'android:icon="@drawable/mystical_jade_grimoire"' in manifest and 'android:roundIcon="@drawable/mystical_jade_grimoire"' in manifest,
