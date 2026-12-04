@@ -168,12 +168,17 @@ button{font:inherit}
   const kind=action.dataset.action;
   if(kind==='homepage'){
    let opened=false;
-   try{
-    const parent=window.parent;
-    if(parent&&typeof parent.MWPEnterHomepage==='function')opened=parent.MWPEnterHomepage()===true;
-   }catch(_){}
+   const result=await call('enterHomepage');
+   opened=result?.ok===true;
+   if(!opened){
+    try{
+     const parent=window.parent;
+     if(parent&&typeof parent.MWPEnterHomepage==='function')opened=parent.MWPEnterHomepage()===true;
+    }catch(_){}
+   }
    if(!opened){
     try{window.parent?.postMessage({type:'MWP_ENTER_HOMEPAGE'},'*')}catch(_){}
+    set('device-service',result?.code||'HOME_ROUTE_UNAVAILABLE');
    }
    return
   }

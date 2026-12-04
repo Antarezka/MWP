@@ -109,18 +109,19 @@ class MainActivity : Activity() {
         setContentView(webView)
         floatingWindow = MWPFloatingWindow(this, webView)
         loadRequestedRoute(intent)
+        handleFloatingLaunchIntent(intent)
+    }
+
+    override fun onResume() {
+        super.onResume()
+        if (::webView.isInitialized) handleFloatingLaunchIntent(intent)
     }
 
     override fun onNewIntent(intent: android.content.Intent) {
         super.onNewIntent(intent)
         setIntent(intent)
         if (!::webView.isInitialized) return
-        if (intent.action == ACTION_OPEN_FLOATING_WINDOW) {
-            mainHandler.post {
-                try { floatingWindow?.show() } catch (_: Exception) { setContentView(webView) }
-            }
-            return
-        }
+        if (handleFloatingLaunchIntent(intent)) return
         if (!isDonateRoomIntent(intent)) return
         val current = webView.url
         if (current != null && current.startsWith(assetUrl("")) &&
@@ -231,6 +232,20 @@ class MainActivity : Activity() {
     private fun isDonateRoomIntent(intent: android.content.Intent?): Boolean {
         val uri = intent?.data ?: return false
         return uri.scheme == DONATE_SCHEME && uri.host == DONATE_HOST && uri.path == DONATE_PATH
+    }
+
+    private fun handleFloatingLaunchIntent(intent: android.content.Intent?): Boolean {
+        if (intent?.action != ACTION_OPEN_FLOATING_WINDOW) return false
+        intent.action = null
+        setIntent(intent)
+        mainHandler.post {
+            try {
+                floatingWindow?.show()
+            } catch (_: Exception) {
+                if (::webView.isInitialized) setContentView(webView)
+            }
+        }
+        return true
     }
 
     private fun loadRequestedRoute(intent: android.content.Intent?) {
@@ -576,6 +591,27 @@ class MainActivity : Activity() {
         }
 
         @JavascriptInterface
+        fun enterHomepage(callbackId: String) {
+            if (!CALLBACK_ID.matches(callbackId)) return
+            mainHandler.post {
+                if (!::webView.isInitialized || isFinishing) {
+                    deliverPayload(callbackId, JSONObject().put("ok", false).put("code", "HOME_ACTIVITY_UNAVAILABLE"))
+                    return@post
+                }
+                webView.evaluateJavascript(
+                    "(function(){return typeof window.MWPEnterHomepage==='function' && window.MWPEnterHomepage()===true;})()"
+                ) { result ->
+                    val opened = result == "true"
+                    deliverPayload(
+                        callbackId,
+                        JSONObject().put("ok", opened)
+                            .put("code", if (opened) "HOMEPAGE_OPENED" else "HOME_ROUTE_UNAVAILABLE")
+                    )
+                }
+            }
+        }
+
+        @JavascriptInterface
         fun floatingStatus(callbackId: String) {
             if (!CALLBACK_ID.matches(callbackId)) return
             val overlay = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) Settings.canDrawOverlays(this@MainActivity) else true
@@ -681,7 +717,10 @@ class MainActivity : Activity() {
                 val intent = Intent(this@MainActivity, MWPFloatingService::class.java)
                     .setAction(MWPFloatingService.ACTION_BUBBLE)
                 if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) startForegroundService(intent) else startService(intent)
-                deliverPayload(callbackId, JSONObject().put("ok", true).put("code", "START_REQUESTED"))
+                deliverPayload(callbackId, JSONObject().put("ok", true).put("code", "BUBBLE_MODE_STARTED"))
+                mainHandler.postDelayed({
+                    if (!isFinishing) moveTaskToBack(true)
+                }, 220)
             } catch (error: Exception) {
                 deliverPayload(callbackId, JSONObject().put("ok", false).put("code", "SERVICE_START_FAILED")
                     .put("message", error.message ?: "Could not start the floating bubble."))
