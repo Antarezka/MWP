@@ -1,11 +1,6 @@
 name: MWP Android Nightly Build
 
 on:
-  push:
-    branches: [main]
-    paths:
-      - "android/**"
-      - ".github/workflows/mwp-android.yml"
   workflow_dispatch:
 
 permissions:
