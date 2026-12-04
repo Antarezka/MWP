@@ -7,6 +7,7 @@ on:
       - "android/**"
       - ".github/workflows/mwp-android.yml"
   workflow_dispatch:
+  # Launcher verification follows the actual WebP resource referenced by AndroidManifest.xml.
 
 permissions:
   contents: read
