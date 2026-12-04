@@ -34,6 +34,7 @@ import java.util.concurrent.Executors
 class MainActivity : Activity() {
     private lateinit var webView: WebView
     private lateinit var authManager: OfflineAuthManager
+    private var floatingWindow: MWPFloatingWindow? = null
     private val worker = Executors.newSingleThreadExecutor()
     private val mainHandler = Handler(Looper.getMainLooper())
     private var returnUrl: String? = null
@@ -105,13 +106,21 @@ class MainActivity : Activity() {
         }
 
         setContentView(webView)
+        floatingWindow = MWPFloatingWindow(this, webView)
         loadRequestedRoute(intent)
     }
 
     override fun onNewIntent(intent: android.content.Intent) {
         super.onNewIntent(intent)
         setIntent(intent)
-        if (!::webView.isInitialized || !isDonateRoomIntent(intent)) return
+        if (!::webView.isInitialized) return
+        if (intent.action == ACTION_OPEN_FLOATING_WINDOW) {
+            mainHandler.post {
+                try { floatingWindow?.show() } catch (_: Exception) { setContentView(webView) }
+            }
+            return
+        }
+        if (!isDonateRoomIntent(intent)) return
         val current = webView.url
         if (current != null && current.startsWith(assetUrl("")) &&
             !current.endsWith("/donate-qr.html") &&
@@ -178,6 +187,10 @@ class MainActivity : Activity() {
 
     @Suppress("DEPRECATION")
     override fun onBackPressed() {
+        if (floatingWindow?.isShowing() == true) {
+            floatingWindow?.restoreToActivity()
+            return
+        }
         if (::webView.isInitialized) {
             val current = webView.url.orEmpty()
             if (current.endsWith("/donate-qr.html") || current.endsWith("/hidden/donate-room.html")) {
@@ -198,6 +211,8 @@ class MainActivity : Activity() {
     }
 
     override fun onDestroy() {
+        floatingWindow?.dispose()
+        floatingWindow = null
         if (::webView.isInitialized) {
             webView.removeJavascriptInterface(BRIDGE_NAME)
             webView.stopLoading()
@@ -639,17 +654,14 @@ class MainActivity : Activity() {
         @JavascriptInterface
         fun enterMiniWindow(callbackId: String) {
             if (!CALLBACK_ID.matches(callbackId)) return
-            try {
-                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
-                    val params = PictureInPictureParams.Builder().setAspectRatio(Rational(9, 16)).build()
-                    val entered = enterPictureInPictureMode(params)
-                    deliverPayload(callbackId, JSONObject().put("ok", entered).put("code", if (entered) "PIP_ENTERED" else "PIP_UNAVAILABLE"))
-                } else {
-                    deliverPayload(callbackId, JSONObject().put("ok", false).put("code", "PIP_UNSUPPORTED"))
+            mainHandler.post {
+                try {
+                    floatingWindow?.show()
+                    deliverPayload(callbackId, JSONObject().put("ok", true).put("code", "FLOATING_WINDOW_OPENED"))
+                } catch (error: Exception) {
+                    deliverPayload(callbackId, JSONObject().put("ok", false).put("code", "FLOATING_WINDOW_FAILED")
+                        .put("message", error.message ?: "Could not open the floating mini window."))
                 }
-            } catch (error: Exception) {
-                deliverPayload(callbackId, JSONObject().put("ok", false).put("code", "PIP_FAILED")
-                    .put("message", error.message ?: "Could not enter mini-window mode."))
             }
         }
 
