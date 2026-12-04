@@ -78,6 +78,7 @@ class MWPAudioService : Service() {
             AudioManager.AUDIOFOCUS_LOSS_TRANSIENT_CAN_DUCK -> {
                 ducked = true
                 applyPlayerGain(musicVolume * 0.25f)
+                updateCrackleVolume()
             }
             AudioManager.AUDIOFOCUS_GAIN -> {
                 ducked = false
@@ -87,6 +88,7 @@ class MWPAudioService : Service() {
                 } else if (isPlaying) {
                     applyPlayerGain(musicVolume)
                 }
+                updateCrackleVolume()
             }
         }
     }
@@ -252,7 +254,7 @@ class MWPAudioService : Service() {
         crackleRequested = true
         if (crackleStream != 0 || sfxVolume <= 0f) return
         val sample = sampleIds["crackle"] ?: return
-        val gain = sfxVolume * 0.16f
+        val gain = sfxVolume * 0.16f * if (ducked) 0.25f else 1f
         crackleStream = soundPool?.play(sample, gain, gain, 1, -1, 1f) ?: 0
     }
 
@@ -264,7 +266,7 @@ class MWPAudioService : Service() {
 
     private fun updateCrackleVolume() {
         if (crackleStream != 0) {
-            val gain = sfxVolume * 0.16f
+            val gain = sfxVolume * 0.16f * if (ducked) 0.25f else 1f
             soundPool?.setVolume(crackleStream, gain, gain)
         } else if (isPlaying && sfxVolume > 0f) {
             startCrackle()
@@ -308,6 +310,7 @@ class MWPAudioService : Service() {
                             .build()
                     )
                     next.setDataSource(file.absolutePath)
+                    next.isLooping = true
                     next.setOnPreparedListener { prepared ->
                         if (token != generation) {
                             prepared.release()
@@ -329,12 +332,6 @@ class MWPAudioService : Service() {
                         } catch (_: Exception) {
                             isPlaying = false
                             publishState(error = "The selected BGM could not start.")
-                        }
-                    }
-                    next.setOnCompletionListener {
-                        if (token == generation && tracks.isNotEmpty()) {
-                            // MWP keeps its existing three-track playlist order and wraps to track one.
-                            playTrack((selectedIndex + 1) % tracks.size, 420)
                         }
                     }
                     next.setOnErrorListener { _, _, _ ->
@@ -365,27 +362,21 @@ class MWPAudioService : Service() {
             if (!foregroundActive) stopSelf()
             return
         }
+        val wasActive = isPlaying || isPreparing
         selectedIndex = ((index % tracks.size) + tracks.size) % tracks.size
         currentTitle = tracks[selectedIndex].title
-        persistState(playing = false)
-        if (isPlaying) {
-            fadePlayerTo(0f, 260) {
-                generation += 1
-                try { player?.pause(); player?.seekTo(0) } catch (_: Exception) {}
-                applyPlayerGain(musicVolume)
-                isPlaying = false
-                isPreparing = false
-                stopCrackle()
-                abandonAudioFocus()
-                publishState()
-            }
+        if (wasActive) {
+            // Switching records while playing starts the new selection on the same background player.
+            playTrack(selectedIndex, 420)
         } else {
+            persistState(playing = false)
             generation += 1
             cancelFade()
             releasePlayer()
             isPreparing = false
-            playerPrepared = false
+            isPlaying = false
             stopCrackle()
+            abandonAudioFocus()
             publishState()
         }
     }
@@ -729,8 +720,12 @@ class MWPAudioService : Service() {
 
         @Volatile private var activeService: MWPAudioService? = null
 
+        fun isActive(): Boolean = activeService != null
+
         fun requestSnapshot() {
-            activeService?.publishState()
+            activeService?.let { instance ->
+                instance.handler.post { instance.publishState() }
+            }
         }
     }
 }

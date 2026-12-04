@@ -1,5 +1,6 @@
 package com.mwp.android
 
+import android.annotation.SuppressLint
 import android.app.Activity
 import android.content.BroadcastReceiver
 import android.content.Context
@@ -65,6 +66,7 @@ class MainActivity : Activity() {
         }
     }
 
+    @SuppressLint("UnspecifiedRegisterReceiverFlag")
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
 
@@ -371,6 +373,7 @@ class MainActivity : Activity() {
 
         @JavascriptInterface
         fun pauseAudioPlayback(fadeMs: Int) {
+            if (!MWPAudioService.isActive()) return
             startService(
                 Intent(this@MainActivity, MWPAudioService::class.java)
                     .setAction(MWPAudioService.ACTION_PAUSE)
@@ -380,6 +383,7 @@ class MainActivity : Activity() {
 
         @JavascriptInterface
         fun selectAudioTrack(index: Int) {
+            if (!MWPAudioService.isActive()) return
             startService(
                 Intent(this@MainActivity, MWPAudioService::class.java)
                     .setAction(MWPAudioService.ACTION_SELECT)
@@ -389,6 +393,7 @@ class MainActivity : Activity() {
 
         @JavascriptInterface
         fun setAudioVolumes(musicVolume: Int, sfxVolume: Int) {
+            if (!MWPAudioService.isActive()) return
             startService(
                 Intent(this@MainActivity, MWPAudioService::class.java)
                     .setAction(MWPAudioService.ACTION_VOLUMES)
@@ -407,6 +412,11 @@ class MainActivity : Activity() {
                         .putExtra(MWPAudioService.EXTRA_SFX, name)
                 )
             } catch (_: Exception) {}
+        }
+
+        @JavascriptInterface
+        fun requestAudioSnapshot() {
+            MWPAudioService.requestSnapshot()
         }
 
         @JavascriptInterface
