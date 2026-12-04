@@ -132,6 +132,35 @@ internal class OfflineAuthManager(context: Context) {
     }
 
     @Synchronized
+    fun rememberGameCredentials(playerId: String, passcode: String, remember: Boolean): Boolean {
+        val cleanId = validAccountId(playerId) ?: return false
+        val state = vault.read()
+        val account = findGameAccount(state.optJSONArray("gameAccounts") ?: JSONArray(), cleanId) ?: return false
+        if (remember) {
+            if (passcode.length != 18 || !passwordHasher.verify(passcode, account.optString("verifier"))) return false
+            state.put("rememberedGamePlayerId", cleanId)
+            state.put("rememberedGamePasscode", passcode)
+        } else {
+            state.remove("rememberedGamePlayerId")
+            state.remove("rememberedGamePasscode")
+        }
+        vault.write(state)
+        return true
+    }
+
+    @Synchronized
+    fun rememberedGameCredentials(playerId: String): JSONObject {
+        val cleanId = validAccountId(playerId) ?: return JSONObject().put("remembered", false)
+        val state = vault.read()
+        val rememberedId = state.optString("rememberedGamePlayerId", "")
+        val passcode = state.optString("rememberedGamePasscode", "")
+        val matches = rememberedId.equals(cleanId, ignoreCase = true) && passcode.length == 18
+        return JSONObject().put("remembered", matches)
+            .put("playerId", if (matches) rememberedId else "")
+            .put("passcode", if (matches) passcode else "")
+    }
+
+    @Synchronized
     fun gameProfile(playerId: String): JSONObject? {
         val cleanId = validAccountId(playerId) ?: return null
         val accounts = vault.read().optJSONArray("gameAccounts") ?: JSONArray()
