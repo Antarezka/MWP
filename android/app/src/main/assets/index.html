@@ -611,7 +611,7 @@ button,input{font:inherit}
 .ign-input-wrap{position:relative}.ign-input-wrap input{padding-right:42px!important}.ign-input-wrap.invalid input{border-color:#c43d46!important;box-shadow:0 0 0 1px #c43d4655!important;animation:ign-shake .34s ease}.ign-input-wrap.valid input{border-color:#658b56!important;box-shadow:0 0 0 1px #658b5655!important}.ign-help{margin:7px 0 0;color:#63716c;font:10px/1.45 Arial;min-height:26px}.ign-input-wrap.invalid~.ign-help{color:#b22e3c}.ign-scan{position:absolute;right:10px;top:50%;transform:translateY(-50%);width:21px;height:21px;border:2px solid transparent;border-radius:50%;display:none;place-items:center;font:700 13px Arial}.ign-scan.loading{display:grid;border-color:#aab2ae #aab2ae #aab2ae transparent;animation:ign-spin .75s linear infinite}.ign-scan.available,.ign-scan.taken{display:grid;animation:ign-pop .24s ease-out}.ign-scan.available{border-color:#43834e;color:#43834e}.ign-scan.taken{border-color:#bd3540;color:#bd3540}.ign-status{min-height:16px;margin:6px 0 0;font:10px/1.4 Arial;color:#526b68}.ign-status.error{color:#b22e3c}.ign-status.success{color:#43834e}@keyframes ign-spin{to{transform:translateY(-50%) rotate(360deg)}}@keyframes ign-pop{from{opacity:0;transform:translateY(-50%) scale(.5)}to{opacity:1;transform:translateY(-50%) scale(1)}}@keyframes ign-shake{0%,100%{transform:translateX(0)}25%{transform:translateX(-4px)}50%{transform:translateX(4px)}75%{transform:translateX(-2px)}}.korz-modal{position:fixed;inset:0;z-index:110;display:none;place-items:center;padding:18px;background:#05090dcc;backdrop-filter:blur(5px)}.korz-modal.active{display:grid}.korz-dialog{width:min(100%,360px);max-height:88vh;overflow:auto;padding:22px 19px;border:1px solid #d6d16b;background:linear-gradient(145deg,#f8f8f4,#e8e9e6);color:#252a2c}.korz-dialog h3{text-align:center;color:#345d63;font:17px Georgia}.korz-dialog p{text-align:center;font:11px/1.55 Arial;color:#596462}.korz-dialog input{width:100%;padding:11px;border:1px solid #a5aaa8}.korz-actions{display:flex;justify-content:center;gap:9px;margin-top:16px}.korz-actions button{border:1px solid #363d3f;background:#343b3d;color:#fff1ca;padding:10px 14px;font:10px Arial}.korz-actions button.secondary{background:transparent;color:#344447}
 @media(prefers-reduced-motion:reduce){.ign-scan.loading,.ign-input-wrap.invalid input{animation:none}}
 
-#next-flow.active{display:block;position:fixed;inset:0;z-index:90;overflow:hidden;padding:0;margin:0;border:0;border-radius:0;background:#000103}
+#next-flow.active{display:block;position:fixed;inset:0;z-index:120;overflow:hidden;padding:0;margin:0;border:0;border-radius:0;background:#000103}
 #next-flow iframe{display:block;width:100%;height:100vh;height:100dvh;min-height:0;border:0;border-radius:0;background:#000103}
 #next-flow{border:0;border-radius:0;box-shadow:none}
 \n</style>
@@ -881,9 +881,7 @@ button,input{font:inherit}
 
 </section>
 </section>
-<section class="next-flow" id="next-flow" aria-label="Floating Control" aria-hidden="true">
-<iframe title="MWP Floating Control" src="floating-control.html" style="display:block;width:100%;height:100vh;height:100dvh;min-height:0;border:0;border-radius:0;background:#000103"></iframe>
-</section>
+
 
 
 <section class="homepage-flow" id="homepage-flow" aria-label="MWP Homepage" aria-hidden="true">
@@ -983,6 +981,10 @@ button,input{font:inherit}
 
 
 </main>
+<section class="next-flow" id="next-flow" aria-label="Floating Control" aria-hidden="true">
+<iframe title="MWP Floating Control" src="floating-control.html" style="display:block;width:100%;height:100vh;height:100dvh;min-height:0;border:0;border-radius:0;background:#000103"></iframe>
+</section>
+
 <div class="cinematic-overlay" id="cinematic-overlay" aria-live="polite">
  <div class="cinematic-line first" id="cinematic-line-one">The Heavens Have Been Stirred</div>
  <div class="cinematic-line second" id="cinematic-line-two">
@@ -1179,6 +1181,7 @@ window.MWPRefreshFloatingStatus=()=>document.querySelector('#next-flow iframe')?
 function finish(){
  $('login-flow').style.display='none';
  $('next-flow').classList.add('active');
+ $('next-flow').setAttribute('aria-hidden','false');
 }
 async function playSuccessSequence(){
  // Mini Window and Bubble sessions must keep their compact, uninterrupted login transition.
@@ -1409,27 +1412,38 @@ $('register-link').addEventListener('click',e=>{
 $('auth-error-close').addEventListener('click',dismissAuthError);
 $('back-to-login').addEventListener('click',()=>{
  $('next-flow').classList.remove('active');
+ $('next-flow').setAttribute('aria-hidden','true');
  $('login-flow').style.display='';
  registrationMode=false;
 });
 
 const floatingControlFrame=document.querySelector('#next-flow iframe');
-window.addEventListener('message',event=>{
- if(event.source!==floatingControlFrame?.contentWindow||event.data?.type!=='MWP_ENTER_HOMEPAGE')return;
- $('next-flow').classList.remove('active');
- $('next-flow').setAttribute('aria-hidden','true');
- const page=$('homepage-flow');
+/* Direct, shared menu routes avoid relying only on a cross-frame message event. */
+window.MWPEnterHomepage=()=>{
+ const floating=$('next-flow'),page=$('homepage-flow');
+ if(!floating||!page)return false;
+ floating.classList.remove('active');
+ floating.setAttribute('aria-hidden','true');
  page.classList.add('active');
  page.setAttribute('aria-hidden','false');
- $('back-to-floating').focus();
-});
-$('back-to-floating').addEventListener('click',()=>{
- const page=$('homepage-flow');
+ $('back-to-floating')?.focus();
+ return true;
+};
+window.MWPShowFloatingControl=()=>{
+ const floating=$('next-flow'),page=$('homepage-flow');
+ if(!floating||!page)return false;
  page.classList.remove('active');
  page.setAttribute('aria-hidden','true');
- $('next-flow').classList.add('active');
- document.querySelector('#next-flow iframe')?.focus();
+ floating.classList.add('active');
+ floating.setAttribute('aria-hidden','false');
+ floatingControlFrame?.focus();
+ return true;
+};
+window.addEventListener('message',event=>{
+ if(event.source!==floatingControlFrame?.contentWindow||event.data?.type!=='MWP_ENTER_HOMEPAGE')return;
+ window.MWPEnterHomepage();
 });
+$('back-to-floating').addEventListener('click',()=>window.MWPShowFloatingControl());
 const homeEntryMessages={
  home:'You are already at the MWP homepage.',
  game:'Game selected. The separate Game Login Gate is the next MWP integration stage.',
