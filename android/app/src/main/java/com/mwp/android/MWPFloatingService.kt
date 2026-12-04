@@ -165,6 +165,10 @@ class MWPFloatingService : Service() {
             private set
         @Volatile var bubbleVisible = false
             private set
+
+        @JvmStatic
+        fun isBubbleReady(): Boolean = running && bubbleVisible
+
         private const val CHANNEL_ID = "mwp_floating_control"
         private const val NOTIFICATION_ID = 7301
         private const val PREFS = "mwp_floating_control"

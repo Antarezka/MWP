@@ -247,7 +247,7 @@ final class MWPFloatingWindow {
         if (Build.VERSION.SDK_INT >= 26) activity.startForegroundService(showBubble);
         else activity.startService(showBubble);
         activity.getWindow().getDecorView().postDelayed(() -> {
-            if (MWPFloatingService.running && MWPFloatingService.bubbleVisible) {
+            if (MWPFloatingService.isBubbleReady()) {
                 if (!activity.isFinishing()) activity.moveTaskToBack(true);
             } else if (!activity.isFinishing()) {
                 activity.stopService(new Intent(activity, MWPFloatingService.class));
