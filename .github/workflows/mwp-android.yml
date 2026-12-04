@@ -32,6 +32,40 @@ jobs:
           fi
           echo "Android resource directory contains no unsupported SVG files."
 
+      - name: Verify floating-mode transitions and Grimoire icon parity
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+
+          root = Path("android/app/src/main")
+          service = (root / "java/com/mwp/android/MWPFloatingService.kt").read_text(encoding="utf-8")
+          activity = (root / "java/com/mwp/android/MainActivity.kt").read_text(encoding="utf-8")
+          window = (root / "java/com/mwp/android/MWPFloatingWindow.java").read_text(encoding="utf-8")
+          manifest = (root / "AndroidManifest.xml").read_text(encoding="utf-8")
+          vector = (root / "res/drawable/ic_launcher_grimoire.xml").read_text(encoding="utf-8").lower()
+          svg = (root / "assets/design-source/mystical_jade_clasped_grimoire.svg").read_text(encoding="utf-8").lower()
+          control = (root / "assets/floating-control.html").read_text(encoding="utf-8")
+
+          checks = {
+              "bubble tap launches mini-window intent": "setAction(ACTION_OPEN_WINDOW)" in service,
+              "mini-window intent opens overlay": "floatingWindow?.show()" in activity and "ACTION_OPEN_FLOATING_WINDOW" in activity,
+              "opening mini-window hides bubble": "ACTION_HIDE_BUBBLE" in window and "activity.startForegroundService(hideBubble)" in window,
+              "mini-window minimize restores bubble and backgrounds app": "ACTION_BUBBLE" in window and "activity.moveTaskToBack(true)" in window,
+              "full-screen restores activity and stops bubble service": "void restoreToActivity()" in window and "activity.stopService(new Intent(activity, MWPFloatingService.class))" in window,
+              "bubble UI explains it remains active behind icon": "Keep MWP running behind its floating Grimoire icon." in control,
+              "launcher and round icon use Grimoire vector": 'android:icon="@drawable/ic_launcher_grimoire"' in manifest and 'android:roundIcon="@drawable/ic_launcher_grimoire"' in manifest,
+          }
+          for name, ok in checks.items():
+              print(("PASS" if ok else "FAIL") + " - " + name)
+          if not all(checks.values()):
+              raise SystemExit("Floating-mode transition contract failed")
+
+          for color in ("#5b1f27", "#e0b569", "#709169", "#80242b", "#dabE91".lower()):
+              if color not in svg or color not in vector:
+                  raise SystemExit(f"Launcher vector does not preserve source SVG color {color}")
+          print("PASS - Grimoire launcher vector retains the source SVG palette")
+          PY
+
       - name: Set up Java
         uses: actions/setup-java@v4
         with:
