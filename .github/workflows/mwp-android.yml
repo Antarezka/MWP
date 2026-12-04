@@ -31,7 +31,7 @@ jobs:
           TARGET_SHA: ${{ github.sha }}
         run: |
           set -euo pipefail
-          if gh api "repos/${GITHUB_REPOSITORY}/actions/runs?branch=main&status=success&per_page=100" --jq '.workflow_runs[].head_sha' | grep -Fxq "$TARGET_SHA"; then
+          if gh api "repos/${GITHUB_REPOSITORY}/actions/workflows/mwp-android.yml/runs?branch=main&status=success&per_page=100" --jq '.workflow_runs[].head_sha' | grep -Fxq "$TARGET_SHA"; then
             echo "should_build=false" >> "$GITHUB_OUTPUT"
             echo "This commit already has a successful build."
           else
