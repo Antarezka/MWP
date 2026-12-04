@@ -71,7 +71,10 @@ final class MWPFloatingWindow {
         }
         if (windowManager == null) throw new IllegalStateException("Android overlay service is unavailable.");
 
-        activity.stopService(new Intent(activity, MWPFloatingService.class));
+        Intent hideBubble = new Intent(activity, MWPFloatingService.class);
+        hideBubble.setAction(MWPFloatingService.ACTION_HIDE_BUBBLE);
+        if (Build.VERSION.SDK_INT >= 26) activity.startForegroundService(hideBubble);
+        else activity.startService(hideBubble);
 
         buildWindow();
         detachWebView();
@@ -130,7 +133,7 @@ final class MWPFloatingWindow {
             ViewGroup.LayoutParams.MATCH_PARENT, dp(42)));
 
         TextView title = new TextView(activity);
-        title.setText("MERZKAVA  ·  POCKET WINDOW");
+        title.setText("MWP  ·  FLOATING WINDOW");
         title.setTextColor(Color.rgb(223, 202, 159));
         title.setTextSize(9);
         title.setLetterSpacing(.09f);
@@ -234,7 +237,7 @@ final class MWPFloatingWindow {
         removeOverlay();
         activity.setContentView(webView);
         Intent showBubble = new Intent(activity, MWPFloatingService.class);
-        showBubble.setAction(null);
+        showBubble.setAction(MWPFloatingService.ACTION_BUBBLE);
         if (Build.VERSION.SDK_INT >= 26) activity.startForegroundService(showBubble);
         else activity.startService(showBubble);
         activity.moveTaskToBack(true);
