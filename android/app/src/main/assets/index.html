@@ -1387,8 +1387,11 @@ $('back-to-login').addEventListener('click',()=>{
  registrationMode=false;
 });
 
-$('enter-homepage').addEventListener('click',()=>{
+const floatingControlFrame=document.querySelector('#next-flow iframe');
+window.addEventListener('message',event=>{
+ if(event.source!==floatingControlFrame?.contentWindow||event.data?.type!=='MWP_ENTER_HOMEPAGE')return;
  $('next-flow').classList.remove('active');
+ $('next-flow').setAttribute('aria-hidden','true');
  const page=$('homepage-flow');
  page.classList.add('active');
  page.setAttribute('aria-hidden','false');
@@ -1399,7 +1402,7 @@ $('back-to-floating').addEventListener('click',()=>{
  page.classList.remove('active');
  page.setAttribute('aria-hidden','true');
  $('next-flow').classList.add('active');
- $('enter-homepage').focus();
+ document.querySelector('#next-flow iframe')?.focus();
 });
 const homeEntryMessages={
  home:'You are already at the MWP homepage.',
