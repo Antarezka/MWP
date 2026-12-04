@@ -73,7 +73,7 @@ class MWPFloatingService : Service() {
             x = prefs.getInt(KEY_X, dp(14)).coerceAtLeast(0)
             y = prefs.getInt(KEY_Y, dp(150)).coerceAtLeast(0)
         }
-        val mark = TelevisionBubble()
+        val mark = GrimoireBubble()
         mark.setOnTouchListener(object : View.OnTouchListener {
             var downX = 0f; var downY = 0f; var startX = 0; var startY = 0; var moved = false
             override fun onTouch(view: View, event: MotionEvent): Boolean {
@@ -118,33 +118,81 @@ class MWPFloatingService : Service() {
         } catch (_: Exception) { stopSelf() }
     }
 
-    private inner class TelevisionBubble : View(this@MWPFloatingService) {
+    private inner class GrimoireBubble : View(this@MWPFloatingService) {
         private val paint = Paint(Paint.ANTI_ALIAS_FLAG)
         private val density = resources.displayMetrics.density
-        private val casing = RectF(12f, 20f, 48f, 45f)
-        private val glass = RectF(16f, 23f, 39f, 42f)
+
+        private fun fill(color: Int) { paint.color = color; paint.style = Paint.Style.FILL }
         private fun stroke(color: Int, width: Float) {
             paint.color = color; paint.strokeWidth = width
-            paint.style = Paint.Style.STROKE; paint.strokeCap = Paint.Cap.ROUND; paint.strokeJoin = Paint.Join.ROUND
+            paint.style = Paint.Style.STROKE; paint.strokeJoin = Paint.Join.ROUND
+            paint.strokeCap = Paint.Cap.ROUND
+        }
+        private fun path(canvas: Canvas, points: FloatArray, color: Int, outline: Int, width: Float = 1f) {
+            val p = Path().apply {
+                moveTo(points[0], points[1])
+                var i = 2
+                while (i < points.size) { lineTo(points[i], points[i + 1]); i += 2 }
+                close()
+            }
+            fill(color); canvas.drawPath(p, paint)
+            stroke(outline, width); canvas.drawPath(p, paint)
         }
         override fun onDraw(canvas: Canvas) {
-            super.onDraw(canvas); canvas.save(); canvas.scale(density, density)
-            val brass = Color.rgb(198,164,105); val bright = Color.rgb(226,198,143)
-            stroke(brass,1.5f)
-            val antenna=Path().apply { moveTo(28f,20f); lineTo(20f,7f); moveTo(30f,20f); lineTo(39f,7f) }
-            canvas.drawPath(antenna,paint); paint.style=Paint.Style.FILL; paint.color=bright
-            canvas.drawCircle(20f,7f,1.1f,paint); canvas.drawCircle(39f,7f,1.1f,paint)
-            paint.color=Color.rgb(31,25,21); canvas.drawRoundRect(11f,22f,49f,48f,6f,6f,paint)
-            paint.color=Color.rgb(76,48,34); canvas.drawRoundRect(casing,6f,6f,paint)
-            stroke(brass,1.5f); canvas.drawRoundRect(casing,6f,6f,paint)
-            paint.style=Paint.Style.FILL; paint.color=Color.rgb(19,27,27); canvas.drawRoundRect(glass,4f,4f,paint)
-            stroke(bright,.8f); canvas.drawRoundRect(glass,4f,4f,paint)
-            paint.style=Paint.Style.FILL; paint.color=Color.argb(42,206,193,144)
-            canvas.drawRoundRect(18f,25f,37f,40f,3f,3f,paint)
-            stroke(bright,.7f); canvas.drawLine(18f,27f,35f,27f,paint); canvas.drawLine(18f,30f,31f,30f,paint)
-            paint.style=Paint.Style.FILL; paint.color=bright; canvas.drawCircle(44f,29f,2.2f,paint)
-            stroke(brass,.8f); canvas.drawCircle(44f,29f,2.2f,paint); canvas.drawCircle(44f,36f,1.35f,paint)
-            stroke(brass,1.2f); canvas.drawLine(17f,46f,14f,50f,paint); canvas.drawLine(42f,46f,45f,50f,paint)
+            super.onDraw(canvas)
+            canvas.save()
+            canvas.scale(width / 128f, height / 128f)
+            canvas.save()
+            canvas.rotate(-12f, 64f, 64f)
+
+            val gold = Color.rgb(224, 181, 105)
+            val paleGold = Color.rgb(250, 220, 157)
+            val burgundy = Color.rgb(91, 31, 39)
+            val dark = Color.rgb(39, 20, 25)
+            val jade = Color.rgb(112, 145, 105)
+            val page = Color.rgb(218, 190, 145)
+
+            // Thick illuminated page block and the book's right edge.
+            path(canvas, floatArrayOf(29f,48f,91f,32f,111f,43f,91f,105f,37f,117f,18f,105f), page, dark, 2.4f)
+            path(canvas, floatArrayOf(91f,32f,111f,43f,91f,105f,91f,93f), Color.rgb(74,43,35), gold, 1.5f)
+            // Main leather cover, intentionally frameless outside its own silhouette.
+            path(canvas, floatArrayOf(26f,39f,88f,23f,103f,34f,82f,99f,24f,113f,11f,102f), burgundy, gold, 2.2f)
+            // Leather inset and ornamental gold corner plates.
+            path(canvas, floatArrayOf(34f,44f,84f,31f,94f,38f,76f,91f,29f,103f,20f,96f), Color.rgb(111,48,43), Color.rgb(156,105,61), 1f)
+            path(canvas, floatArrayOf(27f,40f,42f,36f,34f,53f,19f,57f), gold, paleGold, 1f)
+            path(canvas, floatArrayOf(83f,25f,99f,34f,91f,49f,78f,39f), gold, paleGold, 1f)
+            path(canvas, floatArrayOf(24f,94f,39f,90f,33f,108f,15f,103f), gold, paleGold, 1f)
+            path(canvas, floatArrayOf(76f,88f,91f,84f,84f,103f,68f,107f), gold, paleGold, 1f)
+
+            // Central celestial seal.
+            val seal = Path().apply {
+                moveTo(55f,48f); cubicTo(43f,50f,42f,65f,55f,69f)
+                cubicTo(68f,73f,77f,60f,67f,51f)
+                cubicTo(62f,46f,53f,48f,51f,56f)
+                cubicTo(50f,63f,61f,66f,65f,59f)
+            }
+            stroke(paleGold, 3f); canvas.drawPath(seal, paint)
+            stroke(gold, 1f); canvas.drawCircle(59f,61f,19f,paint)
+
+            // Jade clasp and red binding ribbon on the right edge.
+            path(canvas, floatArrayOf(85f,57f,98f,54f,104f,61f,99f,76f,86f,79f,78f,70f), jade, Color.rgb(183,166,111), 2f)
+            stroke(Color.rgb(185,211,155), 1.4f)
+            val jadeCurl = Path().apply {
+                moveTo(83f,67f); cubicTo(88f,57f,99f,60f,95f,67f)
+                cubicTo(92f,72f,84f,67f,89f,64f)
+            }
+            canvas.drawPath(jadeCurl, paint)
+            stroke(Color.rgb(128,36,43), 5f)
+            val ribbon = Path().apply { moveTo(101f,65f); cubicTo(111f,69f,104f,83f,95f,96f) }
+            canvas.drawPath(ribbon, paint)
+            fill(Color.rgb(128,36,43))
+            canvas.drawOval(88f,94f,101f,108f,paint)
+
+            // Small gold page glints.
+            stroke(paleGold, 1.2f)
+            canvas.drawLine(34f,108f,77f,97f,paint)
+            canvas.drawLine(39f,112f,80f,102f,paint)
+            canvas.restore()
             canvas.restore()
         }
     }
