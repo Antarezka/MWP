@@ -89,24 +89,25 @@ button{font:inherit}
  </header>
  <section class="panel" aria-labelledby="device-status">
   <h2 class="section-heading" id="device-status">DEVICE STATUS</h2>
-  <div class="row-item"><span class="icon"><svg><use href="#i-window"/></svg></span><div class="item-copy"><div class="item-title">Display over other apps</div><div class="item-description">Overlay permission</div></div><span class="state">ENABLED</span></div>
-  <div class="row-item"><span class="icon"><svg><use href="#i-bell"/></svg></span><div class="item-copy"><div class="item-title">Notifications</div><div class="item-description">Notification permission</div></div><span class="state">ENABLED</span></div>
-  <div class="row-item"><span class="icon"><svg><use href="#i-activity"/></svg></span><div class="item-copy"><div class="item-title">Background activity</div><div class="item-description">Background execution</div></div><span class="state">ENABLED</span></div>
-  <div class="row-item"><span class="icon"><svg><use href="#i-radio"/></svg></span><div class="item-copy"><div class="item-title">Floating service</div><div class="item-description">Service status</div></div><span class="state">RUNNING</span></div>
+  <div class="row-item"><span class="icon"><svg><use href="#i-window"/></svg></span><div class="item-copy"><div class="item-title">Display over other apps</div><div class="item-description">Overlay permission</div></div><span class="state" id="device-overlay">CHECKING</span></div>
+  <div class="row-item"><span class="icon"><svg><use href="#i-bell"/></svg></span><div class="item-copy"><div class="item-title">Notifications</div><div class="item-description">Notification permission</div></div><span class="state" id="device-notifications">CHECKING</span></div>
+  <div class="row-item"><span class="icon"><svg><use href="#i-activity"/></svg></span><div class="item-copy"><div class="item-title">Background activity</div><div class="item-description">Background execution</div></div><span class="state" id="device-battery">CHECKING</span></div>
+  <div class="row-item"><span class="icon"><svg><use href="#i-radio"/></svg></span><div class="item-copy"><div class="item-title">Floating service</div><div class="item-description">Service status</div></div><span class="state" id="device-service">STOPPED</span></div>
  </section>
  <section class="panel surface setup" aria-labelledby="initial-setup">
   <h2 class="section-heading" id="initial-setup">INITIAL SETUP</h2>
   <p class="section-note">Required permissions and setup steps.</p>
-  <div class="row-item"><span class="icon"><svg><use href="#i-window"/></svg></span><div class="item-copy"><div class="item-title">Display over other apps</div></div><span class="state">GRANTED</span></div>
-  <div class="row-item"><span class="icon"><svg><use href="#i-bell"/></svg></span><div class="item-copy"><div class="item-title">Notifications</div></div><span class="state">GRANTED</span></div>
-  <div class="row-item"><span class="icon"><svg><use href="#i-activity"/></svg></span><div class="item-copy"><div class="item-title">Background activity</div></div><span class="state">GRANTED</span></div>
+  <div class="row-item setup-action" data-setup="overlay" role="button" tabindex="0"><span class="icon"><svg><use href="#i-window"/></svg></span><div class="item-copy"><div class="item-title">Display over other apps</div><div class="item-description">Tap to grant overlay access</div></div><span class="state" id="setup-overlay">CHECK</span></div>
+  <div class="row-item setup-action" data-setup="notifications" role="button" tabindex="0"><span class="icon"><svg><use href="#i-bell"/></svg></span><div class="item-copy"><div class="item-title">Notifications</div><div class="item-description">Tap to manage notification access</div></div><span class="state" id="setup-notifications">CHECK</span></div>
+  <div class="row-item setup-action" data-setup="battery" role="button" tabindex="0"><span class="icon"><svg><use href="#i-activity"/></svg></span><div class="item-copy"><div class="item-title">Background activity</div><div class="item-description">Tap to review battery restrictions</div></div><span class="state" id="setup-battery">CHECK</span></div>
  </section>
  <section class="panel" aria-labelledby="quick-actions">
   <h2 class="section-heading" id="quick-actions">QUICK ACTIONS</h2>
-  <button class="action" type="button"><span class="icon"><svg><use href="#i-game"/></svg></span><span class="action-copy"><span class="action-title">Open Game / Continue</span><span class="action-description" style="display:block">Return to your game session.</span></span><span class="fan-slot" aria-hidden="true"><svg class="fan-svg" viewBox="0 0 120 104" focusable="false"><g class="fan-open"><path class="fan-leaf" d="M13 39Q60 -7 107 39L60 88Z"/><path class="fan-rib" d="M60 88L13 39M60 88L25 24M60 88L39 12M60 88L60 4M60 88L81 12M60 88L95 24M60 88L107 39"/><g class="fan-flower"><circle cx="42" cy="34" r="2.5"/><circle cx="47" cy="30" r="2.5"/><circle cx="51" cy="35" r="2.5"/><circle cx="46" cy="39" r="2.5"/><circle cx="75" cy="25" r="2.5"/><circle cx="80" cy="21" r="2.5"/><circle cx="84" cy="26" r="2.5"/><circle cx="79" cy="30" r="2.5"/></g></g><g class="fan-closed"><path class="fan-leaf" d="M56 87Q51 43 57 8Q62 3 66 8Q69 45 64 87Z"/><path class="fan-rib" d="M60 86L57 10M60 86L61 8M60 86L66 10M60 86L56 31M60 86L66 31"/></g><circle class="fan-pin" cx="60" cy="88" r="4"/></svg></span></button>
-  <button class="action" type="button"><span class="icon"><svg><use href="#i-pip"/></svg></span><span class="action-copy"><span class="action-title">Open Floating Mini Window</span><span class="action-description" style="display:block">Open the game in a floating window.</span></span><span class="fan-slot" aria-hidden="true"><svg class="fan-svg" viewBox="0 0 120 104" focusable="false"><g class="fan-open"><path class="fan-leaf" d="M13 39Q60 -7 107 39L60 88Z"/><path class="fan-rib" d="M60 88L13 39M60 88L25 24M60 88L39 12M60 88L60 4M60 88L81 12M60 88L95 24M60 88L107 39"/><g class="fan-flower"><circle cx="42" cy="34" r="2.5"/><circle cx="47" cy="30" r="2.5"/><circle cx="51" cy="35" r="2.5"/><circle cx="46" cy="39" r="2.5"/><circle cx="75" cy="25" r="2.5"/><circle cx="80" cy="21" r="2.5"/><circle cx="84" cy="26" r="2.5"/><circle cx="79" cy="30" r="2.5"/></g></g><g class="fan-closed"><path class="fan-leaf" d="M56 87Q51 43 57 8Q62 3 66 8Q69 45 64 87Z"/><path class="fan-rib" d="M60 86L57 10M60 86L61 8M60 86L66 10M60 86L56 31M60 86L66 31"/></g><circle class="fan-pin" cx="60" cy="88" r="4"/></svg></span></button>
-  <button class="action" type="button"><span class="icon"><svg><use href="#i-power"/></svg></span><span class="action-copy"><span class="action-title">Stop Service</span><span class="action-description" style="display:block">Stop the floating service.</span></span><span class="fan-slot" aria-hidden="true"><svg class="fan-svg" viewBox="0 0 120 104" focusable="false"><g class="fan-open"><path class="fan-leaf" d="M13 39Q60 -7 107 39L60 88Z"/><path class="fan-rib" d="M60 88L13 39M60 88L25 24M60 88L39 12M60 88L60 4M60 88L81 12M60 88L95 24M60 88L107 39"/><g class="fan-flower"><circle cx="42" cy="34" r="2.5"/><circle cx="47" cy="30" r="2.5"/><circle cx="51" cy="35" r="2.5"/><circle cx="46" cy="39" r="2.5"/><circle cx="75" cy="25" r="2.5"/><circle cx="80" cy="21" r="2.5"/><circle cx="84" cy="26" r="2.5"/><circle cx="79" cy="30" r="2.5"/></g></g><g class="fan-closed"><path class="fan-leaf" d="M56 87Q51 43 57 8Q62 3 66 8Q69 45 64 87Z"/><path class="fan-rib" d="M60 86L57 10M60 86L61 8M60 86L66 10M60 86L56 31M60 86L66 31"/></g><circle class="fan-pin" cx="60" cy="88" r="4"/></svg></span></button>
-  <button class="action" type="button"><span class="icon"><svg><use href="#i-heart"/></svg></span><span class="action-copy"><span class="action-title">Donate</span><span class="action-description" style="display:block">Support the project.</span></span><span class="fan-slot" aria-hidden="true"><svg class="fan-svg" viewBox="0 0 120 104" focusable="false"><g class="fan-open"><path class="fan-leaf" d="M13 39Q60 -7 107 39L60 88Z"/><path class="fan-rib" d="M60 88L13 39M60 88L25 24M60 88L39 12M60 88L60 4M60 88L81 12M60 88L95 24M60 88L107 39"/><g class="fan-flower"><circle cx="42" cy="34" r="2.5"/><circle cx="47" cy="30" r="2.5"/><circle cx="51" cy="35" r="2.5"/><circle cx="46" cy="39" r="2.5"/><circle cx="75" cy="25" r="2.5"/><circle cx="80" cy="21" r="2.5"/><circle cx="84" cy="26" r="2.5"/><circle cx="79" cy="30" r="2.5"/></g></g><g class="fan-closed"><path class="fan-leaf" d="M56 87Q51 43 57 8Q62 3 66 8Q69 45 64 87Z"/><path class="fan-rib" d="M60 86L57 10M60 86L61 8M60 86L66 10M60 86L56 31M60 86L66 31"/></g><circle class="fan-pin" cx="60" cy="88" r="4"/></svg></span></button>
+  <button class="action" type="button" data-action="homepage"><span class="icon"><svg><use href="#i-game"/></svg></span><span class="action-copy"><span class="action-title">Continue to Homepage</span><span class="action-description" style="display:block">Finish setup and enter the MWP homepage.</span></span><span class="fan-slot" aria-hidden="true"><svg class="fan-svg" viewBox="0 0 120 104" focusable="false"><g class="fan-open"><path class="fan-leaf" d="M13 39Q60 -7 107 39L60 88Z"/><path class="fan-rib" d="M60 88L13 39M60 88L25 24M60 88L39 12M60 88L60 4M60 88L81 12M60 88L95 24M60 88L107 39"/><g class="fan-flower"><circle cx="42" cy="34" r="2.5"/><circle cx="47" cy="30" r="2.5"/><circle cx="51" cy="35" r="2.5"/><circle cx="46" cy="39" r="2.5"/><circle cx="75" cy="25" r="2.5"/><circle cx="80" cy="21" r="2.5"/><circle cx="84" cy="26" r="2.5"/><circle cx="79" cy="30" r="2.5"/></g></g><g class="fan-closed"><path class="fan-leaf" d="M56 87Q51 43 57 8Q62 3 66 8Q69 45 64 87Z"/><path class="fan-rib" d="M60 86L57 10M60 86L61 8M60 86L66 10M60 86L56 31M60 86L66 31"/></g><circle class="fan-pin" cx="60" cy="88" r="4"/></svg></span></button>
+  <button class="action" type="button" data-action="pip"><span class="icon"><svg><use href="#i-pip"/></svg></span><span class="action-copy"><span class="action-title">Open Floating Mini Window</span><span class="action-description" style="display:block">Enter Android picture-in-picture mode.</span></span><span class="fan-slot" aria-hidden="true"><svg class="fan-svg" viewBox="0 0 120 104" focusable="false"><g class="fan-open"><path class="fan-leaf" d="M13 39Q60 -7 107 39L60 88Z"/><path class="fan-rib" d="M60 88L13 39M60 88L25 24M60 88L39 12M60 88L60 4M60 88L81 12M60 88L95 24M60 88L107 39"/><g class="fan-flower"><circle cx="42" cy="34" r="2.5"/><circle cx="47" cy="30" r="2.5"/><circle cx="51" cy="35" r="2.5"/><circle cx="46" cy="39" r="2.5"/><circle cx="75" cy="25" r="2.5"/><circle cx="80" cy="21" r="2.5"/><circle cx="84" cy="26" r="2.5"/><circle cx="79" cy="30" r="2.5"/></g></g><g class="fan-closed"><path class="fan-leaf" d="M56 87Q51 43 57 8Q62 3 66 8Q69 45 64 87Z"/><path class="fan-rib" d="M60 86L57 10M60 86L61 8M60 86L66 10M60 86L56 31M60 86L66 31"/></g><circle class="fan-pin" cx="60" cy="88" r="4"/></svg></span></button>
+  <button class="action" type="button" data-action="bubble"><span class="icon"><svg><use href="#i-window"/></svg></span><span class="action-copy"><span class="action-title">Start Floating Bubble</span><span class="action-description" style="display:block">Keep an MWP shortcut above other apps.</span></span><span class="fan-slot" aria-hidden="true"><svg class="fan-svg" viewBox="0 0 120 104" focusable="false"><g class="fan-open"><path class="fan-leaf" d="M13 39Q60 -7 107 39L60 88Z"/><path class="fan-rib" d="M60 88L13 39M60 88L25 24M60 88L39 12M60 88L60 4M60 88L81 12M60 88L95 24M60 88L107 39"/></g><g class="fan-closed"><path class="fan-leaf" d="M56 87Q51 43 57 8Q62 3 66 8Q69 45 64 87Z"/></g><circle class="fan-pin" cx="60" cy="88" r="4"/></svg></span></button>
+ <button class="action" type="button" data-action="stop"><span class="icon"><svg><use href="#i-power"/></svg></span><span class="action-copy"><span class="action-title">Stop Service</span><span class="action-description" style="display:block">Stop the MWP floating bubble.</span></span><span class="fan-slot" aria-hidden="true"><svg class="fan-svg" viewBox="0 0 120 104" focusable="false"><g class="fan-open"><path class="fan-leaf" d="M13 39Q60 -7 107 39L60 88Z"/><path class="fan-rib" d="M60 88L13 39M60 88L25 24M60 88L39 12M60 88L60 4M60 88L81 12M60 88L95 24M60 88L107 39"/><g class="fan-flower"><circle cx="42" cy="34" r="2.5"/><circle cx="47" cy="30" r="2.5"/><circle cx="51" cy="35" r="2.5"/><circle cx="46" cy="39" r="2.5"/><circle cx="75" cy="25" r="2.5"/><circle cx="80" cy="21" r="2.5"/><circle cx="84" cy="26" r="2.5"/><circle cx="79" cy="30" r="2.5"/></g></g><g class="fan-closed"><path class="fan-leaf" d="M56 87Q51 43 57 8Q62 3 66 8Q69 45 64 87Z"/><path class="fan-rib" d="M60 86L57 10M60 86L61 8M60 86L66 10M60 86L56 31M60 86L66 31"/></g><circle class="fan-pin" cx="60" cy="88" r="4"/></svg></span></button>
+  <button class="action" type="button" data-action="donate"><span class="icon"><svg><use href="#i-heart"/></svg></span><span class="action-copy"><span class="action-title">Donate</span><span class="action-description" style="display:block">Support the project.</span></span><span class="fan-slot" aria-hidden="true"><svg class="fan-svg" viewBox="0 0 120 104" focusable="false"><g class="fan-open"><path class="fan-leaf" d="M13 39Q60 -7 107 39L60 88Z"/><path class="fan-rib" d="M60 88L13 39M60 88L25 24M60 88L39 12M60 88L60 4M60 88L81 12M60 88L95 24M60 88L107 39"/><g class="fan-flower"><circle cx="42" cy="34" r="2.5"/><circle cx="47" cy="30" r="2.5"/><circle cx="51" cy="35" r="2.5"/><circle cx="46" cy="39" r="2.5"/><circle cx="75" cy="25" r="2.5"/><circle cx="80" cy="21" r="2.5"/><circle cx="84" cy="26" r="2.5"/><circle cx="79" cy="30" r="2.5"/></g></g><g class="fan-closed"><path class="fan-leaf" d="M56 87Q51 43 57 8Q62 3 66 8Q69 45 64 87Z"/><path class="fan-rib" d="M60 86L57 10M60 86L61 8M60 86L66 10M60 86L56 31M60 86L66 31"/></g><circle class="fan-pin" cx="60" cy="88" r="4"/></svg></span></button>
  </section>
 
  <section class="donate-view" aria-label="Donate QR code" hidden><img class="donate-qr" src="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAANkAAADZCAIAAAAi3AIhAAAD8ElEQVR4nO3du44jIRQAUXu1///L3mTDDpAYoBifE4/HD5UIrmh4fz6fFwT8Of0B4D8tUqFFKrRIhRap0CIVWqRCi1RokQotUqFFKrRIhRap0CIVWqRCi1RokQotUqFFKrRIxd/J17/f7x/5HD9o29Nkj999/N1XvPysyV/eukiFFqnQIhVapEKLVGiRitmZzqOzU5WgbZ/z6l/eukiFFqnQIhVapEKLVGiRiiUznUeTU4AV04rJnTIr/nLyI43/z3Hb5kTWRSq0SIUWqdAiFVqkQotU7JvpBD1OK8YnICuek/rma8isi1RokQotUqFFKrRIhRap+OqZTnBTzIqPdAvrIhVapEKLVGiRCi1SoUUq9s10zg4mzp5nPL4haMWvdMtIyLpIhRap0CIVWqRCi1RokYolM51bji5+ND5qOfuXj67+5a2LVGiRCi1SoUUqtEiFFql437KJY4Wzo5Zv/uUfWRep0CIVWqRCi1RokQotUjG7T2fbsGPymOFtdz+t+EbjH+nq4ZF1kQotUqFFKrRIhRap0CIVS/bprHgC6JbrwG+5dzy488i6SIUWqdAiFVqkQotUaJGKfft0zt4RPv7yx3cf/0Znd8oEf+Rx1kUqtEiFFqnQIhVapEKLVMzOdM4e9Ds5Kwk+5DX+RuOCs6dH1kUqtEiFFqnQIhVapEKLVOy7y3zbpphHK66jmjT+Pye/5rZvNMm6SIUWqdAiFVqkQotUaJGKJTOdySHC2QNxJp3duLTip9s2ErIuUqFFKrRIhRap0CIVWqRi33k645OFs09pbTujZ/Ll205T3sa6SIUWqdAiFVqkQotUaJGKX3jv1aOzo5ZbDo12ng68XlqkQ4tUaJEKLVKhRSpmZzrbzjOefPdxt1yaPmnbmGmcdZEKLVKhRSq0SIUWqdAiFUvuvdrm7EabcWe3z6x49xW/knWRCi1SoUUqtEiFFqnQIhVLztM5a/Lup20HPH/JwT3jrItUaJEKLVKhRSq0SIUWqdh379UKK64D33Z0TvDpJ89eweulRTq0SIUWqdAiFVqkYslM59HZ549uecxq2//cdu7yOOsiFVqkQotUaJEKLVKhRSr2zXTOOvug06RbLmKfZF2kQotUaJEKLVKhRSq0SMW3zHSuftBp3PjXDE5/rItUaJEKLVKhRSq0SIUWqdg30zl7Q9ajW86+Ofvs1YqXP7IuUqFFKrRIhRap0CIVWqRiyUwneBnWim0pk7Yd8TNp2+jKukiFFqnQIhVapEKLVGiRindw+wzfybpIhRap0CIVWqRCi1RokQotUqFFKrRIhRap0CIVWqRCi1RokQotUqFFKrRIhRap0CIVWqTiH6+GiuDeYsS3AAAAAElFTkSuQmCC" alt="QR code"></section>
@@ -115,23 +116,46 @@ button{font:inherit}
 (()=> {
  const root=document.querySelector('.mockup');
  if(!root)return;
- const actions=[...root.querySelectorAll('.action')];
  const fans=[...root.querySelectorAll('.fan-slot')];
- const foldAngles=[-12,16,-20,13];
+ const foldAngles=[-12,16,-20,13,-8];
  fans.forEach((fan,index)=>fan.style.setProperty('--fold',foldAngles[index]+'deg'));
- const donateView=root.querySelector('.donate-view');
- actions.forEach((action,index)=>action.addEventListener('click',()=>{
-   fans.forEach((fan,i)=>fan.classList.toggle('folded',i!==index));
-   if(index===3){
-     root.classList.add('donate-open');
-     donateView.hidden=false;
-     history.pushState({donate:true},'','#donate');
-   }
- }));
- window.addEventListener('popstate',()=>{
-   root.classList.remove('donate-open');
-   donateView.hidden=true;
+ const call=async(method,...args)=>{
+  try{const bridge=window.parent&&window.parent.MWPCallNative;if(typeof bridge!=='function')return {ok:false,code:'NATIVE_UNAVAILABLE'};return await bridge(method,...args)}
+  catch(error){return {ok:false,code:'NATIVE_ERROR',message:error?.message||'Native action failed.'}}
+ };
+ const set=(id,value)=>{const node=document.getElementById(id);if(node)node.textContent=value};
+ async function refresh(){
+  const r=await call('floatingStatus');
+  if(!r?.ok){set('device-overlay','UNAVAILABLE');set('device-notifications','UNAVAILABLE');set('device-battery','UNAVAILABLE');set('device-service','UNKNOWN');return}
+  set('device-overlay',r.overlay?'ENABLED':'NEEDED');
+  set('device-notifications',r.notifications?'ENABLED':'OFF');
+  set('device-battery',r.batteryExempt?'UNRESTRICTED':'OPTIMIZED');
+  set('device-service',r.serviceRunning?'RUNNING':'STOPPED');
+  set('setup-overlay',r.overlay?'GRANTED':'GRANT');
+  set('setup-notifications',r.notifications?'GRANTED':'OPEN');
+  set('setup-battery',r.batteryExempt?'UNRESTRICTED':'REVIEW');
+ }
+ async function setup(kind){
+  const method={overlay:'openOverlaySettings',notifications:'openNotificationSettings',battery:'openBatterySettings'}[kind];
+  if(method)await call(method);
+  setTimeout(refresh,700);
+ }
+ root.querySelectorAll('[data-setup]').forEach(row=>{
+  const activate=()=>setup(row.dataset.setup);
+  row.addEventListener('click',activate);
+  row.addEventListener('keydown',event=>{if(event.key==='Enter'||event.key===' '){event.preventDefault();activate()}});
  });
+ root.querySelectorAll('[data-action]').forEach((action,index)=>action.addEventListener('click',async()=>{
+  fans.forEach((fan,i)=>fan.classList.toggle('folded',i!==index));
+  const kind=action.dataset.action;
+  if(kind==='homepage'){const button=window.parent?.document?.getElementById('enter-homepage');if(button)button.click();return}
+  if(kind==='pip'){const r=await call('enterMiniWindow');if(!r?.ok)set('device-service',r?.code||'UNAVAILABLE');return}
+  if(kind==='bubble'){const status=await call('floatingStatus');if(!status?.overlay){await setup('overlay');return}const r=await call('startFloatingBubble');set('device-service',r?.ok?'STARTING':(r?.code||'ERROR'));setTimeout(refresh,500);return}
+  if(kind==='stop'){await call('stopFloatingBubble');setTimeout(refresh,250);return}
+  if(kind==='donate'){try{window.parent.MWPNative.openDonateQr()}catch(_){set('device-service','DONATE UNAVAILABLE')}}
+ }));
+ window.addEventListener('message',event=>{if(event.source===window.parent&&event.data?.type==='MWP_REFRESH_FLOATING_STATUS')refresh()});
+ refresh();
 })();
 </script>
 </body>
