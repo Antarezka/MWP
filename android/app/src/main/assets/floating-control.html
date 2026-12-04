@@ -148,10 +148,10 @@ button{font:inherit}
  root.querySelectorAll('[data-action]').forEach((action,index)=>action.addEventListener('click',async()=>{
   fans.forEach((fan,i)=>fan.classList.toggle('folded',i!==index));
   const kind=action.dataset.action;
-  if(kind==='homepage'){const button=window.parent?.document?.getElementById('enter-homepage');if(button)button.click();return}
-  if(kind==='pip'){const r=await call('enterMiniWindow');if(!r?.ok)set('device-service',r?.code||'UNAVAILABLE');return}
-  if(kind==='bubble'){const status=await call('floatingStatus');if(!status?.overlay){await setup('overlay');return}const r=await call('startFloatingBubble');set('device-service',r?.ok?'STARTING':(r?.code||'ERROR'));setTimeout(refresh,500);return}
-  if(kind==='stop'){await call('stopFloatingBubble');setTimeout(refresh,250);return}
+  if(kind==='homepage'){window.parent?.postMessage({type:'MWP_ENTER_HOMEPAGE'},'*');return}
+  if(kind==='pip'){const status=await call('floatingStatus');if(!status?.overlay){await setup('overlay');return}const r=await call('enterMiniWindow');if(!r?.ok)set('device-service',r?.code||'UNAVAILABLE');setTimeout(refresh,350);return}
+  if(kind==='bubble'){const status=await call('floatingStatus');if(!status?.ok){set('device-service','NATIVE ERROR');return}if(!status.overlay){await setup('overlay');return}if(!status.notifications){await setup('notifications');return}if(!status.batteryExempt){await setup('battery');return}const r=await call('startFloatingBubble');set('device-service',r?.ok?'STARTING':(r?.code||'ERROR'));setTimeout(refresh,500);return}
+  if(kind==='stop'){const r=await call('stopFloatingBubble');set('device-service',r?.ok?'STOPPING':(r?.code||'ERROR'));setTimeout(refresh,350);return}
   if(kind==='donate'){try{window.parent.MWPNative.openDonateQr()}catch(_){set('device-service','DONATE UNAVAILABLE')}}
  }));
  window.addEventListener('message',event=>{if(event.source===window.parent&&event.data?.type==='MWP_REFRESH_FLOATING_STATUS')refresh()});
