@@ -261,7 +261,7 @@ final class MWPFloatingWindow {
         if (isShowing()) {
             removeOverlay();
             if (!activity.isFinishing()) activity.setContentView(webView);
-            else activity.stopService(new Intent(activity, PocketFloatingService.class));
+            else activity.stopService(new Intent(activity, MWPFloatingService.class));
         }
     }
 }
