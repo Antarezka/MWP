@@ -176,7 +176,18 @@ button{font:inherit}
   const kind=action.dataset.action;
   if(kind==='homepage'){await enterHomepageCinematic();return}
   if(kind==='pip'){const status=await call('floatingStatus');if(!status?.overlay){await setup('overlay');return}const r=await call('enterMiniWindow');if(!r?.ok)set('device-service',r?.code||'UNAVAILABLE');setTimeout(refresh,350);return}
-  if(kind==='bubble'){const status=await call('floatingStatus');if(!status?.ok){set('device-service','NATIVE ERROR');return}if(!status.overlay){await setup('overlay');return}if(!status.notifications){await setup('notifications');return}if(!status.batteryExempt){await setup('battery');return}const r=await call('startFloatingBubble');set('device-service',r?.ok?'STARTING':(r?.code||'ERROR'));setTimeout(refresh,500);return}
+  if(kind==='bubble'){
+   const status=await call('floatingStatus');
+   if(!status?.ok){set('device-service',status?.code||'NATIVE ERROR');return}
+   if(!status.overlay){await setup('overlay');return}
+   const parent=window.parent;
+   const canPrepare=typeof parent?.MWPPrepareBubbleStandby==='function';
+   if(canPrepare&&parent.MWPPrepareBubbleStandby()!==true){set('device-service','APP VIEW UNAVAILABLE');return}
+   const r=await call('startFloatingBubble');
+   if(!r?.ok&&canPrepare)parent.MWPShowFloatingControl?.();
+   set('device-service',r?.ok?'BUBBLE':(r?.code||'ERROR'));
+   if(!r?.ok&&r?.message)set('device-notifications',r.message);
+   setTimeout(refresh,500);return}
   if(kind==='stop'){const r=await call('stopFloatingBubble');set('device-service',r?.ok?'STOPPING':(r?.code||'ERROR'));setTimeout(refresh,350);return}
   if(kind==='donate'){try{window.parent.MWPNative.openDonateQr()}catch(_){set('device-service','DONATE UNAVAILABLE')}}
  }));

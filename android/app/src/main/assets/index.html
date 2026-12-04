@@ -208,7 +208,7 @@ button,input{font:inherit}
 
 
 /* Jianghu Cloudbreak — wuxia homepage scene and jade menu. */
-.homepage-flow{isolation:isolate;display:none;position:fixed;inset:0;z-index:60;overflow-x:hidden;overflow-y:auto;overscroll-behavior:contain;background:#0b1417;color:#dfd0b3;padding:0 16px max(82px,calc(82px + env(safe-area-inset-bottom)));font-family:Georgia,"Noto Serif",serif}
+.homepage-flow{isolation:isolate;display:none;position:fixed;inset:0;z-index:60;overflow-x:hidden;overflow-y:auto;overscroll-behavior:contain;background:#0b1417;color:#dfd0b3;padding:0 16px max(82px,calc(82px + env(safe-area-inset-bottom)));font-family:Georgia,"Noto Serif",serif;pointer-events:auto}
 .homepage-flow.active{display:block;animation:mwp-jh-enter .55s ease both}
 .homepage-flow.cinematic-arrival .mwp-jh-topbar{animation:mwp-home-cinematic-arrive .52s ease-out .04s both}
 .homepage-flow.cinematic-arrival .mwp-jh-hero{animation:mwp-home-cinematic-arrive .72s cubic-bezier(.18,.76,.2,1) .10s both}
@@ -250,7 +250,7 @@ button,input{font:inherit}
 .mwp-jh-topbar{height:53px;display:flex;align-items:center;justify-content:space-between;border-bottom:1px solid #b99a624d}
 .mwp-jh-brand{display:flex;align-items:center;gap:7px;color:#c4b18c;font-size:10px;letter-spacing:.25em;text-transform:uppercase}
 .mwp-jh-brand img{display:block;width:27px;height:27px;object-fit:contain;flex:none}
-.mwp-jh-back{padding:7px 9px;border:1px solid #78958a66;background:#101c20a8;color:#a9b7a8;font:700 8px Arial,sans-serif;letter-spacing:.14em}
+.mwp-jh-back{padding:7px 9px;border:1px solid #78958a66;background:#101c20a8;color:#a9b7a8;font:700 8px Arial,sans-serif;letter-spacing:.14em;touch-action:manipulation}.mwp-jh-back.is-floating{border-color:#c2a66d;color:#e0c58d;box-shadow:0 0 0 1px #c2a66d22}
 .mwp-jh-hero{height:225px;position:relative;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center}
 .mwp-jh-hero:before{content:"";position:absolute;top:39px;left:50%;width:148px;height:148px;transform:translateX(-50%);border:1px solid #c3a77955;border-radius:50%;box-shadow:0 0 0 13px #c3a7790a,0 0 0 27px #c3a77908}
 .mwp-jh-hero:after{content:"";position:absolute;top:55px;left:50%;width:116px;height:116px;transform:translateX(-50%);border:1px dashed #c3a77944;border-radius:50%}
@@ -909,7 +909,7 @@ button,input{font:inherit}
   <div class="mwp-jh-haze"></div><div class="mwp-jh-vignette"></div>
  </div>
  <div class="mwp-jh-content">
-  <header class="mwp-jh-topbar"><span class="mwp-jh-brand"><img src="mystical_jade_grimoire.webp" alt="">MWP · 江湖录</span><button class="mwp-jh-back" id="back-to-floating" type="button">FLOATING MENU ↗</button></header>
+  <header class="mwp-jh-topbar"><span class="mwp-jh-brand"><img src="mystical_jade_grimoire.webp" alt="">MWP · 江湖录</span><button class="mwp-jh-back" id="toggle-floating-bubble" type="button" aria-label="Toggle Floating Bubble" aria-pressed="false">FLOATING BUBBLE ↗</button></header>
   <section class="mwp-jh-hero"><span class="mwp-jh-side">一入江湖 · 岁月催人</span><span class="mwp-jh-seal">侠</span><p class="mwp-jh-eyebrow">THE WORLD BEYOND THE GATE</p><h1 class="mwp-jh-title">江湖</h1><p class="mwp-jh-subtitle">A PATH WITHOUT END</p></section>
   <div class="mwp-jh-divider">SELECT YOUR DESTINY</div>
   <section class="mwp-jh-grid" aria-label="Application menu">
@@ -1045,23 +1045,102 @@ button,input{font:inherit}
   page.querySelector('.mwp-jh-tile[data-home-entry="game"]')?.focus();
   return true;
  };
+ const appViewIds=['homepage-flow','merz-game-gate','mwp-settings','mwp-profile-flow'];
+ const getAppView=id=>document.getElementById(id);
+ const setAppView=activeId=>{
+  appViewIds.forEach(id=>{
+   const view=getAppView(id);
+   if(!view)return;
+   view.classList.toggle('active',id===activeId);
+   view.classList.remove('leaving');
+   view.setAttribute('aria-hidden',String(id!==activeId));
+  });
+ };
  window.MWPShowFloatingControl=()=>{
   const floating=document.getElementById('next-flow');
-  const page=document.getElementById('homepage-flow');
-  if(!floating||!page)return false;
-  page.classList.remove('active','cinematic-arrival');
-  page.setAttribute('aria-hidden','true');
+  if(!floating)return false;
+  const active=appViewIds.map(getAppView).find(view=>view?.classList.contains('active'));
+  if(active)window.MWPFloatingReturnView=active.id;
+  if(active){active.classList.remove('active','cinematic-arrival');active.setAttribute('aria-hidden','true')}
   floating.classList.add('active');
   floating.setAttribute('aria-hidden','false');
   floatingFrame?.contentWindow?.postMessage({type:'MWP_FLOATING_MENU_ENTER'},'*');
   floatingFrame?.focus();
   return true;
  };
+ window.MWPPrepareBubbleStandby=()=>{
+  const floating=document.getElementById('next-flow');
+  if(!floating?.classList.contains('active'))return true;
+  const returnId=window.MWPFloatingReturnView;
+  const target=returnId?getAppView(returnId):null;
+  floating.classList.remove('active');
+  floating.setAttribute('aria-hidden','true');
+  if(!target)return window.MWPEnterHomepage()===true;
+  setAppView(target.id);
+  window.MWPFloatingReturnView=null;
+  return true;
+ };
+ const homeBubbleButton=document.getElementById('toggle-floating-bubble');
+ let bubbleToggleBusy=false,homeBubbleToastTimer=0;
+ const notifyBubble=message=>{
+  const toast=document.getElementById('mwp-jh-toast');
+  if(!toast)return;
+  toast.textContent=String(message||'');
+  toast.classList.add('show');
+  window.clearTimeout(homeBubbleToastTimer);
+  homeBubbleToastTimer=window.setTimeout(()=>toast.classList.remove('show'),2600);
+ };
+ const updateHomeBubbleButton=status=>{
+  if(!homeBubbleButton||!status?.ok)return;
+  const active=status.bubbleVisible===true;
+  homeBubbleButton.classList.toggle('is-floating',active);
+  homeBubbleButton.setAttribute('aria-pressed',String(active));
+  homeBubbleButton.textContent=active?'BUBBLE ON · STOP':'FLOATING BUBBLE ↗';
+ };
+ window.MWPRefreshHomeFloatingButton=async()=>{
+  try{
+   if(typeof window.MWPCallNative!=='function')return null;
+   const status=await window.MWPCallNative('floatingStatus');
+   updateHomeBubbleButton(status);
+   return status;
+  }catch(_){return null}
+ };
+ window.MWPToggleFloatingBubble=async()=>{
+  if(bubbleToggleBusy)return false;
+  bubbleToggleBusy=true;
+  if(homeBubbleButton)homeBubbleButton.disabled=true;
+  try{
+   if(typeof window.MWPCallNative!=='function')throw new Error('Native floating service is unavailable.');
+   const status=await window.MWPCallNative('floatingStatus');
+   if(!status?.ok)throw new Error(status?.message||'Could not read Floating Bubble status.');
+   let result;
+   if(status.bubbleVisible===true){
+    result=await window.MWPCallNative('stopFloatingBubble');
+   }else if(status.overlay!==true){
+    await window.MWPCallNative('openOverlaySettings');
+    notifyBubble('Allow MWP to display over other apps, then tap Floating Bubble again.');
+    result={ok:false,code:'OVERLAY_PERMISSION_REQUIRED'};
+   }else{
+    result=await window.MWPCallNative('startFloatingBubble');
+   }
+   if(!result?.ok&&result?.code!=='OVERLAY_PERMISSION_REQUIRED')notifyBubble(result?.message||'Floating Bubble could not be changed.');
+   const latest=await window.MWPCallNative('floatingStatus');
+   updateHomeBubbleButton(latest);
+   return result?.ok===true;
+  }catch(error){
+   notifyBubble(error?.message||'Floating Bubble is unavailable.');
+   return false;
+  }finally{
+   bubbleToggleBusy=false;
+   if(homeBubbleButton)homeBubbleButton.disabled=false;
+  }
+ };
  window.addEventListener('message',event=>{
   if(event.source!==floatingFrame?.contentWindow||event.data?.type!=='MWP_ENTER_HOMEPAGE')return;
   window.MWPEnterHomepage();
  });
- document.getElementById('back-to-floating')?.addEventListener('click',()=>window.MWPShowFloatingControl());
+ homeBubbleButton?.addEventListener('click',()=>window.MWPToggleFloatingBubble?.());
+ window.MWPRefreshHomeFloatingButton?.();
 })();
 </script>
 
@@ -1230,7 +1309,7 @@ function checkPlayerInternetNative(){
   }
  });
 }
-window.MWPRefreshFloatingStatus=()=>document.querySelector('#next-flow iframe')?.contentWindow?.postMessage({type:'MWP_REFRESH_FLOATING_STATUS'},'*');
+window.MWPRefreshFloatingStatus=()=>{document.querySelector('#next-flow iframe')?.contentWindow?.postMessage({type:'MWP_REFRESH_FLOATING_STATUS'},'*');window.MWPRefreshHomeFloatingButton?.()};
 function finish(){
  $('login-flow').style.display='none';
  $('next-flow').classList.add('active');
@@ -1504,44 +1583,54 @@ $('merz-game-back').addEventListener('click',()=>{
  },450);
 });
 const homeEntryMessages={
- home:'You are already at the MWP homepage.',
- game:'Opening the separate Game Login Gate.',
  daily:'Daily Login Lounge selected. Daily check-in content is not wired yet.',
- profile:'Player Profile selected. Profile content is not wired yet.',
- database:'Developer Database selected. Database content is not wired yet.',
- settings:'Application Settings selected. Settings content is not wired yet.'
+ database:'Developer Database selected. Database content is not wired yet.'
 };
 let homeToastTimer=0;
-document.querySelectorAll('[data-home-entry]').forEach(button=>{
- button.addEventListener('click',()=>{
-  const key=button.dataset.homeEntry||'home';
-  if(key==='game'){
-   const homepage=$('homepage-flow'),gameGate=$('merz-game-gate');
-   homepage.classList.remove('active');homepage.setAttribute('aria-hidden','true');
-   gameGate.classList.add('active');gameGate.setAttribute('aria-hidden','false');
-   $('merz-game-back').focus();
-   document.querySelectorAll('.mwp-jh-nav').forEach(item=>item.classList.toggle('active',item.dataset.homeEntry==='game'));
-   return;
-  }
-  if(key==='settings'){
-   const homepage=$('homepage-flow'),settings=$('mwp-settings');
-   homepage.classList.remove('active');homepage.setAttribute('aria-hidden','true');
-   settings.classList.add('active');settings.setAttribute('aria-hidden','false');
-   document.querySelectorAll('.mwp-jh-nav').forEach(item=>item.classList.toggle('active',item.dataset.homeEntry==='settings'));
-   settings.querySelector('#mwp-settings-back')?.focus();
-   return;
-  }
-  const toast=$('mwp-jh-toast');
-  toast.textContent=homeEntryMessages[key]||'Menu selected.';
-  toast.classList.add('show');
-  clearTimeout(homeToastTimer);
-  homeToastTimer=setTimeout(()=>toast.classList.remove('show'),2300);
-  if(button.classList.contains('mwp-jh-nav')){
-   document.querySelectorAll('.mwp-jh-nav').forEach(item=>item.classList.remove('active'));
-   button.classList.add('active');
-  }
+const homePage=$('homepage-flow');
+const setHomeNav=key=>document.querySelectorAll('.mwp-jh-nav').forEach(item=>item.classList.toggle('active',item.dataset.homeEntry===key));
+const activateAppView=id=>{
+ ['homepage-flow','merz-game-gate','mwp-settings','mwp-profile-flow'].forEach(viewId=>{
+  const view=$(viewId);
+  if(!view)return;
+  view.classList.toggle('active',viewId===id);
+  view.classList.remove('leaving');
+  view.setAttribute('aria-hidden',String(viewId!==id));
  });
-});
+};
+homePage.addEventListener('click',event=>{
+ const button=event.target.closest('[data-home-entry]');
+ if(!button||button.disabled)return;
+ event.preventDefault();
+ const key=button.dataset.homeEntry||'home';
+ if(key==='home'){
+  activateAppView('homepage-flow');
+  setHomeNav('home');
+  return;
+ }
+ if(key==='game'){
+  activateAppView('merz-game-gate');
+  setHomeNav('game');
+  $('merz-game-back')?.focus();
+  return;
+ }
+ if(key==='settings'){
+  activateAppView('mwp-settings');
+  setHomeNav('settings');
+  $('mwp-settings-back')?.focus();
+  return;
+ }
+ if(key==='profile'){
+  if(typeof window.MWPOpenProfile==='function')window.MWPOpenProfile();
+  return;
+ }
+ const toast=$('mwp-jh-toast');
+ toast.textContent=homeEntryMessages[key]||'Menu selected.';
+ toast.classList.add('show');
+ clearTimeout(homeToastTimer);
+ homeToastTimer=setTimeout(()=>toast.classList.remove('show'),2300);
+ if(button.classList.contains('mwp-jh-nav'))setHomeNav(key);
+},true);
 
 $('donate-entry').addEventListener('click',()=>{
  if(window.MWPNative&&window.MWPNative.openDonateQr){
@@ -1671,7 +1760,7 @@ document.getElementById("mwp-settings-back")?.addEventListener("click",()=>{
  document.getElementById('mwp-korz-pick').addEventListener('click',async()=>{const r=await window.MWPCallNative('pickKorzFile');if(r?.ok){selectedKorzToken=r.fileToken;document.getElementById('mwp-korz-file-name').textContent=r.fileName||'Backup selected.';korzStatus('.Korz file selected. Enter its backup password to read it.')}else if(r?.code!=='PICK_CANCELLED')korzStatus(r?.message||'Could not open the file picker.')});
  async function restoreBackup(){const pw=document.getElementById('mwp-korz-password').value,btn=document.getElementById('mwp-korz-restore');if(!selectedKorzToken){korzStatus('Choose a .Korz file first.');return}if(!pw){korzStatus('Enter the backup password.');return}btn.disabled=true;try{const r=await window.MWPCallNative('inspectKorzFile',selectedKorzToken,pw);if(!r?.ok)throw Error(r?.message||'Backup password is incorrect or file is invalid.');const d=r.details;korzStatus('Backup terbaca · .Korz verified. Player ID and IGN found.');const finish=async typed=>{const z=await window.MWPCallNative('restoreKorzFile',selectedKorzToken,pw,typed||'');if(!z?.ok)throw Error(z?.message||'Regression failed.');window.MWPActivePlayerId=d.playerId;hideModal();selectedKorzToken='';document.getElementById('mwp-korz-file-name').textContent='No backup selected.';korzStatus('Regression successful. Player ID, IGN and game save restored to the encrypted MWP vault.');await renderProfile()};if(!d.exists){await finish('');return}showModal('<h3>Existing Player Identity</h3><p><strong>'+esc(d.ign)+'</strong> is already listed in this app. Do you want to regression this backup?</p><div class="korz-actions"><button class="secondary" id="korz-no">NO</button><button id="korz-yes">YES</button></div>');document.getElementById('korz-no').onclick=()=>{hideModal();korzStatus('Regression cancelled. Existing data was not changed.')};document.getElementById('korz-yes').onclick=()=>{showModal('<h3>Confirm Regression</h3><p>This will replace the existing local identity and game save. Continue?</p><div class="korz-actions"><button class="secondary" id="korz-no2">NO</button><button id="korz-yes2">YES, CONTINUE</button></div>');document.getElementById('korz-no2').onclick=()=>{hideModal();korzStatus('Regression cancelled.')};document.getElementById('korz-yes2').onclick=()=>{showModal('<h3>Verify Player Login ID</h3><p>Enter the Player ID linked to this backup to authorize recovery.</p><input id="korz-player-id" placeholder="Your Player ID"><div class="korz-actions"><button class="secondary" id="korz-cancel3">CANCEL</button><button id="korz-restore3">REGRESSION</button></div><p id="korz-verify-status"></p>');document.getElementById('korz-cancel3').onclick=()=>{hideModal();korzStatus('Regression cancelled.')};document.getElementById('korz-restore3').onclick=async()=>{try{await finish(document.getElementById('korz-player-id').value.trim())}catch(e){document.getElementById('korz-verify-status').textContent=e.message}}}}}catch(e){korzStatus(e.message||'Could not read backup.')}finally{btn.disabled=false}}
 
- document.getElementById('mwp-profile-back').addEventListener('click',closeProfile);document.querySelectorAll('[data-home-entry="profile"]').forEach(x=>x.addEventListener('click',openProfile));document.getElementById('mwp-korz-restore').addEventListener('click',restoreBackup);
+ window.MWPOpenProfile=openProfile;document.getElementById('mwp-profile-back').addEventListener('click',closeProfile);document.getElementById('mwp-korz-restore').addEventListener('click',restoreBackup);
  gate.addEventListener('click',async e=>{const b=e.target.closest('button');if(!b)return;if(b.dataset.gameGatePage==='login'){transition(login);setTimeout(async()=>{const id=window.MWPActivePlayerId||'',field=gate.querySelector('#merz-game-player-id');if(field)field.value=id;const remember=gate.querySelector('#merz-game-remember'),pass=gate.querySelector('#merz-game-password');if(id){const saved=await window.MWPCallNative('rememberedGameCredentials',id);if(saved?.ok&&saved.credentials?.remembered){if(pass)pass.value=saved.credentials.passcode;if(remember)remember.checked=true}}},230)};if(b.dataset.gameGatePage==='register'){transition(register);setTimeout(()=>{const f=gate.querySelector('#merz-game-linked-id');if(f)f.value=window.MWPActivePlayerId||'Sign in to your MWP Player account first.';const c=gate.querySelector('#merz-game-generate');if(c&&!window.MWPActivePlayerId)c.disabled=true},220)}if(b.dataset.gameGatePage==='start')transition(initial);if(b.id==='merz-game-reveal'){const p=gate.querySelector('#merz-game-password');p.type=p.type==='password'?'text':'password';b.textContent=p.type==='password'?'SHOW':'HIDE'}if(b.id==='merz-game-submit'){const id=gate.querySelector('#merz-game-player-id').value.trim(),pass=gate.querySelector('#merz-game-password').value,remember=!!gate.querySelector('#merz-game-remember')?.checked,st=gate.querySelector('#merz-game-status'),r=await window.MWPCallNative('authenticateGameAccount',id,pass);if(r?.ok){window.MWPActivePlayerId=id;const saved=await window.MWPCallNative('rememberGameCredentials',id,pass,remember);st.textContent=saved?.ok?'Game identity verified.':'Game identity verified, but Remember Me could not be updated.'}else st.textContent=r?.message||'Player ID or passcode is incorrect.'}if(b.id==='merz-game-generate')await createIdentity();if(b.id==='merz-game-copy'||b.id==='merz-game-copy-id'){const input=gate.querySelector('#'+(b.id==='merz-game-copy'?'merz-game-generated':'merz-game-player-id-copy')),st=gate.querySelector('#merz-game-status');try{await navigator.clipboard.writeText(input.value);st.textContent='Copied.'}catch{input.select();st.textContent='Select and copy the value.'}}});
  window.MWPSaveGameData=async saveData=>{const id=window.MWPActivePlayerId||'';if(!id)return {ok:false,code:'NO_ACTIVE_PLAYER'};try{return await window.MWPCallNative('saveGameData',id,JSON.stringify(saveData??{}))}catch(error){return {ok:false,code:'SAVE_FAILED',message:error?.message||'Could not save game data.'}}};
 })();

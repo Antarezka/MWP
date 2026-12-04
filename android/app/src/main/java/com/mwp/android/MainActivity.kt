@@ -824,16 +824,6 @@ class MainActivity : Activity() {
                     deliverPayload(callbackId, JSONObject().put("ok", false).put("code", "OVERLAY_PERMISSION_REQUIRED"))
                     return
                 }
-                val notifications = (getSystemService(NOTIFICATION_SERVICE) as NotificationManager).areNotificationsEnabled()
-                if (!notifications) {
-                    deliverPayload(callbackId, JSONObject().put("ok", false).put("code", "NOTIFICATIONS_PERMISSION_REQUIRED"))
-                    return
-                }
-                val batteryExempt = (getSystemService(POWER_SERVICE) as PowerManager).isIgnoringBatteryOptimizations(packageName)
-                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M && !batteryExempt) {
-                    deliverPayload(callbackId, JSONObject().put("ok", false).put("code", "BATTERY_EXEMPTION_REQUIRED"))
-                    return
-                }
                 if (floatingWindow?.isShowing() == true) {
                     floatingWindow?.minimizeToBubble()
                     mainHandler.postDelayed({

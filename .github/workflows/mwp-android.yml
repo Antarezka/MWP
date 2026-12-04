@@ -89,6 +89,32 @@ jobs:
           print("PASS - previous app icons removed; monochrome notification glyph remains separate.")
           PY
 
+      - name: Verify app navigation and Floating Bubble lifecycle
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          root = Path("android/app/src/main")
+          index = (root / "assets/index.html").read_text(encoding="utf-8")
+          control = (root / "assets/floating-control.html").read_text(encoding="utf-8")
+          activity = (root / "java/com/mwp/android/MainActivity.kt").read_text(encoding="utf-8")
+          start = activity[activity.index("fun startFloatingBubble(callbackId: String)"):activity.index("fun stopFloatingBubble(callbackId: String)")]
+          bubble = control[control.index("if(kind==='bubble')"):control.index("if(kind==='stop')")]
+          checks = {
+              "Homepage header toggles native Bubble, not Floating Control": 'id="toggle-floating-bubble"' in index and "homeBubbleButton?.addEventListener('click',()=>window.MWPToggleFloatingBubble?.())" in index and "back-to-floating" not in index,
+              "Bubble state reflects native bubble visibility": "status.bubbleVisible===true" in index and "MWPRefreshHomeFloatingButton" in index and "window.MWPRefreshHomeFloatingButton?.()" in index,
+              "Floating Control restores the last app view before Bubble mode": "window.MWPPrepareBubbleStandby=()" in index and "parent.MWPPrepareBubbleStandby()" in bubble and bubble.index("parent.MWPPrepareBubbleStandby()") < bubble.index("call('startFloatingBubble')"),
+              "Bubble start only requires overlay permission": "if(!status.overlay){await setup('overlay');return}" in bubble and "status.notifications" not in bubble and "status.batteryExempt" not in bubble and "NOTIFICATIONS_PERMISSION_REQUIRED" not in start and "BATTERY_EXEMPTION_REQUIRED" not in start,
+              "Homepage and dock route Game and Settings through one delegated handler": "homePage.addEventListener('click',event=>" in index and "activateAppView('merz-game-gate')" in index and "activateAppView('mwp-settings')" in index,
+              "Homepage and dock can open Player Profile": "window.MWPOpenProfile=openProfile" in index and "window.MWPOpenProfile()" in index,
+              "Settings contains the vinyl turntable player": 'id="mwp-audio-card"' in index and 'id="mwp-vinyl-disc"' in index and 'id="mwp-audio-track-list"' in index,
+              "Bubble does not pause the native music service": "MWPAudioService.ACTION_PAUSE" not in start,
+          }
+          for name, ok in checks.items():
+              print(("PASS" if ok else "FAIL") + " - " + name)
+          if not all(checks.values()):
+              raise SystemExit("App navigation or Floating Bubble verification failed.")
+          PY
+
       - name: Verify native background audio playback and bundled MWP audio
         run: |
           python3 - <<'PY'
