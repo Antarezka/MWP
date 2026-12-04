@@ -1045,7 +1045,7 @@ function setRole(next,chosenAxis='y'){
  idInput.placeholder=developer?'Enter Developer ID':'Enter your Player ID';
  idInput.readOnly=false;
  if(developer){
-  idInput.value='';
+  idInput.value=rememberedDeveloperId;
   password.value=rememberedDeveloperPassword;
   $('remember').querySelector('input').checked=Boolean(rememberedDeveloperId&&rememberedDeveloperPassword);
  }else{
