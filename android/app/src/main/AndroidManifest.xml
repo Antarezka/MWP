@@ -9,8 +9,8 @@
     <application
         android:allowBackup="false"
         android:fullBackupContent="false"
-        android:icon="@drawable/ic_launcher_grimoire"
-        android:roundIcon="@drawable/ic_launcher_grimoire"
+        android:icon="@drawable/mystical_jade_grimoire"
+        android:roundIcon="@drawable/mystical_jade_grimoire"
         android:label="MWP"
         android:supportsRtl="true"
         android:theme="@style/MWPTheme"

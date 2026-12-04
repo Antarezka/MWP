@@ -706,17 +706,31 @@ class MainActivity : Activity() {
                 }
                 if (floatingWindow?.isShowing() == true) {
                     floatingWindow?.minimizeToBubble()
-                    deliverPayload(callbackId, JSONObject().put("ok", true).put("code", "BUBBLE_MODE_STARTED"))
+                    mainHandler.postDelayed({
+                        val ready = MWPFloatingService.running && MWPFloatingService.bubbleVisible
+                        deliverPayload(callbackId, JSONObject().put("ok", ready)
+                            .put("code", if (ready) "BUBBLE_MODE_STARTED" else "BUBBLE_NOT_VISIBLE"))
+                    }, 600)
                     return
                 }
                 webView.evaluateJavascript("document.body.classList.add('native-floating-mode')", null)
                 val intent = Intent(this@MainActivity, MWPFloatingService::class.java)
                     .setAction(MWPFloatingService.ACTION_BUBBLE)
                 if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) startForegroundService(intent) else startService(intent)
-                deliverPayload(callbackId, JSONObject().put("ok", true).put("code", "BUBBLE_MODE_STARTED"))
                 mainHandler.postDelayed({
-                    if (!isFinishing) moveTaskToBack(true)
-                }, 220)
+                    val ready = MWPFloatingService.running && MWPFloatingService.bubbleVisible
+                    if (ready) {
+                        deliverPayload(callbackId, JSONObject().put("ok", true).put("code", "BUBBLE_MODE_STARTED"))
+                        mainHandler.postDelayed({
+                            if (!isFinishing && MWPFloatingService.bubbleVisible) moveTaskToBack(true)
+                        }, 100)
+                    } else {
+                        stopService(Intent(this@MainActivity, MWPFloatingService::class.java))
+                        webView.evaluateJavascript("document.body.classList.remove('native-floating-mode')", null)
+                        deliverPayload(callbackId, JSONObject().put("ok", false).put("code", "BUBBLE_NOT_VISIBLE")
+                            .put("message", "The floating Grimoire icon could not be displayed. Check overlay permission and try again."))
+                    }
+                }, 450)
             } catch (error: Exception) {
                 deliverPayload(callbackId, JSONObject().put("ok", false).put("code", "SERVICE_START_FAILED")
                     .put("message", error.message ?: "Could not start the floating bubble."))

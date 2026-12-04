@@ -16,6 +16,7 @@ import android.view.ViewGroup;
 import android.view.WindowManager;
 import android.webkit.WebView;
 import android.widget.FrameLayout;
+import android.widget.ImageView;
 import android.widget.LinearLayout;
 import android.widget.TextView;
 
@@ -132,6 +133,11 @@ final class MWPFloatingWindow {
         root.addView(header, new LinearLayout.LayoutParams(
             ViewGroup.LayoutParams.MATCH_PARENT, dp(42)));
 
+        ImageView brandIcon = new ImageView(activity);
+        brandIcon.setImageResource(R.drawable.mystical_jade_grimoire);
+        brandIcon.setScaleType(ImageView.ScaleType.FIT_CENTER);
+        header.addView(brandIcon, new LinearLayout.LayoutParams(dp(30), dp(30)));
+
         TextView title = new TextView(activity);
         title.setText("MWP  ·  FLOATING WINDOW");
         title.setTextColor(Color.rgb(223, 202, 159));
@@ -240,7 +246,15 @@ final class MWPFloatingWindow {
         showBubble.setAction(MWPFloatingService.ACTION_BUBBLE);
         if (Build.VERSION.SDK_INT >= 26) activity.startForegroundService(showBubble);
         else activity.startService(showBubble);
-        activity.moveTaskToBack(true);
+        activity.getWindow().getDecorView().postDelayed(() -> {
+            if (MWPFloatingService.running && MWPFloatingService.bubbleVisible) {
+                if (!activity.isFinishing()) activity.moveTaskToBack(true);
+            } else if (!activity.isFinishing()) {
+                activity.stopService(new Intent(activity, MWPFloatingService.class));
+                webView.evaluateJavascript("document.body.classList.remove('native-floating-mode')", null);
+                activity.setContentView(webView);
+            }
+        }, 450);
     }
 
     void restoreToActivity() {

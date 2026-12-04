@@ -210,6 +210,17 @@ button,input{font:inherit}
 /* Jianghu Cloudbreak — wuxia homepage scene and jade menu. */
 .homepage-flow{isolation:isolate;display:none;position:fixed;inset:0;z-index:60;overflow-x:hidden;overflow-y:auto;overscroll-behavior:contain;background:#0b1417;color:#dfd0b3;padding:0 16px max(82px,calc(82px + env(safe-area-inset-bottom)));font-family:Georgia,"Noto Serif",serif}
 .homepage-flow.active{display:block;animation:mwp-jh-enter .55s ease both}
+.homepage-flow.cinematic-arrival .mwp-jh-topbar{animation:mwp-home-cinematic-arrive .52s ease-out .04s both}
+.homepage-flow.cinematic-arrival .mwp-jh-hero{animation:mwp-home-cinematic-arrive .72s cubic-bezier(.18,.76,.2,1) .10s both}
+.homepage-flow.cinematic-arrival .mwp-jh-divider{animation:mwp-home-cinematic-arrive .48s ease-out .25s both}
+.homepage-flow.cinematic-arrival .mwp-jh-tile:nth-child(1){animation:mwp-home-cinematic-arrive .55s ease-out .28s both}
+.homepage-flow.cinematic-arrival .mwp-jh-tile:nth-child(2){animation:mwp-home-cinematic-arrive .55s ease-out .35s both}
+.homepage-flow.cinematic-arrival .mwp-jh-tile:nth-child(3){animation:mwp-home-cinematic-arrive .55s ease-out .42s both}
+.homepage-flow.cinematic-arrival .mwp-jh-tile:nth-child(4){animation:mwp-home-cinematic-arrive .55s ease-out .49s both}
+.homepage-flow.cinematic-arrival .mwp-jh-tile:nth-child(5){animation:mwp-home-cinematic-arrive .55s ease-out .56s both}
+.homepage-flow.cinematic-arrival .mwp-jh-dock{animation:mwp-home-cinematic-arrive .54s ease-out .52s both}
+@keyframes mwp-home-cinematic-arrive{0%{opacity:0;transform:translateY(16px) scale(.97);filter:blur(7px)}100%{opacity:1;transform:translateY(0) scale(1);filter:blur(0)}}
+@media(prefers-reduced-motion:reduce){.homepage-flow.cinematic-arrival .mwp-jh-topbar,.homepage-flow.cinematic-arrival .mwp-jh-hero,.homepage-flow.cinematic-arrival .mwp-jh-divider,.homepage-flow.cinematic-arrival .mwp-jh-tile,.homepage-flow.cinematic-arrival .mwp-jh-dock{animation-duration:1ms!important;animation-delay:0ms!important}}
 @keyframes mwp-jh-enter{from{opacity:0;filter:blur(5px)}to{opacity:1;filter:blur(0)}}
 .homepage-flow *{box-sizing:border-box}
 .mwp-jh-scene{position:fixed;z-index:0;inset:0;overflow:hidden;pointer-events:none;background:linear-gradient(180deg,#101a25 0%,#17252d 24%,#27383a 52%,#111b1c 100%);perspective:1100px}
@@ -237,7 +248,8 @@ button,input{font:inherit}
 .mwp-jh-vignette{position:absolute;inset:0;background:linear-gradient(90deg,#08111466,transparent 25%,transparent 75%,#08111466),linear-gradient(180deg,#090f1666,transparent 34%,#0b1112bb 100%)}
 .mwp-jh-content{position:relative;z-index:3;width:min(100%,460px);margin:0 auto}
 .mwp-jh-topbar{height:53px;display:flex;align-items:center;justify-content:space-between;border-bottom:1px solid #b99a624d}
-.mwp-jh-brand{color:#c4b18c;font-size:10px;letter-spacing:.25em;text-transform:uppercase}
+.mwp-jh-brand{display:flex;align-items:center;gap:7px;color:#c4b18c;font-size:10px;letter-spacing:.25em;text-transform:uppercase}
+.mwp-jh-brand img{display:block;width:27px;height:27px;object-fit:contain;flex:none}
 .mwp-jh-back{padding:7px 9px;border:1px solid #78958a66;background:#101c20a8;color:#a9b7a8;font:700 8px Arial,sans-serif;letter-spacing:.14em}
 .mwp-jh-hero{height:225px;position:relative;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center}
 .mwp-jh-hero:before{content:"";position:absolute;top:39px;left:50%;width:148px;height:148px;transform:translateX(-50%);border:1px solid #c3a77955;border-radius:50%;box-shadow:0 0 0 13px #c3a7790a,0 0 0 27px #c3a77908}
@@ -894,7 +906,7 @@ button,input{font:inherit}
   <div class="mwp-jh-haze"></div><div class="mwp-jh-vignette"></div>
  </div>
  <div class="mwp-jh-content">
-  <header class="mwp-jh-topbar"><span class="mwp-jh-brand">MWP · 江湖录</span><button class="mwp-jh-back" id="back-to-floating" type="button">FLOATING MENU ↗</button></header>
+  <header class="mwp-jh-topbar"><span class="mwp-jh-brand"><img src="mystical_jade_grimoire.webp" alt="">MWP · 江湖录</span><button class="mwp-jh-back" id="back-to-floating" type="button">FLOATING MENU ↗</button></header>
   <section class="mwp-jh-hero"><span class="mwp-jh-side">一入江湖 · 岁月催人</span><span class="mwp-jh-seal">侠</span><p class="mwp-jh-eyebrow">THE WORLD BEYOND THE GATE</p><h1 class="mwp-jh-title">江湖</h1><p class="mwp-jh-subtitle">A PATH WITHOUT END</p></section>
   <div class="mwp-jh-divider">SELECT YOUR DESTINY</div>
   <section class="mwp-jh-grid" aria-label="Application menu">
@@ -1417,18 +1429,21 @@ window.MWPEnterHomepage=()=>{
  if(!floating||!page)return false;
  floating.classList.remove('active');
  floating.setAttribute('aria-hidden','true');
- page.classList.add('active');
+ page.classList.remove('cinematic-arrival');
+ page.classList.add('active','cinematic-arrival');
  page.setAttribute('aria-hidden','false');
+ window.setTimeout(()=>page.classList.remove('cinematic-arrival'),1350);
  $('back-to-floating')?.focus();
  return true;
 };
 window.MWPShowFloatingControl=()=>{
  const floating=$('next-flow'),page=$('homepage-flow');
  if(!floating||!page)return false;
- page.classList.remove('active');
+ page.classList.remove('active','cinematic-arrival');
  page.setAttribute('aria-hidden','true');
  floating.classList.add('active');
  floating.setAttribute('aria-hidden','false');
+ floatingControlFrame?.contentWindow?.postMessage({type:'MWP_FLOATING_MENU_ENTER'},'*');
  floatingControlFrame?.focus();
  return true;
 };

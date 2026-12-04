@@ -32,38 +32,54 @@ jobs:
           fi
           echo "Android resource directory contains no unsupported SVG files."
 
-      - name: Verify floating-mode transitions and Grimoire icon parity
+      - name: Verify floating-mode transitions, Homepage routes, cinematic collapse and Grimoire artwork
         run: |
           python3 - <<'PY'
           from pathlib import Path
-
           root = Path("android/app/src/main")
           service = (root / "java/com/mwp/android/MWPFloatingService.kt").read_text(encoding="utf-8")
           activity = (root / "java/com/mwp/android/MainActivity.kt").read_text(encoding="utf-8")
           window = (root / "java/com/mwp/android/MWPFloatingWindow.java").read_text(encoding="utf-8")
           manifest = (root / "AndroidManifest.xml").read_text(encoding="utf-8")
-          vector = (root / "res/drawable/ic_launcher_grimoire.xml").read_text(encoding="utf-8").lower()
-          svg = (root / "assets/design-source/mystical_jade_clasped_grimoire.svg").read_text(encoding="utf-8").lower()
           control = (root / "assets/floating-control.html").read_text(encoding="utf-8")
-
+          homepage = (root / "assets/index.html").read_text(encoding="utf-8")
+          icon_asset = root / "assets/mystical_jade_grimoire.webp"
+          icon_resource = root / "res/drawable-nodpi/mystical_jade_grimoire.webp"
+          if not icon_asset.is_file() or not icon_resource.is_file():
+              raise SystemExit("Library Grimoire artwork missing from app assets or Android resources.")
+          if icon_asset.read_bytes() != icon_resource.read_bytes():
+              raise SystemExit("Header and launcher Grimoire artwork differ.")
+          data = icon_asset.read_bytes()
+          if not data.startswith(b"RIFF") or data[8:12] != b"WEBP":
+              raise SystemExit("Grimoire artwork is not a valid WebP image.")
           checks = {
-              "bubble tap launches mini-window intent": "setAction(ACTION_OPEN_WINDOW)" in service,
-              "mini-window intent opens overlay": "floatingWindow?.show()" in activity and "ACTION_OPEN_FLOATING_WINDOW" in activity,
-              "opening mini-window hides bubble": "ACTION_HIDE_BUBBLE" in window and "activity.startForegroundService(hideBubble)" in window,
-              "mini-window minimize restores bubble and backgrounds app": "ACTION_BUBBLE" in window and "activity.moveTaskToBack(true)" in window,
-              "full-screen restores activity and stops bubble service": "void restoreToActivity()" in window and "activity.stopService(new Intent(activity, MWPFloatingService.class))" in window,
-              "bubble UI explains it remains active behind icon": "Keep MWP running behind its floating Grimoire icon." in control,
-              "launcher and round icon use Grimoire vector": 'android:icon="@drawable/ic_launcher_grimoire"' in manifest and 'android:roundIcon="@drawable/ic_launcher_grimoire"' in manifest,
+              "bubble tap opens the same app in mini-window": "setAction(ACTION_OPEN_WINDOW)" in service and "ACTION_OPEN_FLOATING_WINDOW" in activity and "floatingWindow?.show()" in activity,
+              "app backgrounds only after bubble is visible": "MWPFloatingService.running && MWPFloatingService.bubbleVisible" in activity and "BUBBLE_NOT_VISIBLE" in activity,
+              "mini-window opening hides bubble": "ACTION_HIDE_BUBBLE" in window and "activity.startForegroundService(hideBubble)" in window,
+              "mini-window minimize returns to visible bubble": "ACTION_BUBBLE" in window and "MWPFloatingService.bubbleVisible" in window,
+              "full screen removes overlay and stops service": "void restoreToActivity()" in window and "activity.stopService(new Intent(activity, MWPFloatingService.class))" in window,
+              "bubble uses Library Grimoire image": "setImageResource(R.drawable.mystical_jade_grimoire)" in service,
+              "mini-window header uses Library Grimoire image": "setImageResource(R.drawable.mystical_jade_grimoire)" in window,
+              "Floating Control header uses Library image": 'src="mystical_jade_grimoire.webp"' in control and ".brand-mark img" in control,
+              "Homepage header uses Library image": 'src="mystical_jade_grimoire.webp"' in homepage and ".mwp-jh-brand img" in homepage,
+              "Floating Control fans fold and UI collapses": "enterHomepageCinematic" in control and "mwp-floating-collapse" in control,
+              "Homepage staged entrance is integrated": "MWPEnterHomepage" in homepage and "cinematic-arrival" in homepage,
+              "Homepage return animates Floating Control": "MWP_FLOATING_MENU_ENTER" in homepage and "mwp-floating-arrival" in control,
+              "launcher and round icon use Library Grimoire": 'android:icon="@drawable/mystical_jade_grimoire"' in manifest and 'android:roundIcon="@drawable/mystical_jade_grimoire"' in manifest,
           }
           for name, ok in checks.items():
               print(("PASS" if ok else "FAIL") + " - " + name)
           if not all(checks.values()):
-              raise SystemExit("Floating-mode transition contract failed")
-
-          for color in ("#5b1f27", "#e0b569", "#709169", "#80242b", "#dabE91".lower()):
-              if color not in svg or color not in vector:
-                  raise SystemExit(f"Launcher vector does not preserve source SVG color {color}")
-          print("PASS - Grimoire launcher vector retains the source SVG palette")
+              raise SystemExit("Floating Mode, Homepage route, cinematic transition or Grimoire check failed.")
+          obsolete = [
+              root / "res/drawable/ic_launcher_grimoire.xml",
+              root / "res/drawable-nodpi/ic_launcher.webp",
+              root / "assets/design-source/mystical_jade_clasped_grimoire.svg",
+          ]
+          remaining = [str(path) for path in obsolete if path.exists()]
+          if remaining:
+              raise SystemExit("Legacy app-icon files remain: " + ", ".join(remaining))
+          print("PASS - previous app icons removed; monochrome notification glyph remains separate.")
           PY
 
       - name: Set up Java
@@ -126,16 +142,19 @@ jobs:
           from zipfile import ZipFile
 
           apk = Path("android/app/build/outputs/apk/release/app-release.apk")
-          launcher_source = Path("android/app/src/main/res/drawable/ic_launcher_grimoire.xml")
+          launcher_source = Path("android/app/src/main/res/drawable-nodpi/mystical_jade_grimoire.webp")
+          header_source = Path("android/app/src/main/assets/mystical_jade_grimoire.webp")
           manifest_source = Path("android/app/src/main/AndroidManifest.xml")
           if not apk.is_file():
               raise SystemExit("Release APK was not produced")
-          if not launcher_source.is_file():
-              raise SystemExit("Current MWP Grimoire launcher vector is missing: drawable/ic_launcher_grimoire.xml")
+          if not launcher_source.is_file() or not header_source.is_file():
+              raise SystemExit("Library Grimoire launcher/header image is missing.")
+          if launcher_source.read_bytes() != header_source.read_bytes():
+              raise SystemExit("Launcher and header images are not identical.")
           manifest = manifest_source.read_text(encoding="utf-8")
           for attribute in (
-              'android:icon="@drawable/ic_launcher_grimoire"',
-              'android:roundIcon="@drawable/ic_launcher_grimoire"',
+              'android:icon="@drawable/mystical_jade_grimoire"',
+              'android:roundIcon="@drawable/mystical_jade_grimoire"',
           ):
               if attribute not in manifest:
                   raise SystemExit(f"Android manifest does not reference the prepared Grimoire launcher icon: {attribute}")
@@ -146,6 +165,7 @@ jobs:
                   "assets/storage/archive/index.v3.json",
                   "assets/storage/archive/objects/account-ledger.v3.aead",
                   "assets/storage/archive/objects/profile-index.v3.aead",
+                  "assets/mystical_jade_grimoire.webp",
               }
               missing = sorted(expected_assets - names)
               if missing:
