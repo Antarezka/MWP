@@ -355,6 +355,35 @@ class MainActivity : Activity() {
         }
 
         @JavascriptInterface
+        fun rememberGameCredentials(playerId: String, passcode: String, remember: Boolean, callbackId: String) {
+            if (!CALLBACK_ID.matches(callbackId)) return
+            worker.execute {
+                val payload = try {
+                    val ok = authManager.rememberGameCredentials(playerId, passcode, remember)
+                    JSONObject().put("ok", ok).put("code", if (ok) "OK" else "REMEMBER_FAILED")
+                } catch (error: Exception) {
+                    JSONObject().put("ok", false).put("code", "REMEMBER_FAILED")
+                        .put("message", error.message ?: "Could not save remembered game credentials.")
+                }
+                deliverPayload(callbackId, payload)
+            }
+        }
+
+        @JavascriptInterface
+        fun rememberedGameCredentials(playerId: String, callbackId: String) {
+            if (!CALLBACK_ID.matches(callbackId)) return
+            worker.execute {
+                val payload = try {
+                    JSONObject().put("ok", true).put("credentials", authManager.rememberedGameCredentials(playerId))
+                } catch (error: Exception) {
+                    JSONObject().put("ok", false).put("code", "REMEMBER_READ_FAILED")
+                        .put("message", error.message ?: "Could not read remembered game credentials.")
+                }
+                deliverPayload(callbackId, payload)
+            }
+        }
+
+        @JavascriptInterface
         fun gameProfile(playerId: String, callbackId: String) {
             if (!CALLBACK_ID.matches(callbackId)) return
             worker.execute {
