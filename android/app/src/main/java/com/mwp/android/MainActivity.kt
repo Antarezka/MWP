@@ -605,12 +605,33 @@ class MainActivity : Activity() {
         @JavascriptInterface
         fun openNotificationSettings(callbackId: String) {
             if (!CALLBACK_ID.matches(callbackId)) return
+            if (Build.VERSION.SDK_INT >= 33 &&
+                checkSelfPermission(android.Manifest.permission.POST_NOTIFICATIONS) != android.content.pm.PackageManager.PERMISSION_GRANTED) {
+                mainHandler.post {
+                    try {
+                        requestPermissions(
+                            arrayOf(android.Manifest.permission.POST_NOTIFICATIONS),
+                            REQUEST_POST_NOTIFICATIONS
+                        )
+                        deliverPayload(callbackId, JSONObject().put("ok", true).put("code", "PERMISSION_REQUESTED"))
+                    } catch (error: Exception) {
+                        deliverPayload(callbackId, JSONObject().put("ok", false).put("code", "PERMISSION_REQUEST_FAILED")
+                            .put("message", error.message ?: "Could not request notification permission."))
+                    }
+                }
+                return
+            }
             try {
-                val intent = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
-                    Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS).putExtra(Settings.EXTRA_APP_PACKAGE, packageName)
-                } else Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.parse("package:$packageName"))
-                startActivity(intent)
-                deliverPayload(callbackId, JSONObject().put("ok", true).put("code", "SETTINGS_OPENED"))
+                val notificationsEnabled = (getSystemService(NOTIFICATION_SERVICE) as NotificationManager).areNotificationsEnabled()
+                if (!notificationsEnabled) {
+                    val intent = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+                        Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS).putExtra(Settings.EXTRA_APP_PACKAGE, packageName)
+                    } else Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.parse("package:$packageName"))
+                    startActivity(intent)
+                    deliverPayload(callbackId, JSONObject().put("ok", true).put("code", "SETTINGS_OPENED"))
+                } else {
+                    deliverPayload(callbackId, JSONObject().put("ok", true).put("code", "ALREADY_GRANTED"))
+                }
             } catch (error: Exception) {
                 deliverPayload(callbackId, JSONObject().put("ok", false).put("code", "SETTINGS_FAILED")
                     .put("message", error.message ?: "Could not open notification settings."))
@@ -741,6 +762,7 @@ class MainActivity : Activity() {
         const val DONATE_PATH = "/donate-room"
         const val DONATE_DEEP_LINK = "mwp://hidden/donate-room"
         val CALLBACK_ID = Regex("^[0-9]{1,12}$")
+        const val REQUEST_POST_NOTIFICATIONS = 7302
         const val REQUEST_SAVE_KORZ = 7201
         const val REQUEST_PICK_KORZ = 7202
         const val MAX_KORZ_BYTES = 64 * 1024 * 1024
