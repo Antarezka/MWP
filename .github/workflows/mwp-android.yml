@@ -92,14 +92,19 @@ jobs:
           from zipfile import ZipFile
 
           apk = Path("android/app/build/outputs/apk/release/app-release.apk")
-          launcher_source = Path("android/app/src/main/res/drawable-nodpi/ic_launcher.webp")
+          launcher_source = Path("android/app/src/main/res/drawable/ic_launcher_grimoire.xml")
           manifest_source = Path("android/app/src/main/AndroidManifest.xml")
           if not apk.is_file():
               raise SystemExit("Release APK was not produced")
           if not launcher_source.is_file():
-              raise SystemExit("Current MWP launcher image is missing: drawable-nodpi/ic_launcher.webp")
-          if 'android:icon="@drawable/ic_launcher"' not in manifest_source.read_text(encoding="utf-8"):
-              raise SystemExit("Android manifest does not reference the prepared launcher icon")
+              raise SystemExit("Current MWP Grimoire launcher vector is missing: drawable/ic_launcher_grimoire.xml")
+          manifest = manifest_source.read_text(encoding="utf-8")
+          for attribute in (
+              'android:icon="@drawable/ic_launcher_grimoire"',
+              'android:roundIcon="@drawable/ic_launcher_grimoire"',
+          ):
+              if attribute not in manifest:
+                  raise SystemExit(f"Android manifest does not reference the prepared Grimoire launcher icon: {attribute}")
 
           with ZipFile(apk) as archive:
               names = set(archive.namelist())

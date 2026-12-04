@@ -112,11 +112,6 @@ class MainActivity : Activity() {
         handleFloatingLaunchIntent(intent)
     }
 
-    override fun onResume() {
-        super.onResume()
-        if (::webView.isInitialized) handleFloatingLaunchIntent(intent)
-    }
-
     override fun onNewIntent(intent: android.content.Intent) {
         super.onNewIntent(intent)
         setIntent(intent)
@@ -206,6 +201,7 @@ class MainActivity : Activity() {
     override fun onResume() {
         super.onResume()
         if (::webView.isInitialized) {
+            handleFloatingLaunchIntent(intent)
             webView.postDelayed({
                 if (!isFinishing) webView.evaluateJavascript("window.MWPRefreshFloatingStatus?.()", null)
             }, 250)
