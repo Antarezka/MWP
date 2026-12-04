@@ -98,7 +98,7 @@ button{font:inherit}
   <h2 class="section-heading" id="initial-setup">INITIAL SETUP</h2>
   <p class="section-note">Required permissions and setup steps.</p>
   <div class="row-item setup-action" data-setup="overlay" role="button" tabindex="0"><span class="icon"><svg><use href="#i-window"/></svg></span><div class="item-copy"><div class="item-title">Display over other apps</div><div class="item-description">Tap to grant overlay access</div></div><span class="state" id="setup-overlay">CHECK</span></div>
-  <div class="row-item setup-action" data-setup="notifications" role="button" tabindex="0"><span class="icon"><svg><use href="#i-bell"/></svg></span><div class="item-copy"><div class="item-title">Notifications</div><div class="item-description">Tap to manage notification access</div></div><span class="state" id="setup-notifications">CHECK</span></div>
+  <div class="row-item setup-action" data-setup="notifications" role="button" tabindex="0"><span class="icon"><svg><use href="#i-bell"/></svg></span><div class="item-copy"><div class="item-title">Notifications</div><div class="item-description">Tap to allow notifications</div></div><span class="state" id="setup-notifications">CHECK</span></div>
   <div class="row-item setup-action" data-setup="battery" role="button" tabindex="0"><span class="icon"><svg><use href="#i-activity"/></svg></span><div class="item-copy"><div class="item-title">Background activity</div><div class="item-description">Tap to review battery restrictions</div></div><span class="state" id="setup-battery">CHECK</span></div>
  </section>
  <section class="panel" aria-labelledby="quick-actions">
@@ -137,7 +137,9 @@ button{font:inherit}
  }
  async function setup(kind){
   const method={overlay:'openOverlaySettings',notifications:'openNotificationSettings',battery:'openBatterySettings'}[kind];
-  if(method)await call(method);
+  if(!method)return;
+  const result=await call(method);
+  if(!result?.ok)set('device-notifications',result?.code||'PERMISSION ERROR');
   setTimeout(refresh,700);
  }
  root.querySelectorAll('[data-setup]').forEach(row=>{
