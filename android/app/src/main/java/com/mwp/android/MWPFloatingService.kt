@@ -123,7 +123,7 @@ class MWPFloatingService : Service() {
                             try { windowManager?.updateViewLayout(view, p) } catch (_: Exception) {}
                         } else {
                             val intent = Intent(this@MWPFloatingService, MainActivity::class.java)
-                                .setAction(ACTION_OPEN_HOMEPAGE)
+                                .setAction(ACTION_OPEN_WINDOW)
                                 .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_SINGLE_TOP or Intent.FLAG_ACTIVITY_CLEAR_TOP)
                             startActivity(intent)
                         }
@@ -159,7 +159,6 @@ class MWPFloatingService : Service() {
 
     companion object {
         const val ACTION_OPEN_WINDOW = "com.mwp.android.OPEN_FLOATING_WINDOW"
-        const val ACTION_OPEN_HOMEPAGE = "com.mwp.android.OPEN_HOMEPAGE"
         const val ACTION_BUBBLE = "com.mwp.android.FLOATING_BUBBLE"
         const val ACTION_HIDE_BUBBLE = "com.mwp.android.HIDE_FLOATING_BUBBLE"
         @Volatile var running = false

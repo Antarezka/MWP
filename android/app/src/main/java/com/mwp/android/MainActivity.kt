@@ -231,21 +231,13 @@ class MainActivity : Activity() {
     }
 
     private fun handleFloatingLaunchIntent(intent: android.content.Intent?): Boolean {
-        val action = intent?.action ?: return false
-        if (action != ACTION_OPEN_FLOATING_WINDOW && action != ACTION_OPEN_HOMEPAGE) return false
+        if (intent?.action != ACTION_OPEN_FLOATING_WINDOW) return false
         intent.action = null
         setIntent(intent)
         mainHandler.post {
             try {
-                if (action == ACTION_OPEN_HOMEPAGE) {
-                    // The bubble is a direct Homepage shortcut; dismiss any overlay and stop its service.
-                    floatingWindow?.restoreToActivity()
-                    if (floatingWindow == null) setContentView(webView)
-                    routeHomepageWhenReady()
-                } else {
-                    // Mini Window remains an independent Quick Action.
-                    floatingWindow?.show()
-                }
+                // The Grimoire bubble reopens the same app in its Mini Window.
+                floatingWindow?.show()
             } catch (_: Exception) {
                 if (::webView.isInitialized) setContentView(webView)
             }
@@ -847,7 +839,6 @@ class MainActivity : Activity() {
         const val ASSET_DOMAIN = "appassets.androidplatform.net"
         const val BRIDGE_NAME = "MWPNative"
         const val ACTION_OPEN_FLOATING_WINDOW = "com.mwp.android.OPEN_FLOATING_WINDOW"
-        const val ACTION_OPEN_HOMEPAGE = "com.mwp.android.OPEN_HOMEPAGE"
         const val DONATE_SCHEME = "mwp"
         const val DONATE_HOST = "hidden"
         const val DONATE_PATH = "/donate-room"

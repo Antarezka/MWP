@@ -18,7 +18,7 @@ Application Launch
 → Initial Setup / Quick Actions
 → Permission Handling
    ├── Mini-Window Mode → Mini Window (separate floating view)
-   └── Bubble Mode → Tap Grimoire Bubble → Homepage (full Activity; prior floating UI closes)
+   └── Bubble Mode → Tap Grimoire Bubble → Mini Window
 → Homepage
 → Game
 → Game Login Gate
@@ -39,7 +39,7 @@ After Interactive Loading completes, the Login Gate performs the existing R.U.N.
 
 Do not replace this with a simple fade, direct page swap, or a zoom-out that happens only after the panel has disappeared. Keep the collapse and initial pull-back simultaneous.
 
-The Floating Menu is the installed `floating-control.html` experience. Its Device Status, Initial Setup, and Quick Actions sections remain part of that screen. Permission handling is a distinct step in the route, with Mini-Window Mode and Bubble Mode as the supported access modes. The Mini-Window Quick Action opens a separate resizable floating view; tapping the Grimoire bubble opens the full Homepage directly, closes any active Mini Window, and stops the bubble service. Do not send the user straight from the login cinematic to Homepage.
+The Floating Menu is the installed `floating-control.html` experience. Its Device Status, Initial Setup, and Quick Actions sections remain part of that screen. Permission handling is a distinct step in the route, with Mini-Window Mode and Bubble Mode as the supported access modes. The Mini-Window Quick Action opens a separate resizable floating view; tapping the Grimoire bubble reopens that Mini Window. The Continue to Homepage Quick Action is the route that closes the Floating Menu/Mini Window, stops the bubble service, and opens the full Homepage. Do not send the user straight from the login cinematic to Homepage.
 
 ### Homepage order
 

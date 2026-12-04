@@ -53,7 +53,7 @@ jobs:
           if not data.startswith(b"RIFF") or data[8:12] != b"WEBP":
               raise SystemExit("Grimoire artwork is not a valid WebP image.")
           checks = {
-              "bubble tap opens Homepage and closes previous floating UI": "setAction(ACTION_OPEN_HOMEPAGE)" in service and "ACTION_OPEN_HOMEPAGE" in activity and "floatingWindow?.restoreToActivity()" in activity and "routeHomepageWhenReady()" in activity,
+              "bubble tap opens the same app in mini-window": "setAction(ACTION_OPEN_WINDOW)" in service and "ACTION_OPEN_FLOATING_WINDOW" in activity and "floatingWindow?.show()" in activity,
               "Mini Window remains a separate Quick Action": "fun enterMiniWindow(callbackId: String)" in activity and "floatingWindow?.show()" in activity,
               "native Homepage route retries until Homepage is ready": "routeHomepageWhenReady" in activity and "attempts < 30" in activity,
               "Continue invokes the native route before browser-only fallback": "const result=await call('enterHomepage')" in control and control.index("const result=await call('enterHomepage')") < control.index("typeof parent.MWPEnterHomepage"),
