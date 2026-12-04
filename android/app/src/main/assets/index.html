@@ -1154,6 +1154,7 @@ function checkPlayerInternetNative(){
   }
  });
 }
+window.MWPRefreshFloatingStatus=()=>document.querySelector('#next-flow iframe')?.contentWindow?.postMessage({type:'MWP_REFRESH_FLOATING_STATUS'},'*');
 function finish(){
  $('login-flow').style.display='none';
  $('next-flow').classList.add('active');
