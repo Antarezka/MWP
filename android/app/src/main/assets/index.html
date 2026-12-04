@@ -573,7 +573,10 @@ button,input{font:inherit}
 /* MERZKAVA RPG — separate game login gate, entered from the homepage Game tile. */
 .game-gate{display:none;position:fixed;inset:0;z-index:75;overflow:auto;isolation:isolate;background:#e5e6e2;color:#292d30;font-family:Georgia,"Noto Serif",serif}
 .game-gate.active{display:block;animation:game-gate-arrive .45s ease both}
+.game-gate.leaving{pointer-events:none;animation:game-gate-depart .34s cubic-bezier(.4,0,.2,1) both}
 @keyframes game-gate-arrive{from{opacity:0;filter:blur(4px)}to{opacity:1;filter:blur(0)}}
+@keyframes game-gate-depart{from{opacity:1;filter:blur(0);transform:scale(1)}to{opacity:0;filter:blur(5px);transform:scale(.985)}}
+@media(prefers-reduced-motion:reduce){.game-gate.leaving{animation-duration:1ms!important}}
 .game-gate *{box-sizing:border-box}
 .game-gate-scene{position:fixed;inset:0;z-index:-1;overflow:hidden;pointer-events:none;background:linear-gradient(180deg,#f4f4f0 0%,#e0e3e1 43%,#c4c9c8 75%,#ecece7 100%)}
 .game-gate-sun{position:absolute;right:12%;top:8%;width:130px;height:130px;border-radius:50%;background:radial-gradient(circle,#fff 0%,#fffefa 49%,#ffffff55 75%,transparent 76%)}
@@ -1452,9 +1455,44 @@ window.addEventListener('message',event=>{
  window.MWPEnterHomepage();
 });
 $('back-to-floating').addEventListener('click',()=>window.MWPShowFloatingControl());
+
+// The Game Login Gate must return to the app Homepage, not strand the user on a dead back button.
+let gameGateBackBusy=false;
+$('merz-game-back').addEventListener('click',()=>{
+ const gameGate=$('merz-game-gate'),homepage=$('homepage-flow');
+ if(gameGateBackBusy||!gameGate||!homepage)return;
+ gameGateBackBusy=true;
+ gameGate.classList.remove('leaving');
+ void gameGate.offsetWidth;
+ gameGate.classList.add('leaving');
+ let finished=false;
+ const finish=()=>{
+  if(finished)return;
+  finished=true;
+  gameGate.classList.remove('active','leaving');
+  gameGate.setAttribute('aria-hidden','true');
+  homepage.classList.remove('cinematic-arrival');
+  homepage.classList.add('active','cinematic-arrival');
+  homepage.setAttribute('aria-hidden','false');
+  window.setTimeout(()=>homepage.classList.remove('cinematic-arrival'),1350);
+  document.querySelectorAll('.mwp-jh-nav').forEach(item=>item.classList.toggle('active',item.dataset.homeEntry==='home'));
+  homepage.querySelector('.mwp-jh-tile[data-home-entry="game"]')?.focus();
+  gameGateBackBusy=false;
+ };
+ const onEnd=event=>{
+  if(event.target!==gameGate||event.animationName!=='game-gate-depart')return;
+  gameGate.removeEventListener('animationend',onEnd);
+  finish();
+ };
+ gameGate.addEventListener('animationend',onEnd);
+ window.setTimeout(()=>{
+  gameGate.removeEventListener('animationend',onEnd);
+  finish();
+ },450);
+});
 const homeEntryMessages={
  home:'You are already at the MWP homepage.',
- game:'Game selected. The separate Game Login Gate is the next MWP integration stage.',
+ game:'Opening the separate Game Login Gate.',
  daily:'Daily Login Lounge selected. Daily check-in content is not wired yet.',
  profile:'Player Profile selected. Profile content is not wired yet.',
  database:'Developer Database selected. Database content is not wired yet.',

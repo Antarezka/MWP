@@ -64,6 +64,8 @@ jobs:
               "Homepage header uses Library image": 'src="mystical_jade_grimoire.webp"' in homepage and ".mwp-jh-brand img" in homepage,
               "Floating Control fans fold and UI collapses": "enterHomepageCinematic" in control and "mwp-floating-collapse" in control,
               "Homepage staged entrance is integrated": "MWPEnterHomepage" in homepage and "cinematic-arrival" in homepage,
+              "Homepage Game tile opens separate Game Login Gate": "if(key==='game')" in homepage and "gameGate.classList.add('active')" in homepage,
+              "Game Login Gate back returns to Homepage with exit and arrival animations": "merz-game-back').addEventListener('click'" in homepage and "game-gate-depart" in homepage and "homepage.classList.add('active','cinematic-arrival')" in homepage,
               "Homepage return animates Floating Control": "MWP_FLOATING_MENU_ENTER" in homepage and "mwp-floating-arrival" in control,
               "launcher and round icon use Library Grimoire": 'android:icon="@drawable/mystical_jade_grimoire"' in manifest and 'android:roundIcon="@drawable/mystical_jade_grimoire"' in manifest,
           }
