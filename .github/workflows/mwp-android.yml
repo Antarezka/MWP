@@ -115,6 +115,43 @@ jobs:
               raise SystemExit("App navigation or Floating Bubble verification failed.")
           PY
 
+      - name: Verify app touch routing, Main Looper safety and login audio startup
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          root = Path("android/app/src/main")
+          index = (root / "assets/index.html").read_text(encoding="utf-8")
+          activity = (root / "java/com/mwp/android/MainActivity.kt").read_text(encoding="utf-8")
+          submit = index[index.index("async function submitForm()"):]
+          player_ok = submit[submit.index("if(result.ok){"):submit.index("const journeyResult=await playCultivationJourney();")]
+          dev_login = submit[submit.index("if(result&&result.ok){"):submit.index("await playCultivationJourney(null,false);")]
+          start = activity[activity.index("fun startFloatingBubble(callbackId: String)"):activity.index("fun stopFloatingBubble(callbackId: String)")]
+          checks = {
+              "Homepage and Game Gate are outside clipped login shell": index.index('id="homepage-flow"') > index.index("</main>") and index.index('id="merz-game-gate"') > index.index("</main>"),
+              "Homepage buttons have direct click listeners": "homePage.querySelectorAll('[data-home-entry]').forEach(button=>" in index and "homePage.addEventListener('click',event=>" not in index,
+              "Homepage touch targets explicitly accept pointer input": ".mwp-jh-content button,.mwp-jh-dock button{position:relative;z-index:2;pointer-events:auto;touch-action:manipulation" in index,
+              "CSP allows loading local BGM manifest and track metadata": "connect-src 'self'" in index and "connect-src 'none'" not in index,
+              "Player login starts music as interactive loading begins": "window.MWPStartAutomaticAudio?.();" in player_ok,
+              "Developer login starts music before the interactive journey": "window.MWPStartAutomaticAudio?.();" in dev_login,
+              "Automatic turntable startup waits for manifest and starts needle cue": "window.MWPStartAutomaticAudio=()" in index and "const ready=await manifestReady" in index and 'playSfx("needle")' in index,
+              "Record placement SFX waits for confirmed native playback": "automaticPlacementSfxPending" in index and 'playSfx("placement")' in index,
+              "Activity bridge marshals UI work to Main Looper": "private fun runOnMainThread(action: () -> Unit)" in activity and "mainHandler.post {" in start and "webView.evaluateJavascript" in start,
+              "Permission settings are dispatched to Main Looper": "fun openOverlaySettings(callbackId: String)" in activity and "mainHandler.post {" in activity[activity.index("fun openOverlaySettings(callbackId: String)"):activity.index("fun startFloatingBubble(callbackId: String)")],
+          }
+          for name, ok in checks.items():
+              print(("PASS" if ok else "FAIL") + " - " + name)
+          if not all(checks.values()):
+              raise SystemExit("Touch routing, Main Looper or login audio startup verification failed.")
+          PY
+          node - <<'JS'
+          const fs = require('fs');
+          const html = fs.readFileSync('android/app/src/main/assets/index.html', 'utf8');
+          const scripts = [...html.matchAll(/<script(?:\s[^>]*)?>([\s\S]*?)<\/script>/gi)].map(m => m[1]).filter(s => s.trim());
+          if (!scripts.length) throw new Error('No inline JavaScript blocks found.');
+          for (const script of scripts) new Function(script);
+          console.log('PASS - all inline Homepage, login, audio and game scripts parse.');
+          JS
+
       - name: Verify native background audio playback and bundled MWP audio
         run: |
           python3 - <<'PY'

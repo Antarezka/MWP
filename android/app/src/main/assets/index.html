@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src 'self' data:; style-src 'self' 'unsafe-inline'; script-src 'self' 'unsafe-inline'; font-src 'self'; connect-src 'none'; frame-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src 'self' data:; style-src 'self' 'unsafe-inline'; script-src 'self' 'unsafe-inline'; font-src 'self'; connect-src 'self'; frame-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
 <meta name="theme-color" content="#345D63">
 <title>MWP — Application Login Gate</title>
 <style>
@@ -246,7 +246,7 @@ button,input{font:inherit}
 
 .mwp-jh-haze{position:absolute;left:-10%;right:-10%;bottom:0;height:31%;background:linear-gradient(180deg,transparent,#9cafa333 38%,#10191ad9 100%);filter:blur(20px)}
 .mwp-jh-vignette{position:absolute;inset:0;background:linear-gradient(90deg,#08111466,transparent 25%,transparent 75%,#08111466),linear-gradient(180deg,#090f1666,transparent 34%,#0b1112bb 100%)}
-.mwp-jh-content{position:relative;z-index:3;width:min(100%,460px);margin:0 auto}
+.mwp-jh-content{position:relative;z-index:3;width:min(100%,460px);margin:0 auto;pointer-events:auto}.mwp-jh-content button,.mwp-jh-dock button{position:relative;z-index:2;pointer-events:auto;touch-action:manipulation;-webkit-tap-highlight-color:transparent}
 .mwp-jh-topbar{height:53px;display:flex;align-items:center;justify-content:space-between;border-bottom:1px solid #b99a624d}
 .mwp-jh-brand{display:flex;align-items:center;gap:7px;color:#c4b18c;font-size:10px;letter-spacing:.25em;text-transform:uppercase}
 .mwp-jh-brand img{display:block;width:27px;height:27px;object-fit:contain;flex:none}
@@ -899,6 +899,17 @@ button,input{font:inherit}
 
 
 
+<div class="auth-error-overlay" id="auth-error" aria-hidden="true">
+ <section class="auth-error-card" role="alertdialog" aria-modal="true" aria-labelledby="auth-error-title" aria-describedby="auth-error-message">
+  <div class="auth-error-symbol" aria-hidden="true">!</div>
+  <h2 class="auth-error-title" id="auth-error-title">NO INTERNET DETECTED</h2>
+  <p class="auth-error-message" id="auth-error-message">Connect to the internet, then try again.</p>
+  <button class="auth-error-close" id="auth-error-close" type="button">TRY AGAIN</button>
+ </section>
+</div>
+
+
+</main>
 <section class="homepage-flow" id="homepage-flow" aria-label="MWP Homepage" aria-hidden="true">
  <div class="mwp-jh-scene" aria-hidden="true">
   <div class="mwp-jh-stars"></div><div class="mwp-jh-sun-halo"></div><div class="mwp-jh-sun"></div><div class="mwp-jh-ray"></div>
@@ -985,17 +996,7 @@ button,input{font:inherit}
  </div>
 </section>
 
-<div class="auth-error-overlay" id="auth-error" aria-hidden="true">
- <section class="auth-error-card" role="alertdialog" aria-modal="true" aria-labelledby="auth-error-title" aria-describedby="auth-error-message">
-  <div class="auth-error-symbol" aria-hidden="true">!</div>
-  <h2 class="auth-error-title" id="auth-error-title">NO INTERNET DETECTED</h2>
-  <p class="auth-error-message" id="auth-error-message">Connect to the internet, then try again.</p>
-  <button class="auth-error-close" id="auth-error-close" type="button">TRY AGAIN</button>
- </section>
-</div>
 
-
-</main>
 <section class="next-flow" id="next-flow" aria-label="Floating Control" aria-hidden="true">
 <iframe title="MWP Floating Control" src="floating-control.html" style="display:block;width:100%;height:100vh;height:100dvh;min-height:0;border:0;border-radius:0;background:#000103"></iframe>
 </section>
@@ -1506,6 +1507,7 @@ async function submitForm(){
   }
   if(result.ok){
    window.MWPActivePlayerId=idInput.value.trim();
+   void window.MWPStartAutomaticAudio?.();
    const journeyResult=await playCultivationJourney();
    if(journeyResult==='NO_INTERNET'){
     showAuthError('NO_INTERNET');
@@ -1521,6 +1523,7 @@ async function submitForm(){
  if(result&&result.ok){
   registrationMode=false;
   if(action==='login'){
+   void window.MWPStartAutomaticAudio?.();
    await playCultivationJourney(null,false);
    await playSuccessSequence();
   }else{
@@ -1598,39 +1601,40 @@ const activateAppView=id=>{
   view.setAttribute('aria-hidden',String(viewId!==id));
  });
 };
-homePage.addEventListener('click',event=>{
- const button=event.target.closest('[data-home-entry]');
- if(!button||button.disabled)return;
- event.preventDefault();
- const key=button.dataset.homeEntry||'home';
- if(key==='home'){
-  activateAppView('homepage-flow');
-  setHomeNav('home');
-  return;
- }
- if(key==='game'){
-  activateAppView('merz-game-gate');
-  setHomeNav('game');
-  $('merz-game-back')?.focus();
-  return;
- }
- if(key==='settings'){
-  activateAppView('mwp-settings');
-  setHomeNav('settings');
-  $('mwp-settings-back')?.focus();
-  return;
- }
- if(key==='profile'){
-  if(typeof window.MWPOpenProfile==='function')window.MWPOpenProfile();
-  return;
- }
- const toast=$('mwp-jh-toast');
- toast.textContent=homeEntryMessages[key]||'Menu selected.';
- toast.classList.add('show');
- clearTimeout(homeToastTimer);
- homeToastTimer=setTimeout(()=>toast.classList.remove('show'),2300);
- if(button.classList.contains('mwp-jh-nav'))setHomeNav(key);
-},true);
+homePage.querySelectorAll('[data-home-entry]').forEach(button=>{
+ button.addEventListener('click',event=>{
+  if(button.disabled)return;
+  event.preventDefault();
+  const key=button.dataset.homeEntry||'home';
+  if(key==='home'){
+   activateAppView('homepage-flow');
+   setHomeNav('home');
+   return;
+  }
+  if(key==='game'){
+   activateAppView('merz-game-gate');
+   setHomeNav('game');
+   $('merz-game-back')?.focus();
+   return;
+  }
+  if(key==='settings'){
+   activateAppView('mwp-settings');
+   setHomeNav('settings');
+   $('mwp-settings-back')?.focus();
+   return;
+  }
+  if(key==='profile'){
+   if(typeof window.MWPOpenProfile==='function')window.MWPOpenProfile();
+   return;
+  }
+  const toast=$('mwp-jh-toast');
+  toast.textContent=homeEntryMessages[key]||'Menu selected.';
+  toast.classList.add('show');
+  clearTimeout(homeToastTimer);
+  homeToastTimer=setTimeout(()=>toast.classList.remove('show'),2300);
+  if(button.classList.contains('mwp-jh-nav'))setHomeNav(key);
+ });
+});
 
 $('donate-entry').addEventListener('click',()=>{
  if(window.MWPNative&&window.MWPNative.openDonateQr){
@@ -1654,6 +1658,7 @@ $('donate-entry').addEventListener('click',()=>{
  let musicVolume=Math.max(0,Math.min(100,read("mwp-audio-volume",68))),sfxVolume=Math.max(0,Math.min(100,read("mwp-sfx-volume",76)));
  const playlistJson=()=>JSON.stringify(tracks.map(track=>({title:track.title,src:track.src})));
  let selected=-1,playing=false,starting=false,fadeToken=0,raf=0,angle=0,speed=0,targetSpeed=0,lastFrame=0;
+ let automaticPlacementSfxPending=false,automaticStartPromise=null;
  const reduced=()=>window.matchMedia?.("(prefers-reduced-motion: reduce)").matches??false;
  const title=$("mwp-audio-title"),status=$("mwp-audio-status"),toggle=$("mwp-audio-toggle"),list=$("mwp-audio-track-list"),progress=$("mwp-audio-progress");
  const state=()=>{card.classList.toggle("is-playing",playing);card.classList.toggle("is-starting",starting);toggle.textContent=playing||starting?"LIFT NEEDLE":"LOWER NEEDLE";toggle.disabled=!tracks.length;$("mwp-audio-prev").disabled=!tracks.length;$("mwp-audio-next").disabled=!tracks.length;status.textContent=!tracks.length?"WAITING FOR YOUR BGM FILES":playing?"PLAYING · VINYL IN MOTION":starting?"STYLUS CONTACT · PREPARING":"NEEDLE LIFTED · READY"};
@@ -1713,18 +1718,29 @@ $('donate-entry').addEventListener('click',()=>{
    title.textContent=track.title;setRecordLabel(index);render();
   }catch{if(selected===index)setRecordLabel(index)}
  }
- async function startPlayback(){if(selected<0||!tracks.length)return false;fadeToken++;const token=fadeToken;starting=true;state();playSfx("needle");await new Promise(resolve=>setTimeout(resolve,1100));if(token!==fadeToken)return false;try{const native=window.MWPNative;if(!native||typeof native.startAudioPlayback!=="function")throw new Error("Native audio service unavailable");native.startAudioPlayback(playlistJson(),selected,musicVolume,sfxVolume,700);playing=false;starting=true;state();return true}catch{starting=false;playing=false;setSpin(false);state();status.textContent="NATIVE AUDIO PLAYER UNAVAILABLE";return false}}
+ async function startPlayback(automatic=false){if(selected<0||!tracks.length)return false;fadeToken++;const token=fadeToken;starting=true;if(automatic)automaticPlacementSfxPending=true;state();playSfx("needle");await new Promise(resolve=>setTimeout(resolve,1100));if(token!==fadeToken){if(automatic)automaticPlacementSfxPending=false;return false}try{const native=window.MWPNative;if(!native||typeof native.startAudioPlayback!=="function")throw new Error("Native audio service unavailable");native.startAudioPlayback(playlistJson(),selected,musicVolume,sfxVolume,700);playing=false;starting=true;state();return true}catch{automaticPlacementSfxPending=false;starting=false;playing=false;setSpin(false);state();status.textContent="NATIVE AUDIO PLAYER UNAVAILABLE";return false}}
  function pausePlayback(){fadeToken++;starting=false;playing=false;try{window.MWPNative?.pauseAudioPlayback?.(360)}catch{}setSpin(false);state()}
  toggle.addEventListener("click",()=>{if(playing||starting)pausePlayback();else startPlayback()});
  $("mwp-audio-prev").addEventListener("click",()=>choose(selected-1,true));
  $("mwp-audio-next").addEventListener("click",()=>choose(selected+1,true));
  list.addEventListener("click",event=>{const button=event.target.closest("[data-track-index]");if(!button)return;choose(Number(button.dataset.trackIndex),true)});
- window.MWPAudioPlayerState=raw=>{let payload=raw;try{if(typeof raw==="string")payload=JSON.parse(raw)}catch{return}if(!payload||typeof payload!=="object")return;const nextIndex=Number(payload.index);if(Number.isInteger(nextIndex)&&nextIndex>=0&&nextIndex<tracks.length&&nextIndex!==selected){selected=nextIndex;const track=tracks[selected];title.textContent=String(payload.title||track.title);setRecordLabel(selected);render();void loadTrackMetadata(selected)}playing=payload.playing===true;starting=payload.preparing===true;setSpin(playing);if(Number(payload.duration)>0)progress.value=Math.max(0,Math.min(100,Number(payload.position)||0))/Number(payload.duration)*100;state();if(payload.error)status.textContent=String(payload.error)};
+ window.MWPAudioPlayerState=raw=>{let payload=raw;try{if(typeof raw==="string")payload=JSON.parse(raw)}catch{return}if(!payload||typeof payload!=="object")return;const nextIndex=Number(payload.index);if(Number.isInteger(nextIndex)&&nextIndex>=0&&nextIndex<tracks.length&&nextIndex!==selected){selected=nextIndex;const track=tracks[selected];title.textContent=String(payload.title||track.title);setRecordLabel(selected);render();void loadTrackMetadata(selected)}playing=payload.playing===true;starting=payload.preparing===true;if(playing&&automaticPlacementSfxPending){automaticPlacementSfxPending=false;playSfx("placement")}setSpin(playing);if(Number(payload.duration)>0)progress.value=Math.max(0,Math.min(100,Number(payload.position)||0))/Number(payload.duration)*100;state();if(payload.error)status.textContent=String(payload.error)};
  $("mwp-music-volume").value=musicVolume;$("mwp-sfx-volume").value=sfxVolume;$("mwp-music-volume-value").textContent=musicVolume+"%";$("mwp-sfx-volume-value").textContent=sfxVolume+"%";
  $("mwp-music-volume").addEventListener("input",event=>{musicVolume=Number(event.target.value);$("mwp-music-volume-value").textContent=musicVolume+"%";write("mwp-audio-volume",musicVolume);if(playing||starting)try{window.MWPNative?.setAudioVolumes?.(musicVolume,sfxVolume)}catch{}});
  $("mwp-sfx-volume").addEventListener("input",event=>{sfxVolume=Number(event.target.value);$("mwp-sfx-volume-value").textContent=sfxVolume+"%";write("mwp-sfx-volume",sfxVolume);if(playing||starting)try{window.MWPNative?.setAudioVolumes?.(musicVolume,sfxVolume)}catch{}});
- async function loadTrackManifest(){try{const response=await fetch("audio/bgm/manifest.json",{cache:"no-store"});if(!response.ok)throw new Error("manifest unavailable");const data=await response.json();if(Array.isArray(data.tracks)){for(const entry of data.tracks){const src=String(entry.src||"").trim(),extension=String(entry.extension||src.split(".").pop()||"").toLowerCase().replace(/^\./,"");if(!["opus","m4a","mp3","ogg"].includes(extension)||!supported(extension)||!src||/^https?:/i.test(src)||src.includes(".."))continue;tracks.push({title:String(entry.title||src.split("/").pop()),src,extension})}}}catch{}render();state();if(tracks.length)await choose(0,false);try{window.MWPNative?.requestAudioSnapshot?.()}catch{}}
- render();state();void loadTrackManifest();
+ async function loadTrackManifest(){try{const response=await fetch("audio/bgm/manifest.json",{cache:"no-store"});if(!response.ok)throw new Error("manifest unavailable");const data=await response.json();if(Array.isArray(data.tracks)){for(const entry of data.tracks){const src=String(entry.src||"").trim(),extension=String(entry.extension||src.split(".").pop()||"").toLowerCase().replace(/^\./,"");if(!["opus","m4a","mp3","ogg"].includes(extension)||!supported(extension)||!src||/^https?:/i.test(src)||src.includes(".."))continue;tracks.push({title:String(entry.title||src.split("/").pop()),src,extension})}}}catch(error){status.textContent="BGM LIBRARY COULD NOT BE LOADED"}render();state();if(tracks.length)await choose(0,false);try{window.MWPNative?.requestAudioSnapshot?.()}catch{}return tracks.length>0}
+ const manifestReady=loadTrackManifest();
+ window.MWPStartAutomaticAudio=()=>{
+  if(playing||starting)return Promise.resolve(true);
+  if(automaticStartPromise)return automaticStartPromise;
+  automaticStartPromise=(async()=>{
+   const ready=await manifestReady;
+   if(!ready){automaticStartPromise=null;return false}
+   return startPlayback(true);
+  })();
+  return automaticStartPromise;
+ };
+ render();state();
  // Do not pause native playback on pagehide: Bubble Mode keeps the same player alive in the service.
  window.MWP_AUDIO_FORMAT_SUPPORT=Object.fromEntries(["opus","m4a","mp3","ogg"].map(ext=>[ext,supported(ext)]));
 })();

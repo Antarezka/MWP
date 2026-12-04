@@ -336,6 +336,11 @@ class MainActivity : Activity() {
         return "data:image/png;base64," + Base64.encodeToString(output.toByteArray(), Base64.NO_WRAP)
     }
 
+    private fun runOnMainThread(action: () -> Unit) {
+        if (Looper.myLooper() == Looper.getMainLooper()) action()
+        else mainHandler.post(action)
+    }
+
     private inner class NativeBridge {
         @JavascriptInterface
         fun openDonateQr() {
@@ -358,60 +363,70 @@ class MainActivity : Activity() {
         @JavascriptInterface
         fun startAudioPlayback(playlistJson: String, index: Int, musicVolume: Int, sfxVolume: Int, fadeMs: Int) {
             if (playlistJson.length > 12000) return
-            val intent = Intent(this@MainActivity, MWPAudioService::class.java)
-                .setAction(MWPAudioService.ACTION_PLAY)
-                .putExtra(MWPAudioService.EXTRA_PLAYLIST, playlistJson)
-                .putExtra(MWPAudioService.EXTRA_INDEX, index)
-                .putExtra(MWPAudioService.EXTRA_MUSIC_VOLUME, musicVolume)
-                .putExtra(MWPAudioService.EXTRA_SFX_VOLUME, sfxVolume)
-                .putExtra(MWPAudioService.EXTRA_FADE_MS, fadeMs)
-            try {
-                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) startForegroundService(intent)
-                else startService(intent)
-            } catch (_: Exception) {}
+            runOnMainThread {
+                val intent = Intent(this@MainActivity, MWPAudioService::class.java)
+                    .setAction(MWPAudioService.ACTION_PLAY)
+                    .putExtra(MWPAudioService.EXTRA_PLAYLIST, playlistJson)
+                    .putExtra(MWPAudioService.EXTRA_INDEX, index)
+                    .putExtra(MWPAudioService.EXTRA_MUSIC_VOLUME, musicVolume)
+                    .putExtra(MWPAudioService.EXTRA_SFX_VOLUME, sfxVolume)
+                    .putExtra(MWPAudioService.EXTRA_FADE_MS, fadeMs)
+                try {
+                    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) startForegroundService(intent)
+                    else startService(intent)
+                } catch (_: Exception) {}
+            }
         }
 
         @JavascriptInterface
         fun pauseAudioPlayback(fadeMs: Int) {
-            if (!MWPAudioService.isActive()) return
-            startService(
-                Intent(this@MainActivity, MWPAudioService::class.java)
-                    .setAction(MWPAudioService.ACTION_PAUSE)
-                    .putExtra(MWPAudioService.EXTRA_FADE_MS, fadeMs)
-            )
+            runOnMainThread {
+                if (!MWPAudioService.isActive()) return@runOnMainThread
+                startService(
+                    Intent(this@MainActivity, MWPAudioService::class.java)
+                        .setAction(MWPAudioService.ACTION_PAUSE)
+                        .putExtra(MWPAudioService.EXTRA_FADE_MS, fadeMs)
+                )
+            }
         }
 
         @JavascriptInterface
         fun selectAudioTrack(index: Int) {
-            if (!MWPAudioService.isActive()) return
-            startService(
-                Intent(this@MainActivity, MWPAudioService::class.java)
-                    .setAction(MWPAudioService.ACTION_SELECT)
-                    .putExtra(MWPAudioService.EXTRA_INDEX, index)
-            )
+            runOnMainThread {
+                if (!MWPAudioService.isActive()) return@runOnMainThread
+                startService(
+                    Intent(this@MainActivity, MWPAudioService::class.java)
+                        .setAction(MWPAudioService.ACTION_SELECT)
+                        .putExtra(MWPAudioService.EXTRA_INDEX, index)
+                )
+            }
         }
 
         @JavascriptInterface
         fun setAudioVolumes(musicVolume: Int, sfxVolume: Int) {
-            if (!MWPAudioService.isActive()) return
-            startService(
-                Intent(this@MainActivity, MWPAudioService::class.java)
-                    .setAction(MWPAudioService.ACTION_VOLUMES)
-                    .putExtra(MWPAudioService.EXTRA_MUSIC_VOLUME, musicVolume)
-                    .putExtra(MWPAudioService.EXTRA_SFX_VOLUME, sfxVolume)
-            )
+            runOnMainThread {
+                if (!MWPAudioService.isActive()) return@runOnMainThread
+                startService(
+                    Intent(this@MainActivity, MWPAudioService::class.java)
+                        .setAction(MWPAudioService.ACTION_VOLUMES)
+                        .putExtra(MWPAudioService.EXTRA_MUSIC_VOLUME, musicVolume)
+                        .putExtra(MWPAudioService.EXTRA_SFX_VOLUME, sfxVolume)
+                )
+            }
         }
 
         @JavascriptInterface
         fun playAudioSfx(name: String) {
             if (name !in setOf("needle", "placement")) return
-            try {
-                startService(
-                    Intent(this@MainActivity, MWPAudioService::class.java)
-                        .setAction(MWPAudioService.ACTION_SFX)
-                        .putExtra(MWPAudioService.EXTRA_SFX, name)
-                )
-            } catch (_: Exception) {}
+            runOnMainThread {
+                try {
+                    startService(
+                        Intent(this@MainActivity, MWPAudioService::class.java)
+                            .setAction(MWPAudioService.ACTION_SFX)
+                            .putExtra(MWPAudioService.EXTRA_SFX, name)
+                    )
+                } catch (_: Exception) {}
+            }
         }
 
         @JavascriptInterface
@@ -753,118 +768,121 @@ class MainActivity : Activity() {
         @JavascriptInterface
         fun openOverlaySettings(callbackId: String) {
             if (!CALLBACK_ID.matches(callbackId)) return
-            try {
-                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M && !Settings.canDrawOverlays(this@MainActivity)) {
-                    startActivity(Intent(Settings.ACTION_MANAGE_OVERLAY_PERMISSION, Uri.parse("package:$packageName")))
+            mainHandler.post {
+                try {
+                    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M && !Settings.canDrawOverlays(this@MainActivity)) {
+                        startActivity(Intent(Settings.ACTION_MANAGE_OVERLAY_PERMISSION, Uri.parse("package:$packageName")))
+                    }
+                    deliverPayload(callbackId, JSONObject().put("ok", true).put("code", "SETTINGS_OPENED"))
+                } catch (error: Exception) {
+                    deliverPayload(callbackId, JSONObject().put("ok", false).put("code", "SETTINGS_FAILED")
+                        .put("message", error.message ?: "Could not open overlay settings."))
                 }
-                deliverPayload(callbackId, JSONObject().put("ok", true).put("code", "SETTINGS_OPENED"))
-            } catch (error: Exception) {
-                deliverPayload(callbackId, JSONObject().put("ok", false).put("code", "SETTINGS_FAILED")
-                    .put("message", error.message ?: "Could not open overlay settings."))
             }
         }
 
         @JavascriptInterface
         fun openNotificationSettings(callbackId: String) {
             if (!CALLBACK_ID.matches(callbackId)) return
-            if (Build.VERSION.SDK_INT >= 33 &&
-                checkSelfPermission(android.Manifest.permission.POST_NOTIFICATIONS) != android.content.pm.PackageManager.PERMISSION_GRANTED) {
-                mainHandler.post {
-                    try {
+            mainHandler.post {
+                try {
+                    if (Build.VERSION.SDK_INT >= 33 &&
+                        checkSelfPermission(android.Manifest.permission.POST_NOTIFICATIONS) != android.content.pm.PackageManager.PERMISSION_GRANTED) {
                         requestPermissions(
                             arrayOf(android.Manifest.permission.POST_NOTIFICATIONS),
                             REQUEST_POST_NOTIFICATIONS
                         )
                         deliverPayload(callbackId, JSONObject().put("ok", true).put("code", "PERMISSION_REQUESTED"))
-                    } catch (error: Exception) {
-                        deliverPayload(callbackId, JSONObject().put("ok", false).put("code", "PERMISSION_REQUEST_FAILED")
-                            .put("message", error.message ?: "Could not request notification permission."))
+                        return@post
                     }
+                    val notificationsEnabled = (getSystemService(NOTIFICATION_SERVICE) as NotificationManager).areNotificationsEnabled()
+                    if (!notificationsEnabled) {
+                        val intent = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+                            Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS).putExtra(Settings.EXTRA_APP_PACKAGE, packageName)
+                        } else Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.parse("package:$packageName"))
+                        startActivity(intent)
+                        deliverPayload(callbackId, JSONObject().put("ok", true).put("code", "SETTINGS_OPENED"))
+                    } else {
+                        deliverPayload(callbackId, JSONObject().put("ok", true).put("code", "ALREADY_GRANTED"))
+                    }
+                } catch (error: Exception) {
+                    deliverPayload(callbackId, JSONObject().put("ok", false).put("code", "SETTINGS_FAILED")
+                        .put("message", error.message ?: "Could not open notification settings."))
                 }
-                return
-            }
-            try {
-                val notificationsEnabled = (getSystemService(NOTIFICATION_SERVICE) as NotificationManager).areNotificationsEnabled()
-                if (!notificationsEnabled) {
-                    val intent = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
-                        Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS).putExtra(Settings.EXTRA_APP_PACKAGE, packageName)
-                    } else Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.parse("package:$packageName"))
-                    startActivity(intent)
-                    deliverPayload(callbackId, JSONObject().put("ok", true).put("code", "SETTINGS_OPENED"))
-                } else {
-                    deliverPayload(callbackId, JSONObject().put("ok", true).put("code", "ALREADY_GRANTED"))
-                }
-            } catch (error: Exception) {
-                deliverPayload(callbackId, JSONObject().put("ok", false).put("code", "SETTINGS_FAILED")
-                    .put("message", error.message ?: "Could not open notification settings."))
             }
         }
 
         @JavascriptInterface
         fun openBatterySettings(callbackId: String) {
             if (!CALLBACK_ID.matches(callbackId)) return
-            try {
+            mainHandler.post {
                 try {
-                    startActivity(Intent(Settings.ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS, Uri.parse("package:$packageName")))
-                } catch (_: Exception) {
-                    startActivity(Intent(Settings.ACTION_IGNORE_BATTERY_OPTIMIZATION_SETTINGS))
+                    try {
+                        startActivity(Intent(Settings.ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS, Uri.parse("package:$packageName")))
+                    } catch (_: Exception) {
+                        startActivity(Intent(Settings.ACTION_IGNORE_BATTERY_OPTIMIZATION_SETTINGS))
+                    }
+                    deliverPayload(callbackId, JSONObject().put("ok", true).put("code", "SETTINGS_OPENED"))
+                } catch (error: Exception) {
+                    deliverPayload(callbackId, JSONObject().put("ok", false).put("code", "SETTINGS_FAILED")
+                        .put("message", error.message ?: "Could not open battery settings."))
                 }
-                deliverPayload(callbackId, JSONObject().put("ok", true).put("code", "SETTINGS_OPENED"))
-            } catch (error: Exception) {
-                deliverPayload(callbackId, JSONObject().put("ok", false).put("code", "SETTINGS_FAILED")
-                    .put("message", error.message ?: "Could not open battery settings."))
             }
         }
 
         @JavascriptInterface
         fun startFloatingBubble(callbackId: String) {
             if (!CALLBACK_ID.matches(callbackId)) return
-            try {
-                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M && !Settings.canDrawOverlays(this@MainActivity)) {
-                    deliverPayload(callbackId, JSONObject().put("ok", false).put("code", "OVERLAY_PERMISSION_REQUIRED"))
-                    return
-                }
-                if (floatingWindow?.isShowing() == true) {
-                    floatingWindow?.minimizeToBubble()
+            mainHandler.post {
+                try {
+                    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M && !Settings.canDrawOverlays(this@MainActivity)) {
+                        deliverPayload(callbackId, JSONObject().put("ok", false).put("code", "OVERLAY_PERMISSION_REQUIRED"))
+                        return@post
+                    }
+                    if (floatingWindow?.isShowing() == true) {
+                        floatingWindow?.minimizeToBubble()
+                        mainHandler.postDelayed({
+                            val ready = MWPFloatingService.running && MWPFloatingService.bubbleVisible
+                            deliverPayload(callbackId, JSONObject().put("ok", ready)
+                                .put("code", if (ready) "BUBBLE_MODE_STARTED" else "BUBBLE_NOT_VISIBLE"))
+                        }, 600)
+                        return@post
+                    }
+                    webView.evaluateJavascript("document.body.classList.add('native-floating-mode')", null)
+                    val intent = Intent(this@MainActivity, MWPFloatingService::class.java)
+                        .setAction(MWPFloatingService.ACTION_BUBBLE)
+                    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) startForegroundService(intent) else startService(intent)
                     mainHandler.postDelayed({
                         val ready = MWPFloatingService.running && MWPFloatingService.bubbleVisible
-                        deliverPayload(callbackId, JSONObject().put("ok", ready)
-                            .put("code", if (ready) "BUBBLE_MODE_STARTED" else "BUBBLE_NOT_VISIBLE"))
-                    }, 600)
-                    return
+                        if (ready) {
+                            deliverPayload(callbackId, JSONObject().put("ok", true).put("code", "BUBBLE_MODE_STARTED"))
+                            mainHandler.postDelayed({
+                                if (!isFinishing && MWPFloatingService.bubbleVisible) moveTaskToBack(true)
+                            }, 100)
+                        } else {
+                            stopService(Intent(this@MainActivity, MWPFloatingService::class.java))
+                            webView.evaluateJavascript("document.body.classList.remove('native-floating-mode')", null)
+                            deliverPayload(callbackId, JSONObject().put("ok", false).put("code", "BUBBLE_NOT_VISIBLE")
+                                .put("message", "The floating Grimoire icon could not be displayed. Check overlay permission and try again."))
+                        }
+                    }, 450)
+                } catch (error: Exception) {
+                    deliverPayload(callbackId, JSONObject().put("ok", false).put("code", "SERVICE_START_FAILED")
+                        .put("message", error.message ?: "Could not start the floating bubble."))
                 }
-                webView.evaluateJavascript("document.body.classList.add('native-floating-mode')", null)
-                val intent = Intent(this@MainActivity, MWPFloatingService::class.java)
-                    .setAction(MWPFloatingService.ACTION_BUBBLE)
-                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) startForegroundService(intent) else startService(intent)
-                mainHandler.postDelayed({
-                    val ready = MWPFloatingService.running && MWPFloatingService.bubbleVisible
-                    if (ready) {
-                        deliverPayload(callbackId, JSONObject().put("ok", true).put("code", "BUBBLE_MODE_STARTED"))
-                        mainHandler.postDelayed({
-                            if (!isFinishing && MWPFloatingService.bubbleVisible) moveTaskToBack(true)
-                        }, 100)
-                    } else {
-                        stopService(Intent(this@MainActivity, MWPFloatingService::class.java))
-                        webView.evaluateJavascript("document.body.classList.remove('native-floating-mode')", null)
-                        deliverPayload(callbackId, JSONObject().put("ok", false).put("code", "BUBBLE_NOT_VISIBLE")
-                            .put("message", "The floating Grimoire icon could not be displayed. Check overlay permission and try again."))
-                    }
-                }, 450)
-            } catch (error: Exception) {
-                deliverPayload(callbackId, JSONObject().put("ok", false).put("code", "SERVICE_START_FAILED")
-                    .put("message", error.message ?: "Could not start the floating bubble."))
             }
         }
 
         @JavascriptInterface
         fun stopFloatingBubble(callbackId: String) {
             if (!CALLBACK_ID.matches(callbackId)) return
-            val stopped = stopService(Intent(this@MainActivity, MWPFloatingService::class.java))
-            if (floatingWindow?.isShowing() != true) {
-                webView.evaluateJavascript("document.body.classList.remove('native-floating-mode')", null)
+            mainHandler.post {
+                val stopped = stopService(Intent(this@MainActivity, MWPFloatingService::class.java))
+                if (floatingWindow?.isShowing() != true) {
+                    webView.evaluateJavascript("document.body.classList.remove('native-floating-mode')", null)
+                }
+                deliverPayload(callbackId, JSONObject().put("ok", true).put("stopped", stopped).put("code", "STOP_REQUESTED"))
             }
-            deliverPayload(callbackId, JSONObject().put("ok", true).put("stopped", stopped).put("code", "STOP_REQUESTED"))
         }
 
         @JavascriptInterface
