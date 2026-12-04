@@ -243,7 +243,7 @@ final class MWPFloatingWindow {
     void restoreToActivity() {
         removeOverlay();
         activity.setContentView(webView);
-        activity.stopService(new Intent(activity, PocketFloatingService.class));
+        activity.stopService(new Intent(activity, MWPFloatingService.class));
         webView.evaluateJavascript("document.body.classList.remove('native-floating-mode')", null);
     }
 
