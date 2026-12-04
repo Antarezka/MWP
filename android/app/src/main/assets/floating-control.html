@@ -18,8 +18,9 @@
   --line:rgba(255,255,255,.10);
 }
 *{box-sizing:border-box}
-html{color-scheme:dark;background:var(--deep)}
-body{margin:0;min-height:100vh;padding:24px;background:var(--deep);color:var(--text);font-family:Inter,ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif}
+html,body{width:100%;height:100%;min-height:100%;margin:0;overflow-x:hidden;color-scheme:dark;background:var(--deep)}
+body{min-height:100vh;min-height:100dvh;padding:0;background:var(--deep);color:var(--text);font-family:Inter,ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif}
+.mockup{width:100%;max-width:none;min-height:100vh;min-height:100dvh;margin:0;padding:16px 14px calc(16px + env(safe-area-inset-bottom));display:grid;align-content:start;gap:12px;border:0;border-radius:0;box-shadow:none;background:var(--deep)}
 button{font:inherit}
 .mockup{width:min(100%,460px);margin:0 auto;display:grid;gap:12px}
 .topbar{display:flex;align-items:center;gap:13px;padding:16px;background:var(--surface);border:1px solid rgba(255,255,255,.09);border-radius:13px}
@@ -66,7 +67,7 @@ button{font:inherit}
 .donate-qr{display:block;width:min(72vw,280px);height:auto;background:#fff;padding:8px;border-radius:4px;image-rendering:pixelated}
 .mockup.donate-open>*:not(.donate-view){display:none}
 .mockup.donate-open .donate-view{display:grid}
-@media(min-width:600px){body{padding-top:36px}.mockup{gap:14px}}
+@media(min-width:600px){.mockup{max-width:none;padding:24px clamp(18px,4vw,48px);gap:14px}}
 </style>
 </head>
 <body>
@@ -150,7 +151,7 @@ button{font:inherit}
  root.querySelectorAll('[data-action]').forEach((action,index)=>action.addEventListener('click',async()=>{
   fans.forEach((fan,i)=>fan.classList.toggle('folded',i!==index));
   const kind=action.dataset.action;
-  if(kind==='homepage'){window.parent?.postMessage({type:'MWP_ENTER_HOMEPAGE'},'*');return}
+  if(kind==='homepage'){action.disabled=true;action.setAttribute('aria-busy','true');window.parent?.postMessage({type:'MWP_ENTER_HOMEPAGE'},'*');return}
   if(kind==='pip'){const status=await call('floatingStatus');if(!status?.overlay){await setup('overlay');return}const r=await call('enterMiniWindow');if(!r?.ok)set('device-service',r?.code||'UNAVAILABLE');setTimeout(refresh,350);return}
   if(kind==='bubble'){const status=await call('floatingStatus');if(!status?.ok){set('device-service','NATIVE ERROR');return}if(!status.overlay){await setup('overlay');return}if(!status.notifications){await setup('notifications');return}if(!status.batteryExempt){await setup('battery');return}const r=await call('startFloatingBubble');set('device-service',r?.ok?'STARTING':(r?.code||'ERROR'));setTimeout(refresh,500);return}
   if(kind==='stop'){const r=await call('stopFloatingBubble');set('device-service',r?.ok?'STOPPING':(r?.code||'ERROR'));setTimeout(refresh,350);return}
