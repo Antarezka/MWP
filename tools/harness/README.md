@@ -1,0 +1,20 @@
+# MWP WebView test harness
+
+Headless Chromium (Playwright) that serves `android/app/src/main/assets/` at the real
+`https://appassets.androidplatform.net/assets/` origin and replaces `window.MWPNative` with a
+recording fake (`mock.js`). It exercises the UI, not the Kotlin code, so it cannot replace a device test.
+
+```bash
+npm i playwright            # once; Chromium comes with it
+cd tools/harness
+node screens.js  ../../android/app/src/main/assets   # every menu, BGM player, gate, placeholders
+node flow.js     ../../android/app/src/main/assets   # IGN registration, Profile, Database, Game Coming Soon (player + developer)
+node showcase.js ../../android/app/src/main/assets   # looping banner, drag, viewer, Android Back stack
+node audio.js    ../../android/app/src/main/assets   # BGM + SFX only after a correct login
+node repro.js    ../../android/app/src/main/assets   # hit-tests every Homepage entry
+node motion.js   ../../android/app/src/main/assets && python3 diff.py   # measures that haze, birds and dragon really move
+```
+
+Run one suite at a time: parallel runs starve the CPU and cause timing failures.
+`mock.js` keeps an in-memory vault (`window.__vault`); `window.__devVerified` mimics the native
+`developerSessionVerified` flag. Extend the mock whenever a new `MWPNative` method is added.

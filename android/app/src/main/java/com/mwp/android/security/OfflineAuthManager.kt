@@ -94,13 +94,14 @@ internal class OfflineAuthManager(context: Context) {
     }
 
     @Synchronized
-    fun createGameAccount(playerId: String, value: String, passcode: String): Boolean {
+    fun createGameAccount(playerId: String, value: String, passcode: String, allowDeveloperLink: Boolean = false): Boolean {
         val cleanId = validAccountId(playerId) ?: return false
         val ign = validIgn(value) ?: return false
         if (passcode.length != 18) return false
         val state = vault.read()
         val players = state.optJSONArray("players") ?: JSONArray()
-        if (!containsPlayer(players, normalize(cleanId))) return false
+        val linkId = normalize(cleanId)
+        if (!containsPlayer(players, linkId) && !(allowDeveloperLink && isDeveloperId(state, linkId))) return false
         val accounts = state.optJSONArray("gameAccounts") ?: JSONArray()
         for (i in 0 until accounts.length()) {
             val account = accounts.optJSONObject(i) ?: continue
@@ -170,6 +171,26 @@ internal class OfflineAuthManager(context: Context) {
             .put("ign", account.optString("ign"))
             .put("createdAt", account.optLong("createdAt"))
             .put("gameSave", account.optJSONObject("gameSave") ?: JSONObject())
+    }
+
+    /** Developer Database view: public identity fields only, never verifiers, passcodes or save data. */
+    @Synchronized
+    fun listGameProfiles(): JSONArray {
+        val state = vault.read()
+        val accounts = state.optJSONArray("gameAccounts") ?: JSONArray()
+        val list = JSONArray()
+        for (i in 0 until accounts.length()) {
+            val account = accounts.optJSONObject(i) ?: continue
+            val playerId = account.optString("playerId")
+            list.put(
+                JSONObject()
+                    .put("playerId", playerId)
+                    .put("ign", account.optString("ign"))
+                    .put("createdAt", account.optLong("createdAt"))
+                    .put("developer", isDeveloperId(state, normalize(playerId)))
+            )
+        }
+        return list
     }
 
     @Synchronized
@@ -338,6 +359,9 @@ internal class OfflineAuthManager(context: Context) {
         }
         return clean
     }
+
+    private fun isDeveloperId(state: JSONObject, normalizedId: String): Boolean =
+        state.optJSONObject("developer")?.optString("normalizedId") == normalizedId
 
     private fun findGameAccount(accounts: JSONArray, playerId: String): JSONObject? {
         for (i in 0 until accounts.length()) {
