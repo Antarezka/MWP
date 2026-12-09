@@ -18,7 +18,7 @@ standalone *Coming Soon* view); `enterGame()` stays the single place the game ta
   `reached(p)`, `finish(label)` (resolves after the completion flourish), `hide(instant)`, `collapse()`, `busy()`.
   Drive it with real task progress; the display never runs ahead of what was reported. Use it for the game's own asset
   loading too.
-- New launcher icon (`tools/art/app-icon-source.webp` → `tools/art/make-icon.py`).
+- App icon + notification icon replaced by the owner-supplied final set (`tools/art/icons-source/` → `python3 tools/art/make-icons.py`; mild unsharp mask on the small sizes only, artwork untouched). Launcher: `mipmap-*/mwp_app_icon.png` + adaptive `drawable-xxxhdpi/mwp_app_icon_{background,foreground}.png`. Notification: `drawable-*/ic_stat_mwp.png` (white glyph, detail in alpha), used by `MWPAudioService` and `MWPFloatingService`.
 
 ## 1. The one place to change
 

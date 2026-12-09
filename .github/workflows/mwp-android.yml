@@ -73,7 +73,8 @@ jobs:
               "Game Login Gate back returns to Homepage with exit and arrival animations": "merz-game-back').addEventListener('click'" in homepage and "game-gate-depart" in homepage and "homepage.classList.add('active','cinematic-arrival')" in homepage,
               "Homepage return animates Floating Control": "MWP_FLOATING_MENU_ENTER" in homepage and "mwp-floating-arrival" in control,
               "launcher and round icon use the umbrella app icon": 'android:icon="@mipmap/mwp_app_icon"' in manifest and 'android:roundIcon="@mipmap/mwp_app_icon"' in manifest,
-              "umbrella app icon ships every density plus a transparent adaptive layer": all((root / f"res/mipmap-{d}/mwp_app_icon.webp").is_file() for d in ("mdpi","hdpi","xhdpi","xxhdpi","xxxhdpi")) and (root / "res/drawable-nodpi/mwp_app_icon_foreground.webp").is_file() and "@android:color/transparent" in (root / "res/mipmap-anydpi-v26/mwp_app_icon.xml").read_text(encoding="utf-8"),
+              "app icon ships every density plus adaptive background and foreground layers": all((root / f"res/mipmap-{d}/mwp_app_icon.png").is_file() for d in ("mdpi","hdpi","xhdpi","xxhdpi","xxxhdpi")) and all((root / f"res/drawable-xxxhdpi/mwp_app_icon_{layer}.png").is_file() for layer in ("background","foreground")) and "@drawable/mwp_app_icon_background" in (root / "res/mipmap-anydpi-v26/mwp_app_icon.xml").read_text(encoding="utf-8") and "@drawable/mwp_app_icon_foreground" in (root / "res/mipmap-anydpi-v26/mwp_app_icon.xml").read_text(encoding="utf-8"),
+              "notification small icon ships in every density and both services use it": all((root / f"res/drawable-{d}/ic_stat_mwp.png").is_file() for d in ("mdpi","hdpi","xhdpi","xxhdpi","xxxhdpi")) and "R.drawable.ic_stat_mwp" in (root / "java/com/mwp/android/MWPAudioService.kt").read_text(encoding="utf-8") and "R.drawable.ic_stat_mwp" in (root / "java/com/mwp/android/MWPFloatingService.kt").read_text(encoding="utf-8"),
           }
           for name, ok in checks.items():
               print(("PASS" if ok else "FAIL") + " - " + name)
@@ -83,11 +84,14 @@ jobs:
               root / "res/drawable/ic_launcher_grimoire.xml",
               root / "res/drawable-nodpi/ic_launcher.webp",
               root / "assets/design-source/mystical_jade_clasped_grimoire.svg",
+              root / "res/drawable/ic_notification_grimoire.xml",
+              root / "res/drawable-nodpi/mwp_app_icon_foreground.webp",
+              *[root / f"res/mipmap-{d}/mwp_app_icon.webp" for d in ("mdpi","hdpi","xhdpi","xxhdpi","xxxhdpi")],
           ]
           remaining = [str(path) for path in obsolete if path.exists()]
           if remaining:
               raise SystemExit("Legacy app-icon files remain: " + ", ".join(remaining))
-          print("PASS - previous app icons removed; monochrome notification glyph remains separate.")
+          print("PASS - previous app and notification icons removed.")
           PY
 
       - name: Verify app navigation and Floating Bubble lifecycle
