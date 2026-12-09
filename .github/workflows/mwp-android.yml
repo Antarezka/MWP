@@ -72,7 +72,8 @@ jobs:
               "Homepage Game tile opens separate Game Login Gate": "if(key==='game')" in homepage and "activateAppView('merz-game-gate')" in homepage,
               "Game Login Gate back returns to Homepage with exit and arrival animations": "merz-game-back').addEventListener('click'" in homepage and "game-gate-depart" in homepage and "homepage.classList.add('active','cinematic-arrival')" in homepage,
               "Homepage return animates Floating Control": "MWP_FLOATING_MENU_ENTER" in homepage and "mwp-floating-arrival" in control,
-              "launcher and round icon use Library Grimoire": 'android:icon="@drawable/mystical_jade_grimoire"' in manifest and 'android:roundIcon="@drawable/mystical_jade_grimoire"' in manifest,
+              "launcher and round icon use the umbrella app icon": 'android:icon="@mipmap/mwp_app_icon"' in manifest and 'android:roundIcon="@mipmap/mwp_app_icon"' in manifest,
+              "umbrella app icon ships every density plus a transparent adaptive layer": all((root / f"res/mipmap-{d}/mwp_app_icon.webp").is_file() for d in ("mdpi","hdpi","xhdpi","xxhdpi","xxxhdpi")) and (root / "res/drawable-nodpi/mwp_app_icon_foreground.webp").is_file() and "@android:color/transparent" in (root / "res/mipmap-anydpi-v26/mwp_app_icon.xml").read_text(encoding="utf-8"),
           }
           for name, ok in checks.items():
               print(("PASS" if ok else "FAIL") + " - " + name)
@@ -269,11 +270,11 @@ jobs:
               raise SystemExit("Launcher and header images are not identical.")
           manifest = manifest_source.read_text(encoding="utf-8")
           for attribute in (
-              'android:icon="@drawable/mystical_jade_grimoire"',
-              'android:roundIcon="@drawable/mystical_jade_grimoire"',
+              'android:icon="@mipmap/mwp_app_icon"',
+              'android:roundIcon="@mipmap/mwp_app_icon"',
           ):
               if attribute not in manifest:
-                  raise SystemExit(f"Android manifest does not reference the prepared Grimoire launcher icon: {attribute}")
+                  raise SystemExit(f"Android manifest does not reference the umbrella launcher icon: {attribute}")
 
           with ZipFile(apk) as archive:
               names = set(archive.namelist())
