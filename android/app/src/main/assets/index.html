@@ -77,51 +77,9 @@ button,input{font:inherit}
 .registration a{color:var(--deep);font-weight:700;text-underline-offset:3px}.registration a[aria-pressed='true']{text-decoration-thickness:3px;text-decoration-style:double;background:#d6d16b55;outline:1px solid #d6d16b;outline-offset:3px}
 .language:focus-visible,.continue:focus-visible,.reveal:focus-visible{outline:2px solid var(--gold);outline-offset:3px}
 .continue{width:100%;height:40px;margin-top:11px;border:1px solid #25292c;border-radius:4px;background:#34383b;color:var(--cream);font-size:11px;font-weight:700;letter-spacing:3px;cursor:pointer}
-.continue:active{transform:scale(.99);background:#25292c}
+.continue.is-pressed{background:#25292c}
 .status{min-height:13px;margin:8px 0 0;text-align:center;color:#65756a;font:10px Arial}
 
-/* Player's post-authentication cultivation journey */
-.panel.is-loading .field,
-.panel.is-loading .remember,
-.panel.is-loading .registration,
-.panel.is-loading .continue,
-.panel.is-loading .status{display:none!important}
-.cultivation-loader{display:none;margin:3px 0 1px;padding:10px 2px 0;position:relative}
-.panel.is-loading .cultivation-loader{display:block;animation:cultivation-arrive .32s ease-out both}
-@keyframes cultivation-arrive{from{opacity:0;transform:translateY(5px)}to{opacity:1;transform:translateY(0)}}
-.cultivation-svg{display:block;width:100%;height:auto;overflow:visible}
-.cultivation-stone{fill:#53635c;stroke:#8c8056;stroke-width:2;stroke-linejoin:round;transition:fill .12s ease,stroke .12s ease}
-.cultivation-stone .stone-top{fill:#788477;stroke:#bca66e;stroke-width:1.4}
-.cultivation-stone.reached{fill:#9e8a55;stroke:#d6d16b}
-.cultivation-stone.reached .stone-top{fill:#d6c184;stroke:#fff1ca}
-.cultivation-stone.current .stone-top{fill:#f2df9a;stroke:#fff9df;stroke-width:2}
-#cultivation-runner{pointer-events:none;will-change:transform}
-.chibi-character{transform-box:fill-box;transform-origin:center bottom;animation:chibi-run-bob .22s steps(2,end) infinite}
-.chibi-left-leg,.chibi-right-leg,.chibi-left-arm,.chibi-right-arm{transform-box:fill-box;transform-origin:50% 8%;animation-duration:.30s;animation-timing-function:steps(2,end);animation-iteration-count:infinite}
-.chibi-left-leg{animation-name:chibi-leg-a}
-.chibi-right-leg{animation-name:chibi-leg-b}
-.chibi-left-arm{animation-name:chibi-arm-a}
-.chibi-right-arm{animation-name:chibi-arm-b}
-.chibi-sash{transform-box:fill-box;transform-origin:left center;animation:chibi-sash .42s ease-in-out infinite alternate}
-#cultivation-runner.jumping .chibi-character{animation:chibi-jump-bob .34s ease-out both}
-#cultivation-runner.jumping .chibi-left-leg{animation:chibi-fold-a .34s ease-out both}
-#cultivation-runner.jumping .chibi-right-leg{animation:chibi-fold-b .34s ease-out both}
-#cultivation-runner.jumping .chibi-left-arm{animation:chibi-air-arm-a .34s ease-out both}
-#cultivation-runner.jumping .chibi-right-arm{animation:chibi-air-arm-b .34s ease-out both}
-@keyframes chibi-run-bob{0%,100%{transform:translateY(0)}50%{transform:translateY(-1.6px)}}
-@keyframes chibi-leg-a{0%,100%{transform:rotate(21deg)}50%{transform:rotate(-22deg)}}
-@keyframes chibi-leg-b{0%,100%{transform:rotate(-22deg)}50%{transform:rotate(21deg)}}
-@keyframes chibi-arm-a{0%,100%{transform:rotate(-22deg)}50%{transform:rotate(25deg)}}
-@keyframes chibi-arm-b{0%,100%{transform:rotate(25deg)}50%{transform:rotate(-22deg)}}
-@keyframes chibi-sash{from{transform:rotate(-9deg) translateX(0)}to{transform:rotate(12deg) translateX(2px)}}
-@keyframes chibi-jump-bob{0%,100%{transform:translateY(0)}48%{transform:translateY(-2px)}}
-@keyframes chibi-fold-a{0%,100%{transform:rotate(24deg)}50%{transform:rotate(44deg)}}
-@keyframes chibi-fold-b{0%,100%{transform:rotate(-24deg)}50%{transform:rotate(-42deg)}}
-@keyframes chibi-air-arm-a{0%,100%{transform:rotate(-22deg)}50%{transform:rotate(-72deg)}}
-@keyframes chibi-air-arm-b{0%,100%{transform:rotate(24deg)}50%{transform:rotate(72deg)}}
-@media(prefers-reduced-motion:reduce){
- .chibi-character,.chibi-left-leg,.chibi-right-leg,.chibi-left-arm,.chibi-right-arm,.chibi-sash{animation-duration:.55s}
-}
 .next-flow{display:none;text-align:center;padding:28px 21px 22px;border:1px solid var(--gold);border-radius:9px;background:var(--cream);color:var(--deep);box-shadow:0 13px 28px #223b4230}
 .next-flow.active{display:block}
 .next-flow h2{font-size:19px;letter-spacing:2px;color:var(--teal);margin:0 0 10px}
@@ -164,7 +122,6 @@ button,input{font:inherit}
 .gate.cinematic-collapse .registration{animation:gate-fragment-right .9s cubic-bezier(.18,.72,.18,1) .22s both}
 .gate.cinematic-collapse .continue{animation:gate-button-break 1s cubic-bezier(.16,.72,.18,1) .1s both}
 .gate.cinematic-collapse .status{animation:gate-fragment-down .78s cubic-bezier(.16,.72,.18,1) .16s both}
-.gate.cinematic-collapse .panel .cultivation-loader{animation:gate-fragment-down .82s cubic-bezier(.16,.72,.18,1) both}
 @keyframes gate-shell-recede{0%{transform:translateZ(0) scale(1);filter:blur(0)}38%{transform:translateZ(-180px) scale(.78);filter:blur(.2px)}100%{transform:translateZ(-620px) scale(.34);filter:blur(3px)}}
 @keyframes gate-fragment-left{0%{opacity:1;transform:translate3d(0,0,0) rotate(0) scale(1);filter:blur(0)}38%{opacity:.96;transform:translate3d(-34px,-12px,90px) rotate(-8deg) scale(1.04)}100%{opacity:0;transform:translate3d(-125vw,-48px,420px) rotate(-38deg) scale(.48);filter:blur(8px)}}
 @keyframes gate-fragment-right{0%{opacity:1;transform:translate3d(0,0,0) rotate(0) scale(1);filter:blur(0)}38%{opacity:.96;transform:translate3d(34px,-10px,90px) rotate(8deg) scale(1.04)}100%{opacity:0;transform:translate3d(125vw,-55px,420px) rotate(38deg) scale(.48);filter:blur(8px)}}
@@ -211,7 +168,6 @@ html,body{background:#0d0f11}
 .gate .top-ornament{color:#1d2327;text-shadow:0 0 9px #fff,0 0 3px #fff}
 .gate .account-face{border-color:#c9d0d35c;border-radius:16px;background:linear-gradient(158deg,rgba(35,40,44,.93),rgba(11,13,15,.95));color:#f1f3f3;box-shadow:0 16px 34px #05070866}
 .gate .account-face:before{border-color:#c9d0d32e;border-radius:11px}
-.gate .account-face:after{content:"侠";position:absolute;left:18px;top:18px;width:25px;height:25px;display:grid;place-items:center;border:1.5px solid #b8453a;color:#d96a5c;font:15px "Noto Serif CJK SC",serif;transform:rotate(-6deg)}
 .gate .account-face .seal{color:#aab3b8}
 .gate .account-face .role{color:#f4f5f5}
 .gate .flip-hint{color:#dfe3e5;text-shadow:none}
@@ -226,14 +182,9 @@ html,body{background:#0d0f11}
 .gate .registration{color:#a3adb2}.gate .registration a{color:#f1f3f3}
 .gate .registration a[aria-pressed='true']{background:#c9d0d32b;outline-color:#c9d0d3}
 .gate .continue{height:48px;border:0;border-radius:12px;background:linear-gradient(180deg,#eef0f1,#bcc3c7);color:#101315;box-shadow:0 5px 16px #0007}
-.gate .continue:active{background:#aab2b6}
+.gate .continue.is-pressed{background:#aab2b6}
 .gate .status{color:#98a2a7}
 .gate :is(.language,.continue,.reveal):focus-visible{outline-color:#eef0f1}
-.gate .cultivation-loader{padding:14px 8px 8px;border-radius:12px;background:linear-gradient(180deg,#e3e6e7,#aab1b5)}
-.gate #cultivation-stone-side stop:first-child{stop-color:#545c62}.gate #cultivation-stone-side stop:last-child{stop-color:#202529}
-.gate .cultivation-stone{stroke:#262b2f}.gate .cultivation-stone .stone-top{fill:#798288;stroke:#3a4146}
-.gate .cultivation-stone.reached .stone-top{fill:#a9483c;stroke:#5d211b}.gate .cultivation-stone.current .stone-top{fill:#d9685a;stroke:#fff}
-.gate .cultivation-svg>g[fill="#d6d16b"]{fill:#7c3a32}
 .auth-error-card{border-color:#c9d0d366;border-radius:16px}.auth-error-symbol{border-color:#b8453a;color:#e07a6c}
 .auth-error-close{height:46px;border-color:#566067;border-radius:12px;background:#262b2f;color:#f1f3f3}
 .cinematic-line{color:#eef1f2;text-shadow:0 0 24px #cfd8dc55}.cinematic-account{color:#d96a5c}
@@ -254,7 +205,7 @@ html,body{background:#0d0f11}
 @media(prefers-reduced-motion:reduce){.homepage-flow.cinematic-arrival .mwp-jh-topbar,.homepage-flow.cinematic-arrival .mwp-jh-hero,.homepage-flow.cinematic-arrival .mwp-jh-divider,.homepage-flow.cinematic-arrival .mwp-jh-tile,.homepage-flow.cinematic-arrival .mwp-jh-dock{animation-duration:1ms!important;animation-delay:0ms!important}}
 @keyframes mwp-jh-enter{from{opacity:0;filter:blur(5px)}to{opacity:1;filter:blur(0)}}
 .homepage-flow *{box-sizing:border-box}
-/* Homepage theme: dark wuxia — charcoal, ash and ink smoke, with one cinnabar seal accent. */
+/* Homepage theme: dark wuxia — charcoal, ash and ink smoke, with a single cinnabar accent. */
 .mwp-jh-scene{position:fixed;z-index:0;inset:0;overflow:hidden;pointer-events:none;background:radial-gradient(ellipse 105% 46% at 50% 18%,#4a5055 0%,#272b2f 38%,#111315 70%,#050506 100%)}
 .mwp-jh-stars{position:absolute;inset:0;opacity:.38;background-image:radial-gradient(1px 1px at 12% 9%,#e6e9ea 98%,transparent),radial-gradient(1px 1px at 28% 17%,#c9ced1 98%,transparent),radial-gradient(1.3px 1.3px at 79% 12%,#e6e9ea 98%,transparent),radial-gradient(1px 1px at 91% 26%,#c9ced1 98%,transparent),radial-gradient(1px 1px at 62% 7%,#e6e9ea 98%,transparent)}
 .mwp-jh-sun-halo{position:absolute;width:320px;height:320px;left:50%;top:6%;transform:translateX(-50%);border-radius:50%;background:radial-gradient(circle,#d5dadd5c 0%,#aab1b533 32%,#7c848914 55%,transparent 72%);filter:blur(15px)}
@@ -300,13 +251,10 @@ html,body{background:#0d0f11}
 .mwp-jh-back:before{content:"";width:8px;height:8px;flex:none;border-radius:50%;border:1px solid #cfd4d7;box-shadow:0 0 6px #cfd4d766}
 .mwp-jh-back.is-floating{border-color:#dfe3e5;color:#fff}.mwp-jh-back.is-floating:before{background:#c64534;border-color:#c64534;box-shadow:0 0 8px #c64534}
 .mwp-jh-hero{height:225px;position:relative;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center}
-.mwp-jh-hero:before{content:"";position:absolute;top:19px;left:50%;width:176px;height:176px;transform:translateX(-50%);border:1px solid #cfd5d833;border-radius:50%;box-shadow:0 0 0 15px #cfd5d808}
-.mwp-jh-hero:after{content:"";position:absolute;top:34px;left:50%;width:146px;height:146px;transform:translateX(-50%);border:1px dashed #cfd5d82e;border-radius:50%}
 .mwp-jh-eyebrow{position:relative;margin:0 0 9px;color:#c3c9cc;font-size:8px;letter-spacing:.34em;text-shadow:0 1px 6px #000,0 0 3px #000}
 .mwp-jh-title{position:relative;margin:0;padding-left:.18em;color:#f4f5f5;font:400 66px/1.1 Georgia,"Noto Serif CJK SC","Noto Serif",serif;letter-spacing:.18em;text-shadow:0 0 3px #000,0 4px 10px #000,0 0 34px #000c}
 .mwp-jh-subtitle{position:relative;margin:9px 0 0;color:#c8cdd0;font-size:9px;letter-spacing:.32em;text-shadow:0 1px 6px #000,0 0 3px #000}
 .mwp-jh-side{position:absolute;left:2px;top:58px;writing-mode:vertical-rl;color:#929a9f;font-size:9px;letter-spacing:.3em}
-.mwp-jh-seal{position:absolute;right:8px;top:56px;width:34px;height:34px;display:grid;place-items:center;border:2px solid #a93a2c;background:#170b0a99;color:#d5604d;font-size:16px;transform:rotate(7deg)}
 .mwp-jh-divider{display:flex;align-items:center;gap:10px;margin:0 0 13px;color:#aab1b5;font-size:8px;letter-spacing:.3em;white-space:nowrap}
 .mwp-jh-divider:before,.mwp-jh-divider:after{content:"";height:1px;background:linear-gradient(90deg,transparent,#aab1b577);flex:1}
 .mwp-jh-divider:after{transform:scaleX(-1)}
@@ -315,7 +263,7 @@ html,body{background:#0d0f11}
 .mwp-jh-tile:before{content:"";position:absolute;inset:5px;pointer-events:none;opacity:.78;background:linear-gradient(var(--edge),var(--edge)) 0 0/13px 1px,linear-gradient(var(--edge),var(--edge)) 0 0/1px 13px,linear-gradient(var(--edge),var(--edge)) 100% 0/13px 1px,linear-gradient(var(--edge),var(--edge)) 100% 0/1px 13px,linear-gradient(var(--edge),var(--edge)) 0 100%/13px 1px,linear-gradient(var(--edge),var(--edge)) 0 100%/1px 13px,linear-gradient(var(--edge),var(--edge)) 100% 100%/13px 1px,linear-gradient(var(--edge),var(--edge)) 100% 100%/1px 13px;background-repeat:no-repeat}
 .mwp-jh-tile:after{content:"";position:absolute;inset:0;z-index:-1;pointer-events:none;opacity:.2;background:url(mwp-smoke-ash.webp) var(--smoke,20%) 100%/520px 150px}
 .mwp-jh-tile:hover,.mwp-jh-tile:focus-visible{border-color:#aab1b5}
-.mwp-jh-tile:active{transform:translateY(2px) scale(.99);border-color:#eef0f1;filter:brightness(1.18)}
+.mwp-jh-tile.is-pressed{border-color:#eef0f1}
 .mwp-jh-tile:focus-visible,.mwp-jh-nav:focus-visible,.mwp-jh-back:focus-visible{outline:2px solid #eef0f1;outline-offset:2px}
 .mwp-jh-game{grid-row:span 2;min-height:211px;background:radial-gradient(circle at 30% 40%,#8a93994a 0%,transparent 46%),linear-gradient(165deg,#42484d 0%,#1c2023 46%,#060708 100%);border-color:#7b8388}
 .mwp-jh-peaks{position:absolute;left:0;right:0;bottom:0;width:100%;height:58%;z-index:-1;pointer-events:none}
@@ -342,14 +290,13 @@ html,body{background:#0d0f11}
 .mwp-jh-nav{flex:1;min-width:0;min-height:60px;padding:3px 1px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:5px;border:0;border-radius:2px;background:transparent;color:#969fa4;font:700 7.5px Arial,sans-serif;letter-spacing:.06em;white-space:nowrap;cursor:pointer}
 .mwp-jh-nav i{width:34px;height:34px;display:grid;place-items:center;font-style:normal;color:#aeb6ba;transition:color .16s,filter .16s,transform .16s}
 .mwp-jh-nav i .wx-icon{width:28px;height:28px}
-.mwp-jh-nav:active i{transform:scale(.9)}
 .mwp-jh-nav.active{color:#f1f3f4;background:radial-gradient(ellipse 70% 62% at 50% 38%,#c8d0d433,transparent 72%)}
 .mwp-jh-nav.active i{color:#fff;filter:drop-shadow(0 0 6px #dfe6e9aa)}
 .mwp-jh-nav.active:after{content:"";position:absolute;top:1px;left:50%;width:6px;height:6px;transform:translateX(-50%) rotate(45deg);background:#c64534;box-shadow:0 0 8px #c6453499}
 .mwp-jh-toast{position:fixed;z-index:70;left:50%;bottom:84px;transform:translate(-50%,12px);opacity:0;max-width:calc(100vw - 28px);padding:10px 14px;border:1px solid #f4f5f566;background:#d6dadc;color:#101214;font:10px/1.35 Arial,sans-serif;letter-spacing:.04em;text-align:center;pointer-events:none;transition:opacity .2s,transform .2s}
 .mwp-jh-toast.show{opacity:1;transform:translate(-50%,0)}
 .enter-homepage{width:100%;min-height:43px;margin-top:15px;border:1px solid #7d858a;border-radius:4px;background:linear-gradient(120deg,#cfd3d5,#8f979c);color:#101214;font:800 10px Arial,sans-serif;letter-spacing:.2em}
-@media(max-width:370px){.mwp-jh-brand{font-size:9px;letter-spacing:.16em}.mwp-jh-back{padding:7px 8px;letter-spacing:.08em}.mwp-jh-hero{height:210px}.mwp-jh-title{font-size:54px}.mwp-jh-seal{right:0}.mwp-jh-grid{gap:7px}.mwp-jh-kicker{font-size:7px;letter-spacing:.12em}.mwp-jh-emblem{left:11px;width:80px;height:80px;top:62px}.mwp-jh-emblem .wx-icon{width:52px;height:52px}.mwp-jh-game-title{right:12px;font-size:29px}.mwp-jh-wide{gap:10px;padding:11px}.mwp-jh-wide .mwp-jh-tile-meta{font-size:7px;letter-spacing:.06em}.mwp-jh-nav{font-size:6.8px;letter-spacing:0}}
+@media(max-width:370px){.mwp-jh-brand{font-size:9px;letter-spacing:.16em}.mwp-jh-back{padding:7px 8px;letter-spacing:.08em}.mwp-jh-hero{height:210px}.mwp-jh-title{font-size:54px}.mwp-jh-grid{gap:7px}.mwp-jh-kicker{font-size:7px;letter-spacing:.12em}.mwp-jh-emblem{left:11px;width:80px;height:80px;top:62px}.mwp-jh-emblem .wx-icon{width:52px;height:52px}.mwp-jh-game-title{right:12px;font-size:29px}.mwp-jh-wide{gap:10px;padding:11px}.mwp-jh-wide .mwp-jh-tile-meta{font-size:7px;letter-spacing:.06em}.mwp-jh-nav{font-size:6.8px;letter-spacing:0}}
 @media(prefers-reduced-motion:reduce){.homepage-flow.active{animation:none}}
 
 /* MWP Application Settings + classic vinyl audio player */
@@ -715,7 +662,7 @@ html,body{background:#0d0f11}
 .mwp-record-head{display:flex;justify-content:space-between;gap:10px;align-items:center}
 .mwp-record-head strong{min-width:0}
 .mwp-record-head em{font:700 8px Arial,sans-serif;font-style:normal;letter-spacing:.14em;padding:4px 7px;border:1px solid #8d949977;color:#c8cdd0}
-.mwp-record-head em.dev{border-color:#a93a2c;color:#e07a68}
+.mwp-record-head em.dev{border-color:#8d9499;color:#dfe3e5}
 .mwp-profile-actions button,.mwp-profile-button{min-height:44px;border:1px solid #8d9499;background:linear-gradient(180deg,#34393e,#121416);color:#f2f3f3}
 .mwp-profile-field label{color:#aab1b5}.mwp-profile-field input{border:1px solid #50565b;background:#07080a;color:#eef0f1;font-size:16px}
 .korz-dialog{border:1px solid #8d9499;background:linear-gradient(145deg,#272b2f,#0e1012);color:#dfe2e3}
@@ -723,7 +670,6 @@ html,body{background:#0d0f11}
 .korz-actions button{min-height:44px;border:1px solid #8d9499;background:#2a2f33;color:#f2f3f3}.korz-actions button.secondary{color:#c8cdd0;background:transparent}
 /* Coming soon, shown once the game gate is passed */
 .game-gate-soon{text-align:center}
-.game-gate-soon-seal{display:inline-grid;place-items:center;width:52px;height:52px;margin-bottom:10px;border:2px solid #a93a2c;color:#a93a2c;font:24px Georgia,"Noto Serif CJK SC",serif;transform:rotate(-5deg)}
 .game-gate-soon .game-gate-tiny{line-height:1.7}
 .game-gate-soon-actions{display:flex;flex-wrap:wrap;justify-content:center;gap:8px;margin-top:16px}
 .game-gate-soon-actions button{min-height:44px}
@@ -731,8 +677,6 @@ html,body{background:#0d0f11}
 html{-webkit-tap-highlight-color:transparent;-webkit-text-size-adjust:100%}
 button,[role=button],.mwp-jh-tile,.mwp-jh-nav{-webkit-tap-highlight-color:transparent;-webkit-touch-callout:none;-webkit-user-select:none;user-select:none;touch-action:manipulation}
 .mwp-jh-nav,.mwp-jh-back,.game-gate-back,.game-gate-back-panel,.game-gate-action,.mwp-profile-back,.mwp-profile-actions button,.mwp-settings-back,.mwp-placeholder-back,.korz-actions button,.auth-error-close{transition:transform .38s cubic-bezier(.32,.72,0,1),opacity .2s ease,background-color .2s ease}
-.mwp-jh-nav:active,.mwp-jh-back:active,.game-gate-back:active,.game-gate-back-panel:active,.game-gate-action:active,.mwp-profile-back:active,.mwp-profile-actions button:active,.mwp-settings-back:active,.mwp-placeholder-back:active,.korz-actions button:active,.auth-error-close:active{transform:scale(.95);opacity:.82;transition-duration:.08s}
-.mwp-jh-tile:active{transition-duration:.08s}
 /* 44pt minimum touch targets */
 .mwp-jh-back,.game-gate-back,.game-gate-back-panel,.mwp-settings-back,.mwp-placeholder-back,.mwp-profile-back,.game-gate-action,.korz-actions button,.auth-error-close{min-height:44px;min-width:44px}
 .game-gate-back-panel{display:inline-flex;align-items:center;padding-right:14px}
@@ -752,7 +696,7 @@ button,[role=button],.mwp-jh-tile,.mwp-jh-nav{-webkit-tap-highlight-color:transp
 /* Homepage banner showcase: sits in the slot of the old Application Settings tile, same size */
 .mwp-showcase{grid-column:1/-1;position:relative;height:70px}
 .mwp-sc-viewport{position:absolute;inset:0;overflow:hidden;border-radius:6px;border:1px solid #7b8388;background:#050506;box-shadow:0 10px 26px #000a,inset 0 0 0 1px #ffffff0d;touch-action:pan-y;cursor:grab;contain:paint;outline:none}
-.mwp-sc-viewport:active{cursor:grabbing}.mwp-sc-viewport:focus-visible{box-shadow:0 0 0 2px #e8ebec,0 10px 26px #000a}
+.mwp-sc-viewport.is-grabbing{cursor:grabbing}.mwp-sc-viewport:focus-visible{box-shadow:0 0 0 2px #e8ebec,0 10px 26px #000a}
 .mwp-sc-slide{position:absolute;inset:0;margin:0;will-change:transform;backface-visibility:hidden}
 .mwp-sc-slide img{display:block;width:100%;height:100%;object-fit:cover;object-position:var(--px,50%) var(--py-a,30%);pointer-events:none;-webkit-user-drag:none;user-select:none;animation:mwp-sc-pan 13s ease-in-out infinite alternate}
 .mwp-sc-slide.one{--px:62%;--py-a:34%;--py-b:62%}.mwp-sc-slide.two{--px:50%;--py-a:14%;--py-b:70%}
@@ -772,6 +716,66 @@ button,[role=button],.mwp-jh-tile,.mwp-jh-nav{-webkit-tap-highlight-color:transp
 .mwp-sc-close{position:absolute;top:max(14px,env(safe-area-inset-top));right:14px;width:44px;height:44px;border-radius:22px;border:1px solid #8d949988;background:#121416e6;color:#eef0f1;font:18px Arial,sans-serif;display:grid;place-items:center;z-index:2}
 .mwp-sc-hint{margin:14px 0 0;text-align:center;color:#8f979c;font:10px Arial,sans-serif;letter-spacing:.14em}
 .mwp-jh-game .mwp-jh-kicker{position:absolute;left:20px;top:27px;z-index:2;max-width:calc(100% - 40px);overflow:hidden;text-overflow:clip}
+/* Squircle geometry: one radius scale, concentric nesting (inner radius = outer radius - padding) */
+:root{--r-xl:24px;--r-lg:18px;--r-md:14px;--r-sm:10px;--spring:cubic-bezier(.32,.72,0,1)}
+@supports (corner-shape:squircle){.mwp-jh-tile,.mwp-showcase,.mwp-sc-viewport,.mwp-jh-nav,.mwp-jh-dock,.mwp-jh-back,.mwp-jh-seat,.mwp-profile-card,.mwp-profile-back,.mwp-profile-actions button,.korz-dialog,.korz-actions button,.game-gate-panel,.game-gate-choice,.game-gate-action,.game-gate-back,.game-gate-back-panel,.mwp-sc-viewer .mwp-sc-scroll img,.mwp-placeholder-card,.continue,.ml-altar{corner-shape:squircle}}
+.mwp-jh-tile{border-radius:var(--r-lg)}
+.mwp-jh-tile:before{inset:9px}
+.mwp-sc-viewport{border-radius:var(--r-lg)}
+.mwp-showcase:after{border-radius:calc(var(--r-lg) - 1px)}
+.mwp-jh-seat{border-radius:50%}
+.mwp-jh-dock{border-radius:var(--r-xl) var(--r-xl) 0 0}
+.mwp-jh-nav{border-radius:var(--r-md)}
+.mwp-jh-back{border-radius:var(--r-md)}
+.mwp-profile-card{border-radius:var(--r-lg)}
+.mwp-profile-back,.mwp-profile-actions button,.korz-actions button,.game-gate-back,.game-gate-back-panel{border-radius:var(--r-md)}
+.game-gate-panel{border-radius:var(--r-lg)}
+.game-gate-choice{border-radius:calc(var(--r-lg) - 6px)}
+.game-gate-action,.continue{border-radius:var(--r-md)}
+.korz-dialog{border-radius:var(--r-xl) var(--r-xl) 0 0}
+/* Homepage action row: Merz Community alone for players; Community and Database side by side for developers */
+.mwp-jh-row{grid-column:1/-1;display:grid;grid-template-columns:minmax(0,1fr);gap:9px}
+.homepage-flow.is-developer .mwp-jh-row{grid-template-columns:repeat(2,minmax(0,1fr))}
+.mwp-jh-row .mwp-jh-wide{grid-column:auto;height:70px;min-height:70px;width:100%}
+.homepage-flow.is-developer .mwp-jh-row .mwp-jh-wide{gap:9px;padding:10px 11px}
+.homepage-flow.is-developer .mwp-jh-row .mwp-jh-seat{width:34px;height:34px}
+.homepage-flow.is-developer .mwp-jh-row .mwp-jh-seat .wx-icon{width:21px;height:21px}
+.homepage-flow.is-developer .mwp-jh-row .mwp-jh-arrow{display:none}
+.mwp-jh-row .mwp-jh-tile-title,.mwp-jh-row .mwp-jh-tile-meta{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.mwp-jh-row .mwp-jh-tile-meta{font-size:7px;letter-spacing:.08em}
+.mwp-showcase{margin-top:11px}
+/* Tactile press language: instant tone shift and compression on touch-down, spring back on release */
+.mwp-jh-tile,.mwp-jh-nav,.mwp-jh-back,.game-gate-action,.game-gate-choice,.game-gate-back,.game-gate-back-panel,.mwp-profile-back,.mwp-profile-actions button,.mwp-settings-back,.mwp-placeholder-back,.korz-actions button,.auth-error-close,.continue,.mwp-sc-close,.mwp-sc-dot{transition:transform .42s var(--spring),filter .34s ease,opacity .24s ease,box-shadow .34s ease,border-color .2s ease,background-color .2s ease}
+button.is-pressed,[role=button].is-pressed{filter:brightness(1.16);transition-duration:.07s,.07s,.07s,.07s,.07s,.07s}
+.mwp-jh-tile.is-pressed{transform:scale(.972);box-shadow:0 2px 8px #0009,inset 0 0 0 1px #ffffff1f}
+.mwp-jh-nav.is-pressed,.mwp-jh-back.is-pressed,.game-gate-action.is-pressed,.game-gate-choice.is-pressed,.game-gate-back.is-pressed,.game-gate-back-panel.is-pressed,.mwp-profile-back.is-pressed,.mwp-profile-actions button.is-pressed,.mwp-settings-back.is-pressed,.mwp-placeholder-back.is-pressed,.korz-actions button.is-pressed,.auth-error-close.is-pressed,.continue.is-pressed,.mwp-sc-close.is-pressed{transform:scale(.95)}
+.mwp-jh-nav.is-pressed i{transform:scale(.9)}
+/* Cultivation loader: one screen for the app login and the game gate. The nine rings are the nine realms. */
+.gate #card-stage,.gate #login-panel,.gate .top-ornament,.gate .language{transition:opacity .45s ease}
+.gate.is-loading #card-stage,.gate.is-loading #login-panel,.gate.is-loading .top-ornament,.gate.is-loading .language{opacity:0;visibility:hidden;pointer-events:none;transition:opacity .45s ease,visibility 0s .45s}
+.mwp-loader{display:none;position:fixed;inset:0;z-index:92;pointer-events:none;color:#eef0ec;font-family:"Noto Serif CJK SC","Songti SC",Georgia,serif}
+.mwp-loader.on{display:block}
+.ml-veil{position:absolute;inset:0;background:radial-gradient(120% 64% at 50% 108%,rgba(9,11,12,.6),rgba(9,11,12,0) 64%);opacity:0;transition:opacity .9s ease}
+.ml-altar{position:absolute;left:16px;right:16px;bottom:max(16px,env(safe-area-inset-bottom));max-width:400px;margin:0 auto;padding:16px 18px 18px;border-radius:var(--r-xl);background:linear-gradient(172deg,rgba(37,41,44,.95),rgba(10,12,13,.97));border:1px solid #ffffff24;box-shadow:0 22px 60px #000a,inset 0 1px 0 #ffffff1c;pointer-events:auto;touch-action:none;-webkit-user-select:none;user-select:none;opacity:0;transform:translateY(46px) scale(.97);transition:opacity .7s ease,transform .9s var(--spring),filter .7s ease}
+.mwp-loader.in .ml-veil{opacity:1}
+.mwp-loader.in .ml-altar{opacity:1;transform:none}
+.mwp-loader.out .ml-veil{opacity:0}
+.mwp-loader.out .ml-altar{opacity:0;transform:translateY(64px) scale(.92);filter:blur(5px);transition-duration:.8s}
+.ml-realm{display:flex;align-items:baseline;gap:12px}
+.ml-realm-zh{font-size:34px;line-height:1;letter-spacing:.08em;color:#f4f5f1;transition:opacity .22s ease,transform .22s ease}
+.ml-realm-en{flex:1;min-width:0;font:12px/1.2 system-ui,sans-serif;color:#aab2b6;transition:opacity .22s ease}
+.ml-realm-no{font:italic 13px Georgia,serif;letter-spacing:.06em;color:#8f989c}
+.ml-realm.swap .ml-realm-zh{opacity:0;transform:translateY(6px)}
+.ml-realm.swap .ml-realm-en{opacity:0}
+.ml-canvas{display:block;width:232px;height:232px;margin:4px auto 0;touch-action:none}
+.ml-readout{display:flex;align-items:baseline;gap:10px;margin-top:4px}
+.ml-status{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font:12px system-ui,sans-serif;color:#c6cccf}
+.ml-pct{font:400 24px/1 Georgia,serif;font-variant-numeric:tabular-nums}
+.ml-pct-unit{margin-left:2px;font:normal 11px system-ui,sans-serif;color:#8f989c}
+.ml-bar{position:relative;height:6px;margin-top:10px;border-radius:3px;background:#ffffff1f}
+.ml-bar-fill{position:absolute;left:0;top:0;bottom:0;width:0;border-radius:3px;background:linear-gradient(90deg,#7a231b,#d9503f 70%,#f08a73);box-shadow:0 0 14px #d9503f99}
+.ml-hint{margin:12px 0 0;text-align:center;font:11px system-ui,sans-serif;color:#7f888c;transition:opacity .6s ease}
+.ml-hint.gone{opacity:0}
 </style>
 </head>
 <body>
@@ -809,60 +813,151 @@ button,[role=button],.mwp-jh-tile,.mwp-jh-nav{-webkit-tap-highlight-color:transp
 <button class="continue" id="continue" type="button">CONTINUE</button>
 <p class="status" id="status" aria-live="polite">Choose an account type</p>
 
-<div class="cultivation-loader" id="cultivation-loader" aria-hidden="true">
-<svg class="cultivation-svg" viewBox="0 0 1000 154" role="img" aria-label="Chibi cultivator running and jumping across uneven stepping stones">
-<defs>
- <linearGradient id="cultivation-stone-side" x1="0" y1="0" x2="0" y2="1"><stop stop-color="#746d52"/><stop offset="1" stop-color="#374743"/></linearGradient>
-</defs>
-<g id="cultivation-stones">
- <g class="cultivation-stone" data-from="0" data-to="7"><path d="M30 102H95.8L101 112H30Z" fill="url(#cultivation-stone-side)"/><path class="stone-top" d="M30 102H95.8L92 95H34Z"/></g>
- <g class="cultivation-stone" data-from="7" data-to="14"><path d="M95.8 94H161.6L166.6 104H95.8Z" fill="url(#cultivation-stone-side)"/><path class="stone-top" d="M95.8 94H161.6L157.6 87H99.8Z"/></g>
- <g class="cultivation-stone" data-from="14" data-to="21"><path d="M161.6 102H227.4L232.4 112H161.6Z" fill="url(#cultivation-stone-side)"/><path class="stone-top" d="M161.6 102H227.4L223.4 95H165.6Z"/></g>
- <g class="cultivation-stone" data-from="26" data-to="33"><path d="M274.4 88H340.2L345.2 98H274.4Z" fill="url(#cultivation-stone-side)"/><path class="stone-top" d="M274.4 88H340.2L336.2 81H278.4Z"/></g>
- <g class="cultivation-stone" data-from="33" data-to="40"><path d="M340.2 96H406L411 106H340.2Z" fill="url(#cultivation-stone-side)"/><path class="stone-top" d="M340.2 96H406L402 89H344.2Z"/></g>
- <g class="cultivation-stone" data-from="40" data-to="47"><path d="M406 84H471.8L476.8 94H406Z" fill="url(#cultivation-stone-side)"/><path class="stone-top" d="M406 84H471.8L467.8 77H410Z"/></g>
- <g class="cultivation-stone" data-from="52" data-to="59"><path d="M518.8 98H584.6L589.6 108H518.8Z" fill="url(#cultivation-stone-side)"/><path class="stone-top" d="M518.8 98H584.6L580.6 91H522.8Z"/></g>
- <g class="cultivation-stone" data-from="59" data-to="66"><path d="M584.6 89H650.4L655.4 99H584.6Z" fill="url(#cultivation-stone-side)"/><path class="stone-top" d="M584.6 89H650.4L646.4 82H588.6Z"/></g>
- <g class="cultivation-stone" data-from="66" data-to="73"><path d="M650.4 77H716.2L721.2 87H650.4Z" fill="url(#cultivation-stone-side)"/><path class="stone-top" d="M650.4 77H716.2L712.2 70H654.4Z"/></g>
- <g class="cultivation-stone" data-from="78" data-to="85"><path d="M763.2 91H829L834 101H763.2Z" fill="url(#cultivation-stone-side)"/><path class="stone-top" d="M763.2 91H829L825 84H767.2Z"/></g>
- <g class="cultivation-stone" data-from="85" data-to="92"><path d="M829 102H894.8L899.8 112H829Z" fill="url(#cultivation-stone-side)"/><path class="stone-top" d="M829 102H894.8L890.8 95H833Z"/></g>
- <g class="cultivation-stone" data-from="92" data-to="100"><path d="M894.8 86H970L975 96H894.8Z" fill="url(#cultivation-stone-side)"/><path class="stone-top" d="M894.8 86H970L966 79H898.8Z"/></g>
-</g>
-<g fill="#d6d16b" opacity=".7">
- <path d="M241 65l3-8 3 8 8 3-8 3-3 8-3-8-8-3Z"/>
- <path d="M486 54l2-6 2 6 6 2-6 2-2 6-2-6-6-2Z"/>
- <path d="M740 65l3-8 3 8 8 3-8 3-3 8-3-8-8-3Z"/>
-</g>
-<g id="cultivation-runner" transform="translate(30 102)">
- <g class="chibi-character">
-  <ellipse cx="0" cy="1.5" rx="11" ry="2.8" fill="#19272a" opacity=".35"/>
-  <g class="chibi-left-leg"><path d="M-5-14L-7-4" fill="none" stroke="#263b3d" stroke-width="4.2" stroke-linecap="round"/><path d="M-8-4q-6 1-6 4 0 2 8 2l3-2-1-4Z" fill="#34363a" stroke="#d6d16b" stroke-width=".8"/></g>
-  <g class="chibi-right-leg"><path d="M5-14L7-4" fill="none" stroke="#263b3d" stroke-width="4.2" stroke-linecap="round"/><path d="M5-4q6 1 7 4 0 2-8 2l-3-2 1-4Z" fill="#34363a" stroke="#d6d16b" stroke-width=".8"/></g>
-  <path d="M-8-31Q0-35 8-31L12-8Q1-4-12-8Z" fill="#25474a" stroke="#172c31" stroke-width="1.4"/>
-  <path d="M-7-29Q0-26 7-29L8-10H-8Z" fill="#3a6560"/>
-  <path d="M-8-18Q0-14 8-18" fill="none" stroke="#d6d16b" stroke-width="1.4"/>
-  <path d="M-4-23L0-9 4-23" fill="none" stroke="#f0d9a1" stroke-width="1.2"/>
-  <g class="chibi-left-arm"><path d="M-7-29Q-15-25-13-15" fill="none" stroke="#25474a" stroke-width="5" stroke-linecap="round"/><circle cx="-13" cy="-14" r="3.2" fill="#f0caa6"/></g>
-  <g class="chibi-right-arm"><path d="M7-29Q15-25 13-15" fill="none" stroke="#25474a" stroke-width="5" stroke-linecap="round"/><circle cx="13" cy="-14" r="3.2" fill="#f0caa6"/></g>
-  <path class="chibi-sash" d="M7-26Q16-22 20-12L16-10Q12-18 5-19Z" fill="#a8483b" stroke="#71352f" stroke-width=".8"/>
-  <path d="M-10-41Q-12-54 0-56Q12-54 10-41L9-33Q0-29-9-33Z" fill="#282c30" stroke="#161f25" stroke-width="1.3"/>
-  <ellipse cx="0" cy="-41" rx="10.5" ry="11.5" fill="#f0caa6" stroke="#9d725b" stroke-width=".8"/>
-  <path d="M-10-44Q-12-57-1-59Q10-58 11-45L7-48Q1-44-3-48L-8-45Z" fill="#222b30"/>
-  <path d="M-4-53Q1-61 7-56Q11-53 8-49" fill="none" stroke="#222b30" stroke-width="3.2" stroke-linecap="round"/>
-  <circle cx="7" cy="-61" r="3.8" fill="#283137" stroke="#d6d16b" stroke-width=".7"/>
-  <path d="M-10-47Q0-50 10-47" fill="none" stroke="#d6d16b" stroke-width="1.3"/>
-  <circle cx="-3.5" cy="-41" r="1.05" fill="#253239"/><circle cx="3.5" cy="-41" r="1.05" fill="#253239"/>
-  <path d="M-2-36Q0-34 2-36" fill="none" stroke="#a45e54" stroke-width=".8" stroke-linecap="round"/>
-  <path d="M-10-33Q0-29 10-33" fill="none" stroke="#f4e6c4" stroke-width="1.1"/>
- </g>
-</g>
-</svg>
+
+</section>
+</section>
+
+
+
+<div class="mwp-loader" id="mwp-loader" aria-hidden="true">
+ <div class="ml-veil"></div>
+ <section class="ml-altar" id="ml-altar" role="progressbar" aria-label="Loading" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0">
+  <header class="ml-realm" id="ml-realm"><span class="ml-realm-zh" id="ml-realm-zh">练气</span><span class="ml-realm-en" id="ml-realm-en">Qi Refining</span><span class="ml-realm-no" id="ml-realm-no">I / IX</span></header>
+  <canvas class="ml-canvas" id="ml-canvas" aria-hidden="true"></canvas>
+  <div class="ml-readout"><span class="ml-status" id="ml-status" aria-live="polite"></span><span><b class="ml-pct" id="ml-pct">0</b><i class="ml-pct-unit">%</i></span></div>
+  <div class="ml-bar" aria-hidden="true"><span class="ml-bar-fill" id="ml-bar-fill"></span></div>
+  <p class="ml-hint" id="ml-hint">Touch the ring to draw in qi</p>
+ </section>
 </div>
+<script>
+/* MWPLoader — the cultivation loading screen. Progress is whatever the caller reports (real checks and tasks);
+   the display only ever chases it, so it never shows more than has actually happened. */
+(()=>{
+ const byId=id=>document.getElementById(id);
+ const root=byId('mwp-loader'),cv=byId('ml-canvas');if(!root||!cv)return;
+ const cx=cv.getContext('2d');if(!cx)return;
+ const REALMS=[['练气','Qi Refining'],['筑基','Foundation Building'],['金丹','Golden Core'],['元婴','Nascent Soul'],['化神','Spirit Transformation'],['炼虚','Void Refinement'],['合体','Body Integration'],['大乘','Great Vehicle'],['渡劫','Heavenly Tribulation']];
+ const ROMAN=['I','II','III','IV','V','VI','VII','VIII','IX'];
+ const S=232,C=S/2,R=92,TAU=Math.PI*2,SEG=TAU/9,GAP=.1;
+ const calm=!!(window.matchMedia&&matchMedia('(prefers-reduced-motion: reduce)').matches);
+ const clamp=(v,a=0,b=1)=>Math.max(a,Math.min(b,v));
+ const dpr=Math.min(2,window.devicePixelRatio||1);cv.width=cv.height=Math.round(S*dpr);
+ const els={zh:byId('ml-realm-zh'),en:byId('ml-realm-en'),no:byId('ml-realm-no'),box:byId('ml-realm'),status:byId('ml-status'),pct:byId('ml-pct'),fill:byId('ml-bar-fill'),altar:byId('ml-altar'),hint:byId('ml-hint')};
+ let on=false,raf=0,last=0,shownAt=0,hideTimer=0,hintTimer=0,lastTick=0,swapTimer=0;
+ let target=0,disp=0,rate=.3,minMs=0,finishing=false,flare=-1,flareDone=null,realm=-1,shownPct=-1;
+ let core=0,pull=0,ptr={x:C,y:C,down:false},ripples=[],waiters=[];
+ const haptic=()=>{const n=performance.now();if(n-lastTick<110)return;lastTick=n;try{window.MWPNative&&window.MWPNative.haptic&&window.MWPNative.haptic('tap')}catch(_){}};
 
-</section>
-</section>
+ /* qi motes: drift in from the outside, spiral to the core; a finger pulls them */
+ const mote=far=>{const a=Math.random()*TAU,r=far?R+14+Math.random()*34:20+Math.random()*(R+40);return{x:C+Math.cos(a)*r,y:C+Math.sin(a)*r,vx:0,vy:0,s:.7+Math.random()*1.5,red:Math.random()<.16}};
+ const motes=Array.from({length:calm?26:68},()=>mote(false));
 
+ function step(dt){
+  const g=(34+130*disp)*(calm?.5:1),sw=(24+30*disp)*(calm?.5:1),damp=Math.pow(.07,dt);
+  for(const m of motes){
+   const dx=C-m.x,dy=C-m.y,d=Math.hypot(dx,dy)||1;
+   let ax=dx/d*g-dy/d*sw,ay=dy/d*g+dx/d*sw;
+   if(ptr.down){const px=ptr.x-m.x,py=ptr.y-m.y,pd=Math.hypot(px,py)||1;if(pd<130){const f=60+420*(1-pd/130);ax+=px/pd*f;ay+=py/pd*f}}
+   m.vx=(m.vx+ax*dt)*damp;m.vy=(m.vy+ay*dt)*damp;m.x+=m.vx*dt;m.y+=m.vy*dt;
+   if(d<13){core=Math.min(1.4,core+.06*m.s);Object.assign(m,mote(true))}
+  }
+ }
 
+ function lotus(){
+  cx.lineWidth=1;cx.strokeStyle='rgba(238,240,236,.34)';cx.fillStyle='rgba(238,240,236,.09)';
+  for(let i=-3;i<=3;i++){cx.save();cx.translate(0,38);cx.rotate(i*.43);cx.beginPath();cx.moveTo(0,0);cx.quadraticCurveTo(9,-13,0,-28);cx.quadraticCurveTo(-9,-13,0,0);cx.fill();cx.stroke();cx.restore()}
+ }
+ function figure(t,glow){
+  cx.save();cx.translate(C,C+11);cx.scale(1,1+Math.sin(t*1.7)*.012);
+  cx.strokeStyle='rgba(255,230,196,'+(.12+.5*glow)+')';cx.lineWidth=1.4;cx.beginPath();cx.arc(0,-27,21,0,TAU);cx.stroke();
+  lotus();
+  const body=cx.createLinearGradient(0,-38,0,42);body.addColorStop(0,'rgba(245,246,242,.97)');body.addColorStop(1,'rgba(176,184,189,.92)');cx.fillStyle=body;
+  cx.beginPath();cx.moveTo(-40,33);cx.bezierCurveTo(-46,22,-30,16,-18,16);cx.lineTo(-13,-6);cx.bezierCurveTo(-17,-14,-12,-19,-7,-19);cx.lineTo(7,-19);cx.bezierCurveTo(12,-19,17,-14,13,-6);cx.lineTo(18,16);cx.bezierCurveTo(30,16,46,22,40,33);cx.bezierCurveTo(20,41,-20,41,-40,33);cx.closePath();cx.fill();
+  cx.strokeStyle='rgba(96,104,110,.55)';cx.lineWidth=1.3;cx.beginPath();cx.moveTo(-11,-14);cx.quadraticCurveTo(-24,2,-7,15);cx.lineTo(7,15);cx.quadraticCurveTo(24,2,11,-14);cx.moveTo(-7,15);cx.quadraticCurveTo(0,9,7,15);cx.stroke();
+  cx.fillStyle='#f6f7f3';cx.beginPath();cx.arc(0,-28,8.6,0,TAU);cx.fill();cx.beginPath();cx.arc(0,-39.5,3.2,0,TAU);cx.fill();
+  const cr=10+11*glow,cg=cx.createRadialGradient(0,2,0,0,2,cr);cg.addColorStop(0,'rgba(255,228,192,'+Math.min(1,.55+glow*.45)+')');cg.addColorStop(.38,'rgba(235,98,72,'+Math.min(1,.2+.55*glow)+')');cg.addColorStop(1,'rgba(235,98,72,0)');
+  cx.fillStyle=cg;cx.beginPath();cx.arc(0,2,cr,0,TAU);cx.fill();
+  cx.restore();
+ }
+
+ function draw(now){
+  const t=now/1000,k=cv.width/S,fl=flare>=0?clamp((now-flare)/1100):0,glow=clamp(.22+.5*disp+.3*pull+core*.22+fl*.8,0,1.6);
+  cx.setTransform(k,0,0,k,0,0);cx.clearRect(0,0,S,S);
+  const g=cx.createRadialGradient(C,C,6,C,C,R+28);g.addColorStop(0,'rgba(217,80,63,'+(.2*glow)+')');g.addColorStop(.62,'rgba(217,80,63,'+(.06*glow)+')');g.addColorStop(1,'rgba(217,80,63,0)');cx.fillStyle=g;cx.beginPath();cx.arc(C,C,R+28,0,TAU);cx.fill();
+  cx.lineWidth=1;cx.strokeStyle='rgba(238,240,236,'+(.08+.26*disp+.3*fl)+')';cx.beginPath();cx.arc(C,C,R-17,0,TAU);cx.stroke();
+  cx.lineCap='round';cx.lineWidth=7;
+  const w=Math.round(224+31*fl),gg=Math.round(88+150*fl),b=Math.round(63+150*fl);
+  for(let i=0;i<9;i++){
+   const a0=-Math.PI/2+i*SEG+GAP/2,a1=a0+SEG-GAP,f=clamp(disp*9-i);
+   cx.shadowBlur=0;cx.strokeStyle='rgba(238,240,236,.13)';cx.beginPath();cx.arc(C,C,R,a0,a1);cx.stroke();
+   if(f>0){cx.shadowColor='rgba(226,96,75,.85)';cx.shadowBlur=10;cx.strokeStyle='rgb('+w+','+gg+','+b+')';cx.beginPath();cx.arc(C,C,R,a0,a0+(a1-a0)*f);cx.stroke();cx.shadowBlur=0}
+   const ta=a0-GAP/2+GAP/2;cx.fillStyle=disp*9>i?'rgba(255,236,214,.92)':'rgba(238,240,236,.28)';cx.beginPath();cx.arc(C+Math.cos(a0)*(R+14),C+Math.sin(a0)*(R+14),1.7,0,TAU);cx.fill();
+  }
+  if(disp<1){const j=Math.min(8,Math.floor(disp*9)),a=-Math.PI/2+j*SEG+GAP/2+(SEG-GAP)*(disp*9-j),hx=C+Math.cos(a)*R,hy=C+Math.sin(a)*R,hg=cx.createRadialGradient(hx,hy,0,hx,hy,11);hg.addColorStop(0,'rgba(255,244,230,.95)');hg.addColorStop(1,'rgba(255,170,140,0)');cx.fillStyle=hg;cx.beginPath();cx.arc(hx,hy,11,0,TAU);cx.fill()}
+  figure(t,glow);
+  for(const m of motes){const d=Math.hypot(m.x-C,m.y-C),a=clamp(1-(d-14)/150)*.85+.12;
+   cx.strokeStyle=m.red?'rgba(244,128,102,'+a*.7+')':'rgba(238,240,232,'+a*.6+')';cx.lineWidth=m.s*.6;cx.beginPath();cx.moveTo(m.x,m.y);cx.lineTo(m.x-m.vx*.032,m.y-m.vy*.032);cx.stroke();
+   cx.fillStyle=m.red?'rgba(244,128,102,'+a+')':'rgba(238,240,232,'+a+')';cx.beginPath();cx.arc(m.x,m.y,m.s,0,TAU);cx.fill()}
+  ripples=ripples.filter(r=>now-r.t<700);
+  for(const r of ripples){const q=(now-r.t)/700;cx.strokeStyle='rgba(255,236,214,'+(.55*(1-q))+')';cx.lineWidth=1.4;cx.beginPath();cx.arc(r.x,r.y,6+q*44,0,TAU);cx.stroke()}
+  if(fl>0){cx.strokeStyle='rgba(255,244,232,'+(.8*(1-fl))+')';cx.lineWidth=2+3*(1-fl);cx.beginPath();cx.arc(C,C,R+fl*70,0,TAU);cx.stroke()}
+ }
+
+ function setRealm(i){
+  if(i===realm)return;const first=realm<0;realm=i;
+  const apply=()=>{els.zh.textContent=REALMS[i][0];els.en.textContent=REALMS[i][1];els.no.textContent=ROMAN[i]+' / IX'};
+  clearTimeout(swapTimer);
+  if(first||calm){apply();els.box.classList.remove('swap')}
+  else{els.box.classList.add('swap');swapTimer=setTimeout(()=>{apply();els.box.classList.remove('swap')},210);haptic()}
+ }
+
+ function frame(now){
+  raf=requestAnimationFrame(frame);
+  const dt=Math.min(.05,Math.max(0,(now-last)/1000));last=now;
+  const allowed=minMs>0?Math.min(target,(now-shownAt)/minMs):target,gap=allowed-disp;
+  if(gap>0)disp=gap<.0008?allowed:disp+Math.min(gap,Math.min(rate,Math.max(gap*3,.14))*dt);
+  pull+=((ptr.down?1:0)-pull)*Math.min(1,dt*6);core*=Math.pow(.2,dt);
+  const p=Math.round(disp*100);
+  if(p!==shownPct){shownPct=p;els.pct.textContent=p;els.fill.style.width=(disp*100)+'%';els.altar.setAttribute('aria-valuenow',p)}else els.fill.style.width=(disp*100)+'%';
+  setRealm(disp>=.9995?8:Math.min(8,Math.floor(disp*9)));
+  if(waiters.length){waiters=waiters.filter(w=>{if(disp>=w.p-.0005){w.r();return false}return true})}
+  if(finishing&&disp>=.9995&&flare<0){flare=now;haptic();els.status.textContent=els.status.dataset.final||els.status.textContent}
+  if(flare>=0&&flareDone&&now-flare>1100){const r=flareDone;flareDone=null;r()}
+  step(dt);draw(now);
+ }
+ function start(){if(raf)return;last=performance.now();raf=requestAnimationFrame(frame)}
+ function stop(){if(raf){cancelAnimationFrame(raf);raf=0}}
+ function flushWaiters(){const w=waiters;waiters=[];w.forEach(x=>x.r());if(flareDone){const r=flareDone;flareDone=null;r()}}
+
+ const at=e=>{const r=cv.getBoundingClientRect();return{x:(e.clientX-r.left)*S/r.width,y:(e.clientY-r.top)*S/r.height}};
+ cv.addEventListener('pointerdown',e=>{const p=at(e);ptr.x=p.x;ptr.y=p.y;ptr.down=true;ripples.push({x:p.x,y:p.y,t:performance.now()});core=Math.min(1.4,core+.35);haptic();els.hint.classList.add('gone');try{cv.setPointerCapture(e.pointerId)}catch(_){}});
+ cv.addEventListener('pointermove',e=>{if(!ptr.down)return;const p=at(e);ptr.x=p.x;ptr.y=p.y});
+ const up=()=>{ptr.down=false};cv.addEventListener('pointerup',up);cv.addEventListener('pointercancel',up);cv.addEventListener('lostpointercapture',up);
+
+ window.MWPLoader={
+  show(o={}){
+   clearTimeout(hideTimer);clearTimeout(hintTimer);flushWaiters();
+   target=0;disp=0;shownPct=-1;rate=o.rate||.3;minMs=o.minMs||0;finishing=false;flare=-1;flareDone=null;realm=-1;core=0;pull=0;ptr.down=false;ripples=[];
+   els.status.textContent=o.label||'';els.status.dataset.final='';els.hint.classList.remove('gone');
+   root.classList.remove('out');root.classList.add('on');root.setAttribute('aria-hidden','false');on=true;shownAt=performance.now();
+   requestAnimationFrame(()=>requestAnimationFrame(()=>root.classList.add('in')));
+   hintTimer=setTimeout(()=>els.hint.classList.add('gone'),5200);
+   start();
+  },
+  set(p,text){target=Math.max(target,clamp(p));if(text!==undefined)els.status.textContent=text},
+  reached(p){return new Promise(r=>{if(!on||disp>=p-.0005)r();else waiters.push({p,r})})},
+  finish(text){return new Promise(r=>{if(!on){r();return}finishing=true;target=1;if(text!==undefined){els.status.textContent=text;els.status.dataset.final=text}flareDone=r})},
+  hide(instant){
+   clearTimeout(hintTimer);flushWaiters();on=false;
+   if(instant){clearTimeout(hideTimer);root.classList.remove('on','in','out');root.setAttribute('aria-hidden','true');stop();return}
+   root.classList.remove('in');root.classList.add('out');clearTimeout(hideTimer);
+   hideTimer=setTimeout(()=>{root.classList.remove('on','out');root.setAttribute('aria-hidden','true');stop()},850);
+  },
+  collapse(){window.MWPLoader.hide(false);return new Promise(r=>setTimeout(r,850))},
+  busy(){return on}
+ };
+})();
+</script>
 
 <div class="auth-error-overlay" id="auth-error" aria-hidden="true">
  <section class="auth-error-card" role="alertdialog" aria-modal="true" aria-labelledby="auth-error-title" aria-describedby="auth-error-message">
@@ -879,7 +974,7 @@ button,[role=button],.mwp-jh-tile,.mwp-jh-nav{-webkit-tap-highlight-color:transp
  <symbol id="wx-gate" viewBox="0 0 32 32"><path fill="currentColor" d="M2.5 8.5C6 11 9.5 9.5 12 6.5H20C22.500 9.5 26 11 29.500 8.500L27.500 13H4.5Z"/><path d="M13.500 6.500V3.500H18.500V6.500M7 17H25M9 13V28M23 13V28M13 28V23C13 19.500 19 19.500 19 23V28M5.5 28.500H26.500"/></symbol>
  <symbol id="wx-swords" viewBox="0 0 32 32"><path d="M3.500 3.500L8.500 5L21 18.500L18.500 21L5 8.500ZM28.500 3.500L23.500 5L11 18.500L13.500 21L27 8.500Z"/><path d="M6 6L19.500 19.500M26 6L12.500 19.500" stroke-width=".7"/><path d="M16.500 23.500Q20 20.500 23.500 16.500M15.500 23.500Q12 20.500 8.500 16.500" stroke-width="2.200"/><path d="M20.500 20.500L25.500 25.500M11.500 20.500L6.500 25.500" stroke-width="2.200"/><circle cx="27" cy="27" r="1.700"/><circle cx="5" cy="27" r="1.700"/><path d="M27 28.700Q26 30.500 23.500 30.500M5 28.700Q6 30.500 8.500 30.500" stroke-width="1"/></symbol>
  <symbol id="wx-book" viewBox="0 0 32 32"><path d="M7 3.500H26V28.500H7ZM11.500 3.500V28.500M7 8H11.500M7 13.500H11.500M7 19H11.500M7 24.500H11.500M16 7H22V20H16ZM19 10V17"/><path d="M15 24.500H23" stroke-width="1"/></symbol>
- <symbol id="wx-hero" viewBox="0 0 32 32"><path fill="currentColor" d="M2.500 13.500L16 3.500L29.500 13.500C24 16.500 8 16.500 2.500 13.500Z"/><path d="M11 16.500C11 20.500 13 23 16 23S21 20.500 21 16.500M4.500 29C6 25 9 23.500 12.500 22.500L16 27L19.500 22.500C23 23.500 26 25 27.500 29M16 27V29"/></symbol>
+ <symbol id="wx-assembly" viewBox="0 0 32 32"><circle cx="16" cy="9.500" r="3.600"/><path d="M9.500 24C9.800 19.500 12.500 16.800 16 16.800S22.200 19.500 22.500 24"/><circle cx="6.500" cy="13.500" r="2.500"/><path d="M2.500 23C2.700 19.800 4.400 18 6.500 18C7.500 18 8.300 18.300 9 18.900"/><circle cx="25.500" cy="13.500" r="2.500"/><path d="M29.500 23C29.300 19.800 27.600 18 25.500 18C24.500 18 23.700 18.300 23 18.900"/><path d="M5 28H27"/></symbol><symbol id="wx-hero" viewBox="0 0 32 32"><path fill="currentColor" d="M2.500 13.500L16 3.500L29.500 13.500C24 16.500 8 16.500 2.500 13.500Z"/><path d="M11 16.500C11 20.500 13 23 16 23S21 20.500 21 16.500M4.500 29C6 25 9 23.500 12.500 22.500L16 27L19.500 22.500C23 23.500 26 25 27.500 29M16 27V29"/></symbol>
  <symbol id="wx-bagua" viewBox="0 0 32 32"><path d="M10.500 2.500H21.500L29.500 10.500V21.500L21.500 29.500H10.500L2.500 21.500V10.500Z"/><circle cx="16" cy="16" r="6.500"/><path fill="currentColor" stroke="none" d="M16 9.500A6.500 6.500 0 0 0 16 22.500C12.500 22.500 12.500 16 16 16S19.500 9.500 16 9.500Z"/><path d="M12.500 5.500H19.500M12.500 26.500H15M17 26.500H19.500M5.500 12.500V19.500M26.500 12.500V15M26.500 17V19.500" stroke-width="1.700"/></symbol>
  <symbol id="wx-lantern" viewBox="0 0 32 32"><path d="M16 1.500V5.500M11.500 8.500C4.500 11.500 4.500 20.500 11.500 23.500H20.500C27.500 20.500 27.500 11.500 20.500 8.500M16 8.500V23.500M12.500 8.500C9.500 13 9.500 19 12.500 23.500M19.500 8.500C22.500 13 22.500 19 19.500 23.500M16 26.500V30.500M13.500 26.500L12.500 29.500M18.500 26.500L19.500 29.500"/><path fill="currentColor" d="M11 5.500H21V8.500H11ZM12 23.500H20V26.500H12Z"/></symbol>
  <symbol id="wx-scroll" viewBox="0 0 32 32"><path d="M7 7.500H25V24.500H7ZM11.500 7.500V24.500M16 7.500V24.500M20.500 7.500V24.500"/><path d="M7 11.500H25M7 20.500H25" stroke-width=".9"/><path d="M5 5V27M27 5V27" stroke-width="3"/><path d="M5 2V3M27 2V3M5 29V30M27 29V30"/></symbol>
@@ -900,13 +995,13 @@ button,[role=button],.mwp-jh-tile,.mwp-jh-nav{-webkit-tap-highlight-color:transp
  </div>
  <div class="mwp-jh-content">
   <header class="mwp-jh-topbar"><span class="mwp-jh-brand"><img src="mystical_jade_grimoire.webp" alt="">MWP · 江湖录</span><button class="mwp-jh-back" id="toggle-floating-bubble" type="button" aria-label="Toggle Floating Bubble" aria-pressed="false">FLOATING BUBBLE ↗</button></header>
-  <section class="mwp-jh-hero"><span class="mwp-jh-side">一入江湖 · 岁月催人</span><span class="mwp-jh-seal">侠</span><p class="mwp-jh-eyebrow">THE WORLD BEYOND THE GATE</p><h1 class="mwp-jh-title">江湖</h1><p class="mwp-jh-subtitle">A PATH WITHOUT END</p></section>
+  <section class="mwp-jh-hero"><span class="mwp-jh-side">一入江湖 · 岁月催人</span><p class="mwp-jh-eyebrow">THE WORLD BEYOND THE GATE</p><h1 class="mwp-jh-title">江湖</h1><p class="mwp-jh-subtitle">A PATH WITHOUT END</p></section>
   <div class="mwp-jh-divider">SELECT YOUR DESTINY</div>
   <section class="mwp-jh-grid" aria-label="Application menu">
    <button class="mwp-jh-tile mwp-jh-game" type="button" data-home-entry="game"><svg class="mwp-jh-peaks" viewBox="0 0 200 120" preserveAspectRatio="none" aria-hidden="true"><path fill="#4b5257" opacity=".55" d="M0 84L28 46L44 62L70 18L98 66L120 42L142 70L168 30L200 72V120H0Z"/><path fill="#08090a" d="M0 108L34 72L56 90L88 52L112 94L146 70L170 92L200 66V120H0Z"/></svg><span class="mwp-jh-kicker">山门 · MERZKAVA RPG</span><span class="mwp-jh-emblem"><svg class="wx-icon" viewBox="0 0 32 32" aria-hidden="true"><use href="#wx-swords"/></svg></span><span class="mwp-jh-game-title">入江湖</span><span class="mwp-jh-enter">ENTER THE WORLD <svg class="wx-icon" viewBox="0 0 32 32" aria-hidden="true"><use href="#wx-go"/></svg></span></button>
    <button class="mwp-jh-tile mwp-jh-daily" type="button" data-home-entry="daily"><span class="mwp-jh-token"><svg class="wx-icon" viewBox="0 0 32 32" aria-hidden="true"><use href="#wx-lantern"/></svg></span><span class="mwp-jh-tile-title">Daily Login Lounge</span><span class="mwp-jh-tile-meta">每日签到 · DAILY RITUAL</span></button>
    <button class="mwp-jh-tile mwp-jh-profile" type="button" data-home-entry="profile"><span class="mwp-jh-token"><svg class="wx-icon" viewBox="0 0 32 32" aria-hidden="true"><use href="#wx-hero"/></svg></span><span class="mwp-jh-tile-title">Profile for Player</span><span class="mwp-jh-tile-meta">侠客名录 · IDENTITY</span></button>
-   <button class="mwp-jh-tile mwp-jh-wide" type="button" data-home-entry="database"><span class="mwp-jh-seat"><svg class="wx-icon" viewBox="0 0 32 32" aria-hidden="true"><use href="#wx-scroll"/></svg></span><span class="mwp-jh-wide-copy"><span class="mwp-jh-tile-title">Database for Developer</span><span class="mwp-jh-tile-meta">万象数据库 · UNIVERSE & LOCAL RECORDS</span></span><svg class="wx-icon mwp-jh-arrow" viewBox="0 0 32 32" aria-hidden="true"><use href="#wx-go"/></svg></button>
+   <div class="mwp-jh-row"><button class="mwp-jh-tile mwp-jh-wide mwp-jh-community" type="button" data-home-entry="community" data-placeholder-title="Merz Community"><span class="mwp-jh-seat"><svg class="wx-icon" viewBox="0 0 32 32" aria-hidden="true"><use href="#wx-assembly"/></svg></span><span class="mwp-jh-wide-copy"><span class="mwp-jh-tile-title">Merz Community</span><span class="mwp-jh-tile-meta">同道 · COMMUNITY</span></span><svg class="wx-icon mwp-jh-arrow" viewBox="0 0 32 32" aria-hidden="true"><use href="#wx-go"/></svg></button><button class="mwp-jh-tile mwp-jh-wide mwp-jh-database" type="button" data-home-entry="database"><span class="mwp-jh-seat"><svg class="wx-icon" viewBox="0 0 32 32" aria-hidden="true"><use href="#wx-scroll"/></svg></span><span class="mwp-jh-wide-copy"><span class="mwp-jh-tile-title">Database</span><span class="mwp-jh-tile-meta">万象数据库 · DEVELOPER</span></span><svg class="wx-icon mwp-jh-arrow" viewBox="0 0 32 32" aria-hidden="true"><use href="#wx-go"/></svg></button></div>
    <div class="mwp-showcase" id="mwp-showcase" aria-roledescription="carousel" aria-label="Merzkava World showcase"><div class="mwp-sc-viewport" id="mwp-sc-viewport" tabindex="0" role="group" aria-label="Showcase banners. Swipe or use the arrow keys. Tap to enlarge."><figure class="mwp-sc-slide one"><img src="mwp-banner-1.webp" alt="Merzkava World: a wanderer in a bamboo hat looks over misty cliff temples. Cultivate, Explore, Ascend." draggable="false" decoding="async"></figure><figure class="mwp-sc-slide two"><img src="mwp-banner-2.webp" alt="Merzkava World features: Origin and Guanghuan, Meridian Web, Nine Class Disciplines, Combat and Survival, Living World and Gear." draggable="false" decoding="async"></figure><figure class="mwp-sc-slide one" aria-hidden="true"><img src="mwp-banner-1.webp" alt="" draggable="false" decoding="async"></figure><figure class="mwp-sc-slide two" aria-hidden="true"><img src="mwp-banner-2.webp" alt="" draggable="false" decoding="async"></figure></div><div class="mwp-sc-dots"><button class="mwp-sc-dot on" type="button" aria-label="Show banner 1 of 2"></button><button class="mwp-sc-dot" type="button" aria-label="Show banner 2 of 2"></button></div></div>
   </section>
   <p class="mwp-jh-footnote">天地为局 · 众生为棋</p>
@@ -1266,6 +1361,7 @@ function finish(){
 async function playSuccessSequence(){
  // Mini Window and Bubble sessions must keep their compact, uninterrupted login transition.
  if(document.body.classList.contains('native-floating-mode')||window.MWPFloatingMode===true){
+  window.MWPLoader&&window.MWPLoader.hide(true);
   finish();
   return;
  }
@@ -1278,6 +1374,7 @@ async function playSuccessSequence(){
  // R.U.N.T.U.H.: the login UI collapses while the camera briefly pulls back.
  // The camera then accelerates forward, flies through the cloud seas, and heads toward the moon.
  gate.classList.add('cinematic-collapse','cinematic-camera');
+ window.MWPLoader&&window.MWPLoader.collapse();
 
  // Finish the collapse and camera approach before revealing the full-screen text fade.
  await shortPause(4200);
@@ -1298,103 +1395,46 @@ async function playSuccessSequence(){
  await shortPause(120);
  overlay.classList.remove('active');
  await shortPause(900);
- gate.classList.remove('cinematic-collapse','cinematic-camera');
-}
-function animateCultivationSegment(from,to,startY,endY,duration,jumping){
- const runner=$('cultivation-runner');
- const stones=Array.from(document.querySelectorAll('#cultivation-stones .cultivation-stone'));
- if(jumping)runner.classList.add('jumping');
- return new Promise(resolve=>{
-  const started=performance.now();
-  function frame(now){
-   const raw=Math.min(1,(now-started)/duration);
-   const eased=raw<0.5?2*raw*raw:1-Math.pow(-2*raw+2,2)/2;
-   const distance=from+(to-from)*eased;
-   const x=30+(distance*9.4);
-   const arc=jumping?Math.sin(Math.PI*raw)*34:Math.abs(Math.sin(now/65))*1.3;
-   const y=startY+(endY-startY)*eased-arc;
-   runner.setAttribute('transform','translate('+x.toFixed(1)+' '+y.toFixed(1)+')');
-   stones.forEach(stone=>{
-    const stoneStart=Number(stone.dataset.from);
-    const stoneEnd=Number(stone.dataset.to);
-    stone.classList.toggle('reached',distance>=stoneEnd);
-    stone.classList.toggle('current',distance>=stoneStart&&distance<stoneEnd);
-   });
-   if(raw<1)requestAnimationFrame(frame);
-   else{
-    if(jumping)runner.classList.remove('jumping');
-    resolve();
-   }
-  }
-  requestAnimationFrame(frame);
- });
+ gate.classList.remove('cinematic-collapse','cinematic-camera','is-loading');
+ window.MWPLoader&&window.MWPLoader.hide(true);
 }
 function shortPause(duration){
  return new Promise(resolve=>setTimeout(resolve,duration));
 }
 async function playCultivationJourney(stopAt=null,checkInternet=true){
- const panel=$('login-panel');
- const loader=$('cultivation-loader');
- panel.classList.add('is-loading');
- loader.setAttribute('aria-hidden','false');
- const route=[
-  {from:0,to:7,y:102},
-  {from:7,to:14,y:94},
-  {from:14,to:21,y:102},
-  {from:26,to:33,y:88},
-  {from:33,to:40,y:96},
-  {from:40,to:47,y:84},
-  {from:52,to:59,y:98},
-  {from:59,to:66,y:89},
-  {from:66,to:73,y:77},
-  {from:78,to:85,y:91},
-  {from:85,to:92,y:102},
-  {from:92,to:100,y:86}
- ];
- const runner=$('cultivation-runner');
- const stones=Array.from(document.querySelectorAll('#cultivation-stones .cultivation-stone'));
- runner.setAttribute('transform','translate(30 102)');
- stones.forEach(stone=>stone.classList.remove('reached','current'));
-
+ // The loading screen shows real progress: every checkpoint below waits for a live connection check first.
+ const loader=window.MWPLoader,gate=document.querySelector('.gate');
+ gate.classList.add('is-loading');
+ loader.show({rate:.38,label:'Checking your connection'});
+ const checkpoints=[7,14,21,33,40,47,59,66,73,85,92,100];
+ const labelFor=percent=>percent<33?'Checking your connection':percent<73?'Confirming your Player ID':'Opening your path';
  async function stillOnline(){
   if(!checkInternet)return true;
   const check=await checkPlayerInternetNative();
   return Boolean(check&&check.ok);
  }
- for(let i=0;i<route.length;i++){
-  const segment=route[i];
-  if(i>0){
-   const previous=route[i-1];
-   if(!await stillOnline())return 'NO_INTERNET';
-   await animateCultivationSegment(previous.to,segment.from,previous.y,segment.y,380,true);
-   await shortPause(90);
-  }
+ for(const to of checkpoints){
   if(!await stillOnline())return 'NO_INTERNET';
-  const destination=stopAt===null?segment.to:Math.min(segment.to,stopAt);
-  if(destination>segment.from){
-   await animateCultivationSegment(segment.from,destination,segment.y,segment.y,390,false);
-   await shortPause(55);
-  }
-  if(stopAt!==null&&stopAt<=segment.to){
+  const destination=stopAt===null?to:Math.min(to,stopAt);
+  loader.set(destination/100,labelFor(destination));
+  await loader.reached(destination/100);
+  if(stopAt!==null&&stopAt<=to){
    if(!await stillOnline())return 'NO_INTERNET';
    return 'PLAYER_ID_NOT_FOUND';
   }
  }
  if(!await stillOnline())return 'NO_INTERNET';
- await shortPause(280);
- if(!await stillOnline())return 'NO_INTERNET';
+ await loader.finish('The gate opens');
  return 'OK';
 }
 function resetCultivationJourney(){
- const panel=$('login-panel');
- const loader=$('cultivation-loader');
- panel.classList.remove('is-loading');
- loader.setAttribute('aria-hidden','true');
- $('cultivation-runner').setAttribute('transform','translate(30 102)');
- document.querySelectorAll('#cultivation-stones .cultivation-stone').forEach(stone=>stone.classList.remove('reached','current'));
+ document.querySelector('.gate').classList.remove('is-loading');
+ window.MWPLoader&&window.MWPLoader.hide(true);
 }
 function showAuthError(code){
  window.MWPCancelAutomaticAudio?.();
+ window.MWPLoader&&window.MWPLoader.hide(true);
+ document.querySelector('.gate').classList.remove('is-loading');
  const title=$('auth-error-title');
  const message=$('auth-error-message');
  if(code==='NO_INTERNET'){
@@ -1956,13 +1996,34 @@ document.getElementById("mwp-settings-back")?.addEventListener("click",()=>{
  document.addEventListener('touchmove',e=>{if(!edge)return;const t=e.touches[0];if(Math.abs(t.clientY-edge.y)>70)edge=null},{passive:true});
  document.addEventListener('touchend',e=>{if(!edge)return;const t=e.changedTouches[0],dx=t.clientX-edge.x,dt=Date.now()-edge.t;edge=null;if(dx>72&&dt<900)window.MWPHandleBack()},{passive:true});
  document.addEventListener('touchcancel',()=>{edge=null},{passive:true});
- let lastTick=0;
+ /* Touch-down press, slide-off cancel and a light haptic; feedback never waits for navigation. */
+ const PRESSABLE='button,[role=button]';
+ let press=null,mute=null,lastTick=0;
+ const SLOP=14;
+ const release=(e,cancelled)=>{
+  if(!press||(e&&e.pointerId!==press.id))return;
+  const p=press;press=null;p.el.classList.remove('is-pressed');
+  if(cancelled||p.out)mute={el:p.el,until:performance.now()+450};
+ };
  document.addEventListener('pointerdown',e=>{
-  const b=e.target.closest&&e.target.closest('button,[role=button]');
-  if(!b||b.disabled||e.pointerType==='mouse')return;
-  const now=Date.now();if(now-lastTick<60)return;lastTick=now;
-  try{window.MWPNative&&window.MWPNative.haptic&&window.MWPNative.haptic('tap')}catch(_){}
+  if(e.pointerType==='mouse'&&e.button!==0)return;
+  const b=e.target.closest&&e.target.closest(PRESSABLE);
+  if(!b||b.disabled||b.getAttribute('aria-disabled')==='true')return;
+  if(press)release(null,true);
+  press={el:b,id:e.pointerId,out:false};b.classList.add('is-pressed');
+  const now=performance.now();if(e.pointerType!=='mouse'&&now-lastTick>60){lastTick=now;try{window.MWPNative&&window.MWPNative.haptic&&window.MWPNative.haptic('tap')}catch(_){}}
  },{passive:true,capture:true});
+ document.addEventListener('pointermove',e=>{
+  if(!press||e.pointerId!==press.id||press.out)return;
+  const r=press.el.getBoundingClientRect();
+  if(e.clientX<r.left-SLOP||e.clientX>r.right+SLOP||e.clientY<r.top-SLOP||e.clientY>r.bottom+SLOP){press.out=true;press.el.classList.remove('is-pressed')}
+ },{passive:true,capture:true});
+ document.addEventListener('pointerup',e=>release(e,false),{passive:true,capture:true});
+ document.addEventListener('pointercancel',e=>release(e,true),{passive:true,capture:true});
+ document.addEventListener('click',e=>{
+  if(mute&&performance.now()<mute.until&&mute.el.contains(e.target)){e.stopImmediatePropagation();e.preventDefault()}
+  mute=null;
+ },true);
 })();
 </script>
 <script>

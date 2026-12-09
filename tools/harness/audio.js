@@ -3,7 +3,7 @@ const assets=process.argv[2];
 let failed=0;
 const check=(name,ok,extra='')=>{console.log((ok?'PASS ':'FAIL ')+name+(extra?'  '+extra:''));if(!ok)failed++};
 const audioCalls=page=>page.evaluate(()=>window.__calls.filter(c=>/Audio|Sfx/.test(c.n)&&c.n!=='requestAudioSnapshot'));
-async function watchLoading(page){await page.evaluate(()=>{new MutationObserver(()=>{if(document.getElementById('login-panel').classList.contains('is-loading')&&!window.__loadingAt)window.__loadingAt=Math.round(performance.now())}).observe(document.getElementById('login-panel'),{attributes:true})})}
+async function watchLoading(page){await page.evaluate(()=>{new MutationObserver(()=>{if(document.querySelector('.gate').classList.contains('is-loading')&&!window.__loadingAt)window.__loadingAt=Math.round(performance.now())}).observe(document.querySelector('.gate'),{attributes:true})})}
 async function player(cfg){const r=await launch(assets,{cfg});await r.page.waitForTimeout(500);await watchLoading(r.page);await r.page.fill('#account-id','tester01');await r.page.tap('#continue');return r}
 async function dev(cfg){const r=await launch(assets,{cfg});await r.page.waitForTimeout(500);await watchLoading(r.page);
   // flip the login card to Developer

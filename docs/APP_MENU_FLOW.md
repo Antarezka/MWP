@@ -48,8 +48,8 @@ The Homepage tiles appear in this order:
 1. Game
 2. Daily Login Lounge
 3. Profile for Player (titled "Profile for Developer" after a developer login)
-4. Merzkava World banner showcase — a looping, swipeable banner strip in the slot (and at the size) of the former Application Settings tile; tapping it opens the banner full size
-5. Database for Developer — shown **only** after a developer login
+4. **Merz Community** (placeholder for now) — full-width for players; for developers it shares one row with **Database** (equal widths, same height). Database is shown **only** after a developer login.
+5. Merzkava World banner showcase — a looping, swipeable banner strip below that row; tapping it opens the banner full size
 
 Application Settings is reachable only from the bottom dock (Home · Merzkava RPG · Grimoire · Profile · Settings).
 

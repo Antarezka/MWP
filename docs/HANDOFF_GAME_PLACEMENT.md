@@ -2,7 +2,23 @@
 
 **Branch:** `fix/main-menu-and-login-bgm` (based on build 126, `8ce7c34`). CI builds only on push to `main` or a manual
 `workflow_dispatch`, so pushing this branch does not start a build.
-**Status:** the Game Login Gate now ends in a *Game Coming Soon* panel. That panel is the exact slot the game replaces.
+**Status:** the Game Login Gate still ends in a *Game Coming Soon* panel. That panel is the exact slot the game replaces.
+A follow-up commit on this branch rebuilds the path to it (gate login → interactive loading → dragon cinematic → a
+standalone *Coming Soon* view); `enterGame()` stays the single place the game takes over, so you can wire the game now.
+
+### What this push also contains
+
+- Homepage: **Merz Community** button in the slot above the banner; developers get **Community + Database** side by side
+  (`.mwp-jh-row`, equal widths); the banner showcase sits below with extra spacing. Red seal stamps were removed.
+- One geometry system: squircle corners (`corner-shape: squircle` where supported, rounded fallback) on `--r-xl/lg/md/sm`
+  with concentric inner radii, and one press language (`.is-pressed` set on touch-down, cancelled when the finger slides
+  off, light haptic, spring release). New buttons get it for free if they are `<button>`/`[role=button]`; add the class
+  name to the scale list in the "Tactile press language" CSS block when a control needs compression.
+- `window.MWPLoader` (loading screen, shared by app login and game gate): `show({rate,minMs,label})`, `set(p,label)`,
+  `reached(p)`, `finish(label)` (resolves after the completion flourish), `hide(instant)`, `collapse()`, `busy()`.
+  Drive it with real task progress; the display never runs ahead of what was reported. Use it for the game's own asset
+  loading too.
+- New launcher icon (`tools/art/app-icon-source.webp` → `tools/art/make-icon.py`).
 
 ## 1. The one place to change
 

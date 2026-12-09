@@ -18,3 +18,7 @@ node motion.js   ../../android/app/src/main/assets && python3 diff.py   # measur
 Run one suite at a time: parallel runs starve the CPU and cause timing failures.
 `mock.js` keeps an in-memory vault (`window.__vault`); `window.__devVerified` mimics the native
 `developerSessionVerified` flag. Extend the mock whenever a new `MWPNative` method is added.
+
+Added with the Homepage/loader work: `press.js` (touch-down press, slide-off cancel, release activation), `layout.js`
+(Homepage geometry for player and developer; writes `lay-*.png`) and `loadtime.js` (times the app-login loading screen
+and checks it collapses). Run one suite at a time; parallel runs cause timing failures.
