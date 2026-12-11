@@ -3,7 +3,7 @@
 const fs=require('fs'),path=require('path');
 const {chromium}=require('playwright');
 const ORIGIN='https://appassets.androidplatform.net';
-const TYPES={'.html':'text/html; charset=utf-8','.json':'application/json','.webp':'image/webp','.mp3':'audio/mpeg','.ogg':'audio/ogg','.webp':'image/webp','.js':'text/javascript','.png':'image/png'};
+const TYPES={'.html':'text/html; charset=utf-8','.json':'application/json','.webp':'image/webp','.mp3':'audio/mpeg','.ogg':'audio/ogg','.webp':'image/webp','.js':'text/javascript','.png':'image/png','.css':'text/css'};
 async function launch(assets,opts={}){
   const browser=await chromium.launch({args:opts.args||[]});
   const context=await browser.newContext({viewport:opts.viewport||{width:393,height:852},isMobile:true,hasTouch:true,deviceScaleFactor:opts.dsf||1,reducedMotion:opts.reducedMotion||'no-preference',...(opts.video?{recordVideo:{dir:opts.video,size:opts.viewport||{width:393,height:852}}}:{})});
@@ -42,7 +42,8 @@ async function launch(assets,opts={}){
       authenticateGameAccount:(id,p,cb)=>{log('authenticateGameAccount',[id]);const a=V.accounts.find(x=>x.playerId.toLowerCase()===id.toLowerCase());const ok=!!a&&a.pass===p;send(cb,{ok,code:ok?'OK':'AUTH_FAILED'})},
       rememberGameCredentials:(id,p,r,cb)=>send(cb,{ok:true,code:'OK'}),
       rememberedGameCredentials:(id,cb)=>send(cb,{ok:true,credentials:{remembered:false}}),
-      gameProfile:(id,cb)=>{const a=V.accounts.find(x=>x.playerId.toLowerCase()===id.toLowerCase());send(cb,{ok:true,profile:a?{playerId:a.playerId,ign:a.ign,createdAt:a.createdAt,gameSave:{schema:1}}:null})},
+      gameProfile:(id,cb)=>{const a=V.accounts.find(x=>x.playerId.toLowerCase()===id.toLowerCase());send(cb,{ok:true,profile:a?{playerId:a.playerId,ign:a.ign,createdAt:a.createdAt,gameSave:a.gameSave||{schema:1}}:null})},
+      saveGameData:(id,json,cb)=>{const a=V.accounts.find(x=>x.playerId.toLowerCase()===id.toLowerCase());let ok=!!a;if(ok){try{a.gameSave=JSON.parse(json)}catch(e){ok=false}}log('saveGameData',[id,String(json).length,ok]);send(cb,{ok,code:ok?'OK':'SAVE_FAILED'})},
       listGameProfiles:cb=>{log('listGameProfiles',[]);send(cb,window.__devVerified?{ok:true,profiles:V.accounts.map(a=>({playerId:a.playerId,ign:a.ign,createdAt:a.createdAt,developer:a.playerId.toLowerCase()==='kōrzova'}))}:{ok:false,code:'DEVELOPER_ONLY'})},
     };
   },opts.cfg||{});

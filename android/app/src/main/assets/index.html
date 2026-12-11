@@ -777,6 +777,12 @@ button.is-pressed,[role=button].is-pressed{filter:brightness(1.16);transition-du
 .ml-hint{margin:12px 0 0;text-align:center;font:11px system-ui,sans-serif;color:#7f888c;transition:opacity .6s ease}
 .ml-hint.gone{opacity:0}
 </style>
+<style id="mwp-game-style">
+/* Game view: full-screen host for the RPG iframe (game/index.html). Sits above the Homepage dock (65) and the other app views (72). */
+.mwp-game{display:none;position:fixed;inset:0;z-index:73;overflow:hidden;background:#07060c}
+.mwp-game.active{display:block}
+.mwp-game iframe{position:absolute;inset:0;width:100%;height:100%;border:0;background:#07060c}
+</style>
 </head>
 <body>
 <main class="gate">
@@ -1016,6 +1022,7 @@ button.is-pressed,[role=button].is-pressed{filter:brightness(1.16);transition-du
  <div class="mwp-jh-toast" id="mwp-jh-toast" role="status" aria-live="polite"></div>
 </section>
 <section class="mwp-profile-flow mwp-database" id="mwp-database" aria-labelledby="mwp-database-title" aria-hidden="true"><div class="mwp-profile-shell"><header class="mwp-profile-top"><span>MWP · 万象数据库</span><button class="mwp-profile-back" id="mwp-database-back" type="button">← HOMEPAGE</button></header><h1 class="mwp-profile-title" id="mwp-database-title">Database</h1><p class="mwp-profile-sub">Game identities saved in this device's encrypted vault. Visible to the developer login only.</p><section class="mwp-profile-card"><h3 id="mwp-database-count">GAME IDENTITIES</h3><div id="mwp-database-records" class="mwp-profile-muted" aria-live="polite">Reading the local vault…</div></section></div></section>
+<section class="mwp-game" id="mwp-game" aria-label="Merzkava RPG" aria-hidden="true"></section>
 <section class="mwp-profile-flow" id="mwp-profile-flow" aria-label="Player Profile" aria-hidden="true"><div class="mwp-profile-shell"><header class="mwp-profile-top"><span>MWP · 侠客名录</span><button class="mwp-profile-back" id="mwp-profile-back" type="button">← HOMEPAGE</button></header><h1 class="mwp-profile-title" id="mwp-profile-heading">Player Profile</h1><p class="mwp-profile-sub">Your in-game name, linked ID and save status on this device.</p><section class="mwp-profile-card"><h3 id="mwp-profile-identity-title">PLAYER IDENTITY</h3><div id="mwp-profile-records" class="mwp-profile-muted">Loading your player record…</div></section><section class="mwp-profile-card mwp-korz-card"><h3>BACKUP · .KORZ</h3><p class="mwp-profile-muted">Wrap your linked game identity and save data into an encrypted archive, or restore one to this app. The backup password is separate from your game passcode.</p><div class="mwp-profile-field"><label>SELECT .KORZ BACKUP</label><button class="mwp-profile-button" id="mwp-korz-pick" type="button">CHOOSE BACKUP FILE</button><p class="mwp-profile-message" id="mwp-korz-file-name">No backup selected.</p></div><div class="mwp-profile-field"><label>BACKUP PASSWORD</label><input id="mwp-korz-password" type="password" autocomplete="off" placeholder="Enter backup password"></div><div class="mwp-profile-actions"><button id="mwp-korz-restore" type="button">READ & REGRESSION BACKUP</button></div><p class="mwp-profile-message" id="mwp-korz-status" role="status" aria-live="polite"></p></section><p class="mwp-profile-sub mwp-korz-card">Your encrypted archive can restore your local Player ID, game identity and save data after reinstalling MWP.</p></div></section><div class="korz-modal" id="mwp-korz-modal" role="dialog" aria-modal="true"><div class="korz-dialog" id="mwp-korz-dialog"></div></div>
 <section class="game-gate" id="merz-game-gate" aria-label="MERZKAVA RPG Login Gate" aria-hidden="true">
  <div class="game-gate-scene" aria-hidden="true">
@@ -1086,7 +1093,7 @@ button.is-pressed,[role=button].is-pressed{filter:brightness(1.16);transition-du
   const page=document.getElementById('homepage-flow');
   if(!floating||!page)return false;
   // Hide the entire permission/Floating Control screen and any stale menu/modal.
-  ['next-flow','mwp-settings','mwp-profile-flow','mwp-database','merz-game-gate','mwp-korz-modal','auth-error','cinematic-overlay','mwp-placeholder'].forEach(id=>{
+  ['next-flow','mwp-settings','mwp-profile-flow','mwp-database','mwp-game','merz-game-gate','mwp-korz-modal','auth-error','cinematic-overlay','mwp-placeholder'].forEach(id=>{
    const view=document.getElementById(id);
    if(!view)return;
    view.classList.remove('active','leaving');
@@ -1101,7 +1108,7 @@ button.is-pressed,[role=button].is-pressed{filter:brightness(1.16);transition-du
   page.querySelector('.mwp-jh-tile[data-home-entry="game"]')?.focus();
   return true;
  };
- const appViewIds=['homepage-flow','merz-game-gate','mwp-settings','mwp-profile-flow','mwp-database','mwp-placeholder'];
+ const appViewIds=['homepage-flow','merz-game-gate','mwp-settings','mwp-profile-flow','mwp-database','mwp-game','mwp-placeholder'];
  const getAppView=id=>document.getElementById(id);
  const setAppView=activeId=>{
   appViewIds.forEach(id=>{
@@ -1572,7 +1579,7 @@ const placeholderTitles={daily:'Daily Login Lounge',database:'Database for Devel
 const homePage=$('homepage-flow');
 const setHomeNav=key=>document.querySelectorAll('.mwp-jh-nav').forEach(item=>item.classList.toggle('active',item.dataset.homeEntry===key));
 const activateAppView=id=>{
- ['homepage-flow','merz-game-gate','mwp-settings','mwp-profile-flow','mwp-database','mwp-placeholder'].forEach(viewId=>{
+ ['homepage-flow','merz-game-gate','mwp-settings','mwp-profile-flow','mwp-database','mwp-game','mwp-placeholder'].forEach(viewId=>{
   const view=$(viewId);
   if(!view)return;
   view.classList.toggle('active',viewId===id);
@@ -1796,7 +1803,7 @@ document.getElementById("mwp-settings-back")?.addEventListener("click",()=>{
  async function openDatabase(){if(window.MWPSessionRole!=='developer')return;showView('mwp-database','database');await renderDatabase()}
  window.MWPOpenDatabase=openDatabase;document.getElementById('mwp-database-back').addEventListener('click',()=>showView('homepage-flow','home'));
  const soon=ign=>'<div class="game-gate-panel game-gate-soon"><span class="game-gate-soon-seal" aria-hidden="true">待</span><h2>Game Coming Soon</h2><p class="game-gate-desc">Welcome, '+esc(ign)+'</p><div class="game-gate-rule"></div><p class="game-gate-tiny">Your identity is verified and saved to your profile. The Spirit East World is still being forged.</p><div class="game-gate-soon-actions"><button class="game-gate-action" id="merz-soon-profile" type="button">VIEW PROFILE</button><button class="game-gate-action secondary" id="merz-soon-home" type="button">BACK TO HOMEPAGE</button></div></div><div class="game-gate-foot">山門未啟 · 敬候</div>';
- async function enterGame(button){const field=gate.querySelector('#merz-game-player-id'),st=gate.querySelector('#merz-game-status'),id=field.value.trim(),pass=gate.querySelector('#merz-game-password').value,remember=!!gate.querySelector('#merz-game-remember')?.checked;button.disabled=true;st.textContent='Verifying your identity…';const r=await window.MWPCallNative('authenticateGameAccount',id,pass);if(!r?.ok){button.disabled=false;st.textContent=r?.message||'Player ID or passcode is incorrect.';return}window.MWPActivePlayerId=id;const saved=await window.MWPCallNative('rememberGameCredentials',id,pass,remember),info=await window.MWPCallNative('gameProfile',id);if(!button.isConnected||!gate.classList.contains('active'))return;st.textContent=saved?.ok?'Game identity verified.':'Game identity verified, but Remember Me could not be updated.';transition(soon(info?.profile?.ign||'wanderer'))}
+ async function enterGame(button){const field=gate.querySelector('#merz-game-player-id'),st=gate.querySelector('#merz-game-status'),id=field.value.trim(),pass=gate.querySelector('#merz-game-password').value,remember=!!gate.querySelector('#merz-game-remember')?.checked;button.disabled=true;st.textContent='Verifying your identity…';const r=await window.MWPCallNative('authenticateGameAccount',id,pass);if(!r?.ok){button.disabled=false;st.textContent=r?.message||'Player ID or passcode is incorrect.';return}window.MWPActivePlayerId=id;const saved=await window.MWPCallNative('rememberGameCredentials',id,pass,remember),info=await window.MWPCallNative('gameProfile',id);if(!button.isConnected||!gate.classList.contains('active'))return;st.textContent=saved?.ok?'Game identity verified.':'Game identity verified, but Remember Me could not be updated.';if(window.MWPLaunchGame?.(info?.profile?.ign||'wanderer')!==true)transition(soon(info?.profile?.ign||'wanderer'))}
  new MutationObserver(()=>{if(!gate.classList.contains('active')&&panelOpen){panelOpen=false;clearTimeout(scanTimer);scanToken++;screen.classList.remove('out','in');screen.innerHTML=initial}}).observe(gate,{attributes:true,attributeFilter:['class']});
  const modal=document.getElementById('mwp-korz-modal'),dialog=document.getElementById('mwp-korz-dialog');function showModal(h){dialog.innerHTML=h;modal.classList.add('active')}function hideModal(){modal.classList.remove('active');dialog.innerHTML=''}modal.addEventListener('click',e=>{if(e.target===modal)hideModal()});function korzStatus(v){const e=document.getElementById('mwp-korz-status');if(e)e.textContent=v}
  async function exportBackup(){const id=window.MWPActivePlayerId||'';showModal('<h3>Wrap .Korz Backup</h3><p>Choose a separate backup password (minimum 12 characters). Argon2id + AES-256-GCM encrypts this archive.</p><input id="korz-export-password" type="password" placeholder="Backup password"><div class="korz-actions"><button class="secondary" id="korz-export-cancel">CANCEL</button><button id="korz-export-create">CREATE BACKUP</button></div><p id="korz-export-status"></p>');document.getElementById('korz-export-cancel').onclick=hideModal;document.getElementById('korz-export-create').onclick=async()=>{const st=document.getElementById('korz-export-status');try{const r=await window.MWPCallNative('exportKorz',id,document.getElementById('korz-export-password').value);if(!r?.ok)throw Error(r?.message||'Backup could not be created.');const saved=await window.MWPCallNative('saveKorzFile','MWP-'+id+'.Korz',r.envelope);if(!saved?.ok)throw Error(saved?.message||'Backup file was not saved.');st.textContent='Encrypted .Korz archive saved.';korzStatus('Backup wrapped and saved. Keep the backup password separately.')}catch(e){st.textContent=e.message}}}
@@ -1975,6 +1982,47 @@ document.getElementById("mwp-settings-back")?.addEventListener("click",()=>{
  </div>
 </div>
 <script>
+/* MWP game host — the Game Login Gate's enterGame() hands over here once the player is verified.
+   The game runs in its own document (game/index.html in an iframe: own globals, own CSP) and is loaded only now, never at app start.
+   Contract with the game page (game/boot.js): window.MWPGame = { back(), flush(), setSuspended(on), destroy() }. */
+(()=>{
+ const $=id=>document.getElementById(id);
+ const VIEWS=['homepage-flow','merz-game-gate','mwp-settings','mwp-profile-flow','mwp-database','mwp-placeholder','mwp-game'];
+ let frame=null;
+ const show=id=>VIEWS.forEach(v=>{const el=$(v);if(!el)return;el.classList.toggle('active',v===id);el.classList.remove('leaving');el.setAttribute('aria-hidden',String(v!==id))});
+ const api=()=>{try{return frame&&frame.contentWindow&&frame.contentWindow.MWPGame||null}catch(e){return null}};
+ const teardown=()=>{try{api()?.destroy?.()}catch(e){}if(frame){frame.remove();frame=null}const v=$('mwp-game');if(v)v.replaceChildren()};
+ window.MWPLaunchGame=()=>{
+  const view=$('mwp-game');if(!view)return false;
+  teardown();
+  frame=document.createElement('iframe');
+  frame.title='Merzkava RPG';frame.src='game/index.html';
+  view.append(frame);
+  show('mwp-game');
+  document.querySelectorAll('.mwp-jh-nav').forEach(i=>i.classList.remove('active'));
+  frame.addEventListener('load',()=>{try{frame.contentWindow.focus()}catch(e){}},{once:true});
+  return true;
+ };
+ window.MWPExitGame=async()=>{
+  const view=$('mwp-game'),home=$('homepage-flow');
+  if(!view||!home||!view.classList.contains('active'))return false;
+  try{await api()?.flush?.()}catch(e){}
+  teardown();
+  show('homepage-flow');
+  home.classList.remove('cinematic-arrival');void home.offsetWidth;home.classList.add('cinematic-arrival');
+  window.setTimeout(()=>home.classList.remove('cinematic-arrival'),1350);
+  document.querySelectorAll('.mwp-jh-nav').forEach(i=>i.classList.toggle('active',i.dataset.homeEntry==='home'));
+  home.querySelector('.mwp-jh-tile[data-home-entry="game"]')?.focus();
+  return true;
+ };
+ /* Android Back: the game closes its own menus first; when it has nothing left to close, leave the game. */
+ window.MWPGameBack=()=>{const g=api();if(g&&g.back&&g.back()!==false)return true;void window.MWPExitGame();return true};
+ /* Pause the engine whenever the view is not on screen (Floating Control, Bubble Mode, any other view). */
+ const view=$('mwp-game');
+ if(view)new MutationObserver(()=>{try{api()?.setSuspended?.(!view.classList.contains('active'))}catch(e){}}).observe(view,{attributes:true,attributeFilter:['class']});
+})();
+</script>
+<script>
 /* iPhone-style navigation: Android Back / left-edge swipe pop one level, light haptics on press. */
 (()=>{
  const $=id=>document.getElementById(id);
@@ -1984,6 +2032,7 @@ document.getElementById("mwp-settings-back")?.addEventListener("click",()=>{
   if(isOn('mwp-sc-viewer')){window.MWPCloseShowcaseViewer?.();return true}
   if(isOn('mwp-korz-modal')){const m=$('mwp-korz-modal');(m.querySelector('button.secondary')||m.querySelector('button'))?.click();return true}
   if(isOn('auth-error'))return click('auth-error-close');
+  if(isOn('mwp-game'))return window.MWPGameBack?window.MWPGameBack():false;
   if(isOn('merz-game-gate')){const g=$('merz-game-gate');if(g.classList.contains('leaving'))return true;const inner=g.querySelector('.game-gate-back-panel');return inner?(inner.click(),true):click('merz-game-back')}
   if(isOn('mwp-settings'))return click('mwp-settings-back');
   if(isOn('mwp-profile-flow'))return click('mwp-profile-back');

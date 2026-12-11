@@ -50,11 +50,13 @@ async function createIdentity(page,ign){
  await page.evaluate(()=>document.querySelector('[data-game-gate-page="login"]').click());await page.waitForTimeout(700);
  await page.fill('#merz-game-password','wrong-passcode-xx');await page.click('#merz-game-submit');await page.waitForTimeout(500);
  T(!(await page.evaluate(()=>!!document.querySelector('.game-gate-soon')))&&(await page.textContent('#merz-game-status')).includes('incorrect'),'player: wrong passcode stays on login with error');
- await page.fill('#merz-game-password',pass);await page.click('#merz-game-submit');await page.waitForSelector('.game-gate-soon',{timeout:4000});
- T((await page.textContent('.game-gate-soon')).includes('Game Coming Soon')&&(await page.textContent('.game-gate-soon')).includes('HanaBlade'),'player: Game Coming Soon shows welcome with IGN');
- await page.waitForTimeout(500);await page.screenshot({path:'f-soon.png'});
- await page.click('#merz-soon-profile');await page.waitForTimeout(600);
- T(await page.evaluate(()=>document.getElementById('mwp-profile-flow').classList.contains('active')&&!document.getElementById('merz-game-gate').classList.contains('active')),'player: VIEW PROFILE opens profile');
+ await page.fill('#merz-game-password',pass);await page.click('#merz-game-submit');await page.waitForFunction(()=>document.getElementById('mwp-game').classList.contains('active'),null,{timeout:6000});
+ T(await page.evaluate(()=>!document.querySelector('.game-gate-soon')&&!!document.querySelector('#mwp-game iframe')&&!document.getElementById('merz-game-gate').classList.contains('active')),'player: correct passcode hands over to the game (no Coming Soon panel)');
+ await page.waitForTimeout(500);
+ await page.evaluate(()=>window.MWPExitGame());await page.waitForTimeout(700);
+ T(await page.evaluate(()=>document.getElementById('homepage-flow').classList.contains('active')&&!document.querySelector('#mwp-game iframe')),'player: leaving the game returns to the Homepage and unloads it');
+ await page.evaluate(()=>document.querySelector('.mwp-jh-nav[data-home-entry="profile"]').click());await page.waitForTimeout(600);
+ T(await page.evaluate(()=>document.getElementById('mwp-profile-flow').classList.contains('active')),'player: profile still opens after a game session');
  await page.evaluate(()=>document.getElementById('mwp-profile-back').click());await page.waitForTimeout(400);
  await page.evaluate(()=>document.querySelector('.mwp-jh-tile[data-home-entry="game"]').click());await page.waitForTimeout(2500);
  T(await page.evaluate(()=>!!document.querySelector('[data-game-gate-page="login"]')&&!document.querySelector('.game-gate-soon')),'gate resets to start screen after leaving');

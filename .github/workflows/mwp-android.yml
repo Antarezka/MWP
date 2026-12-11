@@ -199,6 +199,36 @@ jobs:
           print("PASS - all three MWP BGM and all three MWP SFX assets are present.")
           PY
 
+      - name: Verify game hand-off and WebView restrictions
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          import re
+          root = Path("android/app/src/main/assets")
+          index = (root / "index.html").read_text(encoding="utf-8")
+          game = root / "game"
+          gdoc = (game / "index.html").read_text(encoding="utf-8")
+          boot = (game / "boot.js").read_text(encoding="utf-8")
+          sources = [p for p in (game / "src").rglob("*.js")] + [game / "boot.js", game / "mwp-storage.js"]
+          code = "\n".join(p.read_text(encoding="utf-8") for p in sources)
+          csp = re.search(r'Content-Security-Policy" content="([^"]*)"', gdoc).group(1)
+          lists = [m for m in re.findall(r"\[[^\]]*'mwp-database'[^\]]*\]", index) if "'homepage-flow'" in m and "'mwp-placeholder'" in m or "'next-flow'" in m]
+          checks = {
+              "enterGame hands over to the game after the gate": "window.MWPLaunchGame?.(" in index and "async function enterGame(button)" in index,
+              "game view exists and is registered in every app view list": 'id="mwp-game"' in index and len(lists) >= 3 and all("'mwp-game'" in item for item in lists),
+              "Android Back reaches the game first": "if(isOn('mwp-game'))return window.MWPGameBack" in index and "window.MWPGameBack=" in index,
+              "game loads lazily from enterGame, not at app start": "frame.src='game/index.html'" in index and index.count("frame.src='game/index.html'") == 1 and "<iframe" not in index.split('id="mwp-game"', 1)[1].split("</section>", 1)[0],
+              "game document keeps the WebView CSP (no blob/media/worker)": "script-src 'self'" in csp and "blob:" not in csp and "media-src" not in csp and "worker-src" not in csp and "img-src 'self' data:" in csp,
+              "game persists only through saveGameData": "saveGameData" in (game / "mwp-storage.js").read_text(encoding="utf-8") and "storage," in boot and not re.search(r"(?<!storage = )window\.localStorage", code.replace("storage = window.localStorage", "")),
+              "game code avoids WebView-hostile APIs": not any(token in code for token in ("createObjectURL", "new Worker(", "new Audio(", "indexedDB", "sessionStorage")),
+              "game main menu, loader, art and data are bundled": all((game / item).is_file() for item in ("src/index.js", "src/loader.js", "src/game.css", "game-art/menu/frame.webp", "game-art/menu/bg.webp", "game-art/menu/logo.webp", "game-data/beats.json")),
+          }
+          for name, ok in checks.items():
+              print(("PASS" if ok else "FAIL") + " - " + name)
+          if not all(checks.values()):
+              raise SystemExit("Game hand-off verification failed.")
+          PY
+
       - name: Set up Java
         uses: actions/setup-java@v4
         with:
