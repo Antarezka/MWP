@@ -229,6 +229,9 @@ jobs:
               raise SystemExit("Game hand-off verification failed.")
           PY
 
+      - name: Verify game main menu art resolution and jaw canvas plan
+        run: node tools/harness/menu-art.js android/app/src/main/assets
+
       - name: Set up Java
         uses: actions/setup-java@v4
         with:
