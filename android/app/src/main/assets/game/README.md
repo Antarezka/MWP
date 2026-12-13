@@ -20,7 +20,7 @@ Game code, art and data were taken from `Antarezka/Merzkava-Pocket`, branch `rpg
 * new: `boot.js`, `mwp-storage.js`, `src/art/mouth.js` (jaw animation), `src/audio/*`, `audio/`, 2x menu art (`tools/art/menu-src` at the repo root keeps the 1x originals);
 * changed: `src/index.js` (full-bleed menu in 8 stretchable frame pieces, jaw canvas, menu BGM start, `fadeOut`), `src/game.css` (`.gmm*`), `src/game-audio.js` (rewritten, CRIWARE removed), `index.html`.
 
-When game systems are developed upstream, bring them over file by file and keep the files listed above.
+Game development continues in this repository; the Merzkava-Pocket commit above is only where the first import came from. Comments in the game code that name `docs/rpg/...` refer to design documents of that older repository (also kept in the Claude Project "Offline Games"); they are not copied here.
 
 ## Contract with the app host
 

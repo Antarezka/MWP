@@ -29,9 +29,17 @@ The navigation document is a design specification, not a claim that every screen
 | [`docs/HANDOFF_GAME_PLACEMENT.md`](docs/HANDOFF_GAME_PLACEMENT.md) | Where and how the game plugs into the app, WebView constraints, session/save API, CI strings that must stay. |
 | [`docs/GAME_AUDIO.md`](docs/GAME_AUDIO.md) | The game's Web Audio engine (no CRIWARE), asset pipeline, hand-over with the app BGM, JP/CN/KR reference notes. |
 | [`docs/GAME_MENU_ART.md`](docs/GAME_MENU_ART.md) | Game main menu screen fit (9:16 base, 9:19.5, 9:20) and the 2x art / device-pixel rendering. |
+| [`docs/GAME_STATUS.md`](docs/GAME_STATUS.md) | Game progress: what is done and how it is checked, what is not verified, owner decisions, open work. |
 
 ## Two areas, two owners of the work
 
 * **App area** (Homepage, app menus and their flow, app BGM / vinyl, login gate): do not change it from game work.
 * **Game area** (everything from `enterGame()` on, in-game audio): do not change it from app work.
 The only shared seam is `enterGame()` → `window.MWPLaunchGame` / `MWPExitGame` / `MWPGameBack` and the app-BGM hand-over in the "MWP game host" script of `assets/index.html`.
+
+## Working rules
+
+* Commits are authored by **Antarezka** only. No `Co-Authored-By`, session or tool trailers, and no other contributor names.
+* Do not rewrite or force-push `main` or another shared branch without the owner's approval. A push to `main` starts the signed Android build.
+* Secrets and signing material are never committed; keep the rules in `.gitignore`.
+* This repository is the only place for game and app work. Documents about the older Merzkava-Pocket repository are not kept here.
