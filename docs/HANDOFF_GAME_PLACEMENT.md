@@ -1,10 +1,12 @@
 # Handoff — where the game plugs into the app
 
-**Branch:** `fix/main-menu-and-login-bgm` (based on build 126, `8ce7c34`). CI builds only on push to `main` or a manual
-`workflow_dispatch`, so pushing this branch does not start a build.
-**Status:** the Game Login Gate still ends in a *Game Coming Soon* panel. That panel is the exact slot the game replaces.
-A follow-up commit on this branch rebuilds the path to it (gate login → interactive loading → dragon cinematic → a
-standalone *Coming Soon* view); `enterGame()` stays the single place the game takes over, so you can wire the game now.
+**Status (updated): done.** The game is mounted by `enterGame()` after the Game Login Gate (login → loading → dragon cinematic →
+game). Everything after that point - the game main menu, character creation, the world, the rhythm minigame and all in-game
+audio - belongs to the **game** area (source in `android/app/src/main/assets/game/`, notes in
+[`game/README.md`](../android/app/src/main/assets/game/README.md), [`GAME_AUDIO.md`](GAME_AUDIO.md), [`GAME_MENU_ART.md`](GAME_MENU_ART.md)).
+Everything before it (Homepage, menus, settings, app BGM, login gate) belongs to the **app** area and is not touched by the game.
+The sections below keep the original hand-off contract; "1. The one place to change" now describes what was built.
+CI builds only on push to `main` or a manual `workflow_dispatch`, so pushing a branch does not start a build.
 
 ### What this push also contains
 
@@ -28,8 +30,9 @@ standalone *Coming Soon* view); `enterGame()` stays the single place the game ta
 async function enterGame(button){ ... transition(soon(info?.profile?.ign||'wanderer')) }
 ```
 
-`enterGame` runs only after `authenticateGameAccount` succeeded. Replace the `transition(soon(...))` call with the
-hand-off to the game. Everything before it (login, Remember Me, IGN, session role) is done and tested.
+`enterGame` runs only after `authenticateGameAccount` succeeded. Its last line is now
+`if(window.MWPLaunchGame?.(ign)!==true)transition(soon(ign))` - the old *Coming Soon* panel remains only as the fallback when the
+game cannot start. Everything before it (login, Remember Me, IGN, session role) is untouched.
 
 Per `docs/APP_MENU_FLOW.md` the next screen is **Game Main Menu** (New Game → Character Customization, Continue,
 Database/Bestiary, Market, Game Settings). Character Customization is reachable *only* through New Game.
@@ -38,10 +41,10 @@ Database/Bestiary, Market, Game Settings). Character Customization is reachable 
 
 | What | Where |
 |---|---|
-| Game view (full screen) | new `<section id="mwp-game" class="mwp-game" aria-hidden="true">` next to `#mwp-database` |
-| Game code | `game/` at the repo root (source of truth, already holds `game/character`) |
-| Served copy | `android/app/src/main/assets/game/` — the WebView can only serve `assets/`. Add a Gradle task that copies `game/` into a generated assets dir, or move the sources. **Not done yet.** |
-| Entry script | `<script type="module" src="game/main.js">`, started lazily from `enterGame` (do not load it on app start) |
+| Game view (full screen) | `<section id="mwp-game" class="mwp-game" aria-hidden="true">` next to `#mwp-database` (done) |
+| Game code | `android/app/src/main/assets/game/` (the WebView can only serve `assets/`); `game/character` at the repo root is a separate, not yet wired, character asset kit |
+| Entry | `game/index.html` in an `<iframe>` created lazily by `window.MWPLaunchGame` (host script "MWP game host"), `game/boot.js` mounts it; nothing loads at app start |
+| Host contract | `window.MWPGame = { back(), flush(), setSuspended(on), fadeOut(ms), destroy() }`; Android Back goes game first (`MWPGameBack`), EXIT calls `MWPExitGame` |
 
 Register the new view in the **three** view lists that must stay in sync: the `MWPEnterHomepage` hide list,
 `appViewIds`, and the `activateAppView` list (search for `'mwp-database'` to find all of them), and add a line to
@@ -56,7 +59,8 @@ Register the new view in the **three** view lists that must stay in sync: the `M
 | Save | `await window.MWPCallNative('saveGameData', id, JSON.stringify(save))` — stored inside the Argon2id-encrypted vault |
 | Developer list | `listGameProfiles` — native refuses unless a developer login was verified in this process (`DEVELOPER_ONLY`) |
 | Backup | `.Korz` export/restore is player-only; developer ids have no player record |
-| Audio | native only (`MWPAudioService`): `requestAudioSnapshot`, `playAudioSfx`, `startAudioPlayback`, `pauseAudioPlayback`, `selectAudioTrack` |
+| App audio (app area) | native only (`MWPAudioService`): `requestAudioSnapshot`, `playAudioSfx`, `startAudioPlayback`, `pauseAudioPlayback`, `selectAudioTrack`. The game does not use it for its own sound; it only pauses/restores the app BGM around a game session (see [`GAME_AUDIO.md`](GAME_AUDIO.md)) |
+| Game audio | the game's own Web Audio engine inside the game iframe (no native calls) |
 | Haptics | `window.MWPNative.haptic('tap')` (also fired on every button press) |
 
 `gameProfile` and `saveGameData` trust the page to pass the right ID (pre-existing design). If the game ever loads
@@ -66,7 +70,7 @@ third-party content, bind them natively to the verified game session first.
 
 - **CSP** (`<meta>` in `index.html`): `default-src 'none'; img-src 'self' data:; style-src/script-src 'self' 'unsafe-inline'; font-src/connect-src/frame-src 'self'`.
   - No `blob:` images → do not use `URL.createObjectURL` for sprites (CharKit recolouring must draw to canvas or use `data:`).
-  - No `<audio>`/`<video>` (no `media-src`) and no Web Workers (no `worker-src`) → audio goes through the native bridge.
+  - No `<audio>`/`<video>` (no `media-src`) and no Web Workers (no `worker-src`). Web Audio (`AudioContext`, `decodeAudioData` of `fetch`ed files) is allowed and is what the game uses.
   - ES modules and `fetch` of JSON/PNG from `'self'` are fine.
 - **No localStorage/IndexedDB** (`domStorageEnabled=false`). Persist only through `saveGameData`.
 - **Origin/path:** assets are served from `https://appassets.androidplatform.net/assets/`. `game/character` hard-codes
@@ -85,6 +89,6 @@ third-party content, bind them natively to the verified game session first.
 
 ## 5. Verify
 
-`tools/harness/README.md` — run `flow.js` after wiring the game: it already walks IGN registration → gate → panel for
-player and developer. Then build from `main` (or `workflow_dispatch`) and test on a device; the harness cannot cover
+`tools/harness/README.md` — `flow.js` walks IGN registration → gate → game hand-off for player and developer, `game.js` covers the
+whole hand-off (lazy load, saves, Back, Floating Control, EXIT, audio hand-over). Then build from `main` (or `workflow_dispatch`) and test on a device; the harness cannot cover
 Kotlin, WebView GPU animation or the launcher icon.
