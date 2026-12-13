@@ -1,0 +1,77 @@
+{
+ "v": 1,
+ "rate": 48000,
+ "chunk": 20,
+ "overlap": 0.3,
+ "quality": 4,
+ "tracks": {
+  "menu": {
+   "samples": 9096193,
+   "dur": 189.504,
+   "chunks": 10,
+   "loop": true,
+   "note": "Game main menu BGM (not for the app main menu)"
+  },
+  "day": {
+   "samples": 11153408,
+   "dur": 232.363,
+   "chunks": 12,
+   "loop": true,
+   "note": "In-game day-cycle BGM"
+  },
+  "beat1": {
+   "samples": 9363457,
+   "dur": 195.072,
+   "chunks": 10,
+   "loop": false,
+   "note": "Aura Repulsion beatmap 1"
+  },
+  "beat2": {
+   "samples": 9654273,
+   "dur": 201.131,
+   "chunks": 11,
+   "loop": false,
+   "note": "Aura Repulsion beatmap 2"
+  },
+  "beat3": {
+   "samples": 9900033,
+   "dur": 206.251,
+   "chunks": 11,
+   "loop": false,
+   "note": "Aura Repulsion beatmap 3"
+  },
+  "beat4": {
+   "samples": 8962048,
+   "dur": 186.709,
+   "chunks": 10,
+   "loop": false,
+   "note": "Aura Repulsion beatmap 4"
+  },
+  "beat5": {
+   "samples": 8937473,
+   "dur": 186.197,
+   "chunks": 10,
+   "loop": false,
+   "note": "Aura Repulsion beatmap 5"
+  }
+ },
+ "alias": {
+  "beatmap1": "beat1",
+  "beatmap2": "beat2",
+  "beatmap3": "beat3",
+  "beatmap4": "beat4",
+  "beatmap5": "beat5"
+ },
+ "cues": {
+  "pressure": {
+   "file": "cues/pressure.ogg",
+   "samples": 96000,
+   "dur": 2.0
+  },
+  "guanghuan": {
+   "file": "cues/guanghuan.ogg",
+   "samples": 96000,
+   "dur": 2.0
+  }
+ }
+}

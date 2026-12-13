@@ -232,6 +232,9 @@ jobs:
       - name: Verify game main menu art resolution and jaw canvas plan
         run: node tools/harness/menu-art.js android/app/src/main/assets
 
+      - name: Verify game audio assets, chunk plan and WebView restrictions
+        run: node tools/harness/audio-assets.js android/app/src/main/assets
+
       - name: Set up Java
         uses: actions/setup-java@v4
         with:
