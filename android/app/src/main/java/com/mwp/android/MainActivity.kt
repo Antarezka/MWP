@@ -41,6 +41,10 @@ class MainActivity : Activity() {
     private lateinit var authManager: OfflineAuthManager
     private var floatingWindow: MWPFloatingWindow? = null
     private val worker = Executors.newSingleThreadExecutor()
+
+    /** True only after the vault itself accepted a developer login in this process. */
+    @Volatile
+    private var developerSessionVerified = false
     private val mainHandler = Handler(Looper.getMainLooper())
     private var returnUrl: String? = null
     private var pendingKorzSave: Triple<String, String, String>? = null
@@ -71,8 +75,8 @@ class MainActivity : Activity() {
         super.onCreate(savedInstanceState)
 
         window.addFlags(WindowManager.LayoutParams.FLAG_SECURE)
-        window.statusBarColor = Color.rgb(32, 42, 48)
-        window.navigationBarColor = Color.rgb(23, 37, 48)
+        window.statusBarColor = Color.rgb(18, 20, 22)
+        window.navigationBarColor = Color.rgb(5, 5, 6)
 
         authManager = OfflineAuthManager(applicationContext)
         val assetLoader = WebViewAssetLoader.Builder()
@@ -81,7 +85,7 @@ class MainActivity : Activity() {
             .build()
 
         webView = WebView(this).apply {
-            setBackgroundColor(Color.rgb(32, 42, 48))
+            setBackgroundColor(Color.rgb(18, 20, 22))
             isVerticalScrollBarEnabled = false
             isHorizontalScrollBarEnabled = false
             settings.apply {
@@ -226,7 +230,19 @@ class MainActivity : Activity() {
                 webView.loadUrl(returnUrl ?: assetUrl("index.html"))
                 return
             }
+            // Pop one level inside the page first (sub-page, panel, sheet); leave the app only when nothing is left to close.
+            webView.evaluateJavascript(
+                "(function(){try{return window.MWPHandleBack?window.MWPHandleBack()===true:false}catch(e){return false}})()"
+            ) { handled ->
+                if (handled != "true") leaveFromBack()
+            }
+            return
         }
+        leaveFromBack()
+    }
+
+    @Suppress("DEPRECATION")
+    private fun leaveFromBack() {
         super.onBackPressed()
     }
 
@@ -489,6 +505,7 @@ class MainActivity : Activity() {
                 } catch (_: Exception) {
                     if (action == "login" && role == "player") "AUTH_ERROR" else "AUTH_FAILED"
                 }
+                if (code == "OK") developerSessionVerified = action == "login" && role == "developer"
                 deliver(callbackId, code)
             }
         }
@@ -512,7 +529,7 @@ class MainActivity : Activity() {
             if (!CALLBACK_ID.matches(callbackId)) return
             worker.execute {
                 val payload = try {
-                    val ok = authManager.createGameAccount(playerId, ign, passcode)
+                    val ok = authManager.createGameAccount(playerId, ign, passcode, developerSessionVerified)
                     JSONObject().put("ok", ok).put("code", if (ok) "OK" else "CREATE_FAILED")
                 } catch (error: Exception) {
                     JSONObject().put("ok", false).put("code", "CREATE_FAILED")
@@ -576,6 +593,33 @@ class MainActivity : Activity() {
                 } catch (error: Exception) {
                     JSONObject().put("ok", false).put("code", "PROFILE_FAILED")
                         .put("message", error.message ?: "Could not read the player profile.")
+                }
+                deliverPayload(callbackId, payload)
+            }
+        }
+
+        @JavascriptInterface
+        fun haptic(kind: String) {
+            runOnMainThread {
+                if (::webView.isInitialized) {
+                    webView.performHapticFeedback(android.view.HapticFeedbackConstants.VIRTUAL_KEY)
+                }
+            }
+        }
+
+        @JavascriptInterface
+        fun listGameProfiles(callbackId: String) {
+            if (!CALLBACK_ID.matches(callbackId)) return
+            worker.execute {
+                val payload = try {
+                    if (developerSessionVerified) {
+                        JSONObject().put("ok", true).put("profiles", authManager.listGameProfiles())
+                    } else {
+                        JSONObject().put("ok", false).put("code", "DEVELOPER_ONLY")
+                    }
+                } catch (error: Exception) {
+                    JSONObject().put("ok", false).put("code", "LIST_FAILED")
+                        .put("message", error.message ?: "Could not read the local records.")
                 }
                 deliverPayload(callbackId, payload)
             }

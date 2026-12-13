@@ -23,3 +23,7 @@
 *.pfx
 *.jks
 *.keystore
+
+# Python bytecode
+__pycache__/
+*.pyc

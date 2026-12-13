@@ -43,15 +43,17 @@ The Floating Menu is the installed `floating-control.html` experience. Its Devic
 
 ### Homepage order
 
-The Homepage entries must appear in this order:
+The Homepage tiles appear in this order:
 
 1. Game
 2. Daily Login Lounge
-3. Database for Developer
-4. Profile for Player
-5. Application Settings
+3. Profile for Player (titled "Profile for Developer" after a developer login)
+4. **Merz Community** (placeholder for now) — full-width for players; for developers it shares one row with **Database** (equal widths, same height). Database is shown **only** after a developer login.
+5. Merzkava World banner showcase — a looping, swipeable banner strip below that row; tapping it opens the banner full size
 
-Selecting Game opens the separate Game Login Gate; it does not bypass the Game Main Menu.
+Application Settings is reachable only from the bottom dock (Home · Merzkava RPG · Grimoire · Profile · Settings).
+
+Selecting Game opens the separate Game Login Gate; it does not bypass the Game Main Menu. Until the Game Main Menu exists, passing the gate shows a "Game Coming Soon" panel (see `docs/HANDOFF_GAME_PLACEMENT.md`).
 
 ## 2. Character Customization placement — mandatory rule
 

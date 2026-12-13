@@ -2,11 +2,11 @@
 <resources>
     <style name="MWPTheme" parent="@android:style/Theme.Material.Light.NoActionBar">
         <item name="android:fontFamily">sans</item>
-        <item name="android:colorAccent">#345D63</item>
-        <item name="android:statusBarColor">#202A30</item>
-        <item name="android:navigationBarColor">#172530</item>
+        <item name="android:colorAccent">#B3382C</item>
+        <item name="android:statusBarColor">#121416</item>
+        <item name="android:navigationBarColor">#050506</item>
         <item name="android:windowLightStatusBar">false</item>
-        <item name="android:windowBackground">#202A30</item>
+        <item name="android:windowBackground">#121416</item>
         <item name="android:windowActionModeOverlay">true</item>
     </style>
 </resources>
