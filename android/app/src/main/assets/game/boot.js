@@ -76,6 +76,7 @@ window.MWPGame = {
   flush,
   destroy() { try { state.game?.destroy(); } catch { /* already gone */ } state.game = null; state.storage?.destroy(); },
   setSuspended(on) { try { state.game?.setSuspended(!!on); } catch { /* engine not running */ } },
+  fadeOut(ms) { try { state.game?.fadeOut(Math.max(0, Number(ms) || 0) / 1000); } catch { /* nothing playing */ } },
   get phase() { return state.phase; },
 };
 

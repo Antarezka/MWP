@@ -76,7 +76,7 @@ export function mountGame(host, { identity, storage = window.localStorage, base 
   const ro = typeof ResizeObserver !== "undefined" ? new ResizeObserver(() => fit()) : null; ro?.observe(root); window.addEventListener("resize", fit); window.addEventListener("orientationchange", fit);
 
   let opts = loadOpts(storage), assets = null, eco = null, engine = null, ui = null, screen = "loading", dead = false, backStack = [], appearance = null, exitConfirm = null, timers = [];
-  fit(); const audio = createAudio(() => opts), music = createMusic({ base, getOpts: () => opts });   // game BGM / beat songs / effects: the app's CRIWARE engine, game channels only (see game-audio.js)
+  fit(); const audio = createAudio(() => opts, base), music = createMusic({ base, getOpts: () => opts });   // game BGM / beat songs / effects: the game's own Web Audio engine (see game-audio.js)
   const saveOpts = () => { try { storage.setItem(OPT_KEY, JSON.stringify(opts)); } catch {} audio.refresh(); music.refresh(); };
   const later = (fn, ms) => { const t = setInterval(fn, ms); timers.push(t); return t; };
   const clearTimers = () => { timers.forEach(clearInterval); timers = []; };
@@ -115,7 +115,8 @@ export function mountGame(host, { identity, storage = window.localStorage, base 
     const bubbles = Array.from({ length: 14 }, (_, i) => h("i", { class: "gmm-bub", style: `left:${(i * 37 + 9) % 96}%;--sz:${8 + (i * 7) % 17}px;--sw:${(i % 2 ? 1 : -1) * (14 + (i * 5) % 30)}px;animation-duration:${12 + (i % 7) * 2.6}s;animation-delay:-${(i * 3.1) % 19}s;color:${leafCols[i % 4]}` }));
     const sparks = [[330, 700], [560, 640], [160, 880], [600, 820], [260, 1060], [560, 1130], [430, 600], [90, 760], [640, 960], [380, 1180]].map(([x, y], i) => h("i", { class: "gmm-spark", style: `left:${x}px;top:${y}px;animation-delay:-${(i * 0.7) % 4}s;transform:scale(${0.8 + (i % 3) * 0.4})` }));
     let sel = Math.max(0, items.findIndex((it) => !it.off));
-    const startAudio = () => music.play("menu");
+    const startAudio = () => { music.play("menu"); music.preload("day"); };   // menu BGM from the moment the menu shows; the first world track is decoded while the player reads the menu
+    startAudio();
     const btns = items.map((it, i) => h("button", { class: "gmm-b" + (it.off ? " off" : ""), type: "button", "aria-label": it.key, "aria-disabled": it.off ? "true" : "false", style: `top:calc(${it.y}px + var(--g,0) * 1px);height:${it.h}px`, onclick: () => {
       if (it.off) return;                                      // 1st touch moves the pointer, touching the pointed plate confirms (same rule as every other menu)
       if (i !== sel) { sel = i; paint(); audio.tick?.(); return; }
@@ -253,6 +254,7 @@ export function mountGame(host, { identity, storage = window.localStorage, base 
     return false;
   }
   function destroy() { if (dead) return; dead = true; music.destroy(); clearInterval(moodT); ro?.disconnect(); window.removeEventListener("resize", fit); window.removeEventListener("orientationchange", fit); clearTimers(); closeEngine(); audio.destroy(); host.innerHTML = ""; }
-  function setSuspended(on) { if (!engine) return; if (on) engine.pauseLoop(); else engine.start(); }
-  return { destroy, back, setSuspended, _debug: () => ({ engine, eco, ui }) };   // _debug: test hook only
+  function setSuspended(on) { music.suspend(on); if (!engine) return; if (on) engine.pauseLoop(); else engine.start(); }
+  function fadeOut(seconds) { music.fadeOut(seconds); }
+  return { destroy, back, setSuspended, fadeOut, _debug: () => ({ engine, eco, ui }) };   // _debug: test hook only
 }

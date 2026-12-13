@@ -1984,11 +1984,37 @@ document.getElementById("mwp-settings-back")?.addEventListener("click",()=>{
 <script>
 /* MWP game host — the Game Login Gate's enterGame() hands over here once the player is verified.
    The game runs in its own document (game/index.html in an iframe: own globals, own CSP) and is loaded only now, never at app start.
-   Contract with the game page (game/boot.js): window.MWPGame = { back(), flush(), setSuspended(on), destroy() }. */
+   Contract with the game page (game/boot.js): window.MWPGame = { back(), flush(), setSuspended(on), fadeOut(ms), destroy() }.
+   Sound: the game has its own Web Audio engine. While the game is open the app BGM (vinyl / login BGM) is paused through the public bridge and
+   restored on exit only if it was playing; the app's own audio code is not edited here, its state callback is only observed. */
 (()=>{
  const $=id=>document.getElementById(id);
  const VIEWS=['homepage-flow','merz-game-gate','mwp-settings','mwp-profile-flow','mwp-database','mwp-placeholder','mwp-game'];
- let frame=null;
+ let frame=null,appWas=false,snapWait=null,gameOn=false,exiting=false;
+ const musicOn=p=>!!p&&typeof p==='object'&&(p.playing===true||p.preparing===true);
+ const watchApp=()=>{
+  const cur=window.MWPAudioPlayerState;
+  if(typeof cur!=='function'||cur.__mwpGameHost)return;
+  const wrapped=function(raw){
+   try{
+    const p=typeof raw==='string'?JSON.parse(raw):raw;
+    if(snapWait){const w=snapWait;snapWait=null;w(musicOn(p))}
+    else if(gameOn&&musicOn(p))window.MWPNative?.pauseAudioPlayback?.(0);
+   }catch(e){}
+   return cur.apply(this,arguments);
+  };
+  wrapped.__mwpGameHost=true;window.MWPAudioPlayerState=wrapped;
+ };
+ const holdApp=()=>{
+  gameOn=true;appWas=false;watchApp();
+  const N=window.MWPNative;if(!N||typeof N.pauseAudioPlayback!=='function')return;
+  let done=false;
+  const settle=playing=>{if(done)return;done=true;snapWait=null;appWas=playing;try{N.pauseAudioPlayback(500)}catch(e){}};
+  snapWait=settle;
+  try{N.requestAudioSnapshot?.()}catch(e){}
+  setTimeout(()=>settle(false),700);   /* no answer: pause anyway (silence beats two songs), but do not resume later */
+ };
+ const releaseApp=()=>{gameOn=false;snapWait=null;if(appWas){appWas=false;try{window.MWPStartAutomaticAudio?.()}catch(e){}}};
  const show=id=>VIEWS.forEach(v=>{const el=$(v);if(!el)return;el.classList.toggle('active',v===id);el.classList.remove('leaving');el.setAttribute('aria-hidden',String(v!==id))});
  const api=()=>{try{return frame&&frame.contentWindow&&frame.contentWindow.MWPGame||null}catch(e){return null}};
  const teardown=()=>{try{api()?.destroy?.()}catch(e){}if(frame){frame.remove();frame=null}const v=$('mwp-game');if(v)v.replaceChildren()};
@@ -1999,16 +2025,21 @@ document.getElementById("mwp-settings-back")?.addEventListener("click",()=>{
   frame.title='Merzkava RPG';frame.src='game/index.html';
   view.append(frame);
   show('mwp-game');
+  holdApp();
   document.querySelectorAll('.mwp-jh-nav').forEach(i=>i.classList.remove('active'));
   frame.addEventListener('load',()=>{try{frame.contentWindow.focus()}catch(e){}},{once:true});
   return true;
  };
  window.MWPExitGame=async()=>{
   const view=$('mwp-game'),home=$('homepage-flow');
-  if(!view||!home||!view.classList.contains('active'))return false;
+  if(!view||!home||!view.classList.contains('active')||exiting)return false;
+  exiting=true;
   try{await api()?.flush?.()}catch(e){}
+  try{api()?.fadeOut?.(450)}catch(e){}
+  await new Promise(r=>setTimeout(r,470));   /* let the game's music fade out before the page goes away */
   teardown();
   show('homepage-flow');
+  exiting=false;releaseApp();
   home.classList.remove('cinematic-arrival');void home.offsetWidth;home.classList.add('cinematic-arrival');
   window.setTimeout(()=>home.classList.remove('cinematic-arrival'),1350);
   document.querySelectorAll('.mwp-jh-nav').forEach(i=>i.classList.toggle('active',i.dataset.homeEntry==='home'));
@@ -2019,7 +2050,7 @@ document.getElementById("mwp-settings-back")?.addEventListener("click",()=>{
  window.MWPGameBack=()=>{const g=api();if(g&&g.back&&g.back()!==false)return true;void window.MWPExitGame();return true};
  /* Pause the engine whenever the view is not on screen (Floating Control, Bubble Mode, any other view). */
  const view=$('mwp-game');
- if(view)new MutationObserver(()=>{try{api()?.setSuspended?.(!view.classList.contains('active'))}catch(e){}}).observe(view,{attributes:true,attributeFilter:['class']});
+ if(view)new MutationObserver(()=>{const on=view.classList.contains('active');try{api()?.setSuspended?.(!on)}catch(e){}if(!on)releaseApp()}).observe(view,{attributes:true,attributeFilter:['class']});   /* leaving the game view for any reason hands the sound back to the app */
 })();
 </script>
 <script>

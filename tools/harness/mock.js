@@ -30,13 +30,13 @@ async function launch(assets,opts={}){
       enterHomepage:cb=>{log('enterHomepage',[]);setTimeout(()=>{const ok=window.MWPEnterHomepage()===true;send(cb,{ok,code:ok?'HOMEPAGE_OPENED':'HOME_ROUTE_UNAVAILABLE'})},50)},
       startAudioPlayback:(p,i,m,s,f)=>{log('startAudioPlayback',[i,m,s,f]);
         setTimeout(()=>window.MWPAudioPlayerState(JSON.stringify({index:i,playing:false,preparing:true})),30);
-        setTimeout(()=>window.MWPAudioPlayerState(JSON.stringify({index:i,playing:true,preparing:false,duration:1000,position:1})),200)},
-      pauseAudioPlayback:f=>{log('pauseAudioPlayback',[f]);setTimeout(()=>window.MWPAudioPlayerState(JSON.stringify({index:0,playing:false,preparing:false})),30)},
+        setTimeout(()=>{window.__ap={index:i,playing:true,preparing:false};window.MWPAudioPlayerState(JSON.stringify({index:i,playing:true,preparing:false,duration:1000,position:1}))},200)},
+      pauseAudioPlayback:f=>{log('pauseAudioPlayback',[f]);window.__ap={index:0,playing:false,preparing:false};setTimeout(()=>window.MWPAudioPlayerState(JSON.stringify({index:0,playing:false,preparing:false})),30)},
       stopAudioPlayback:f=>log('stopAudioPlayback',[f]),
       selectAudioTrack:i=>log('selectAudioTrack',[i]),
       setAudioVolumes:(m,s)=>log('setAudioVolumes',[m,s]),
       playAudioSfx:n=>log('playAudioSfx',[n]),
-      requestAudioSnapshot:()=>log('requestAudioSnapshot',[]),
+      requestAudioSnapshot:()=>{log('requestAudioSnapshot',[]);setTimeout(()=>window.MWPAudioPlayerState&&window.MWPAudioPlayerState(JSON.stringify(window.__ap||{index:0,playing:false,preparing:false})),20)},
       checkGameIgn:(ign,cb)=>send(cb,{ok:true,available:!V.accounts.some(a=>a.ign.toLowerCase()===ign.toLowerCase())}),
       createGameAccount:(id,ign,pass,cb)=>{log('createGameAccount',[id,ign]);const dev=window.__devVerified;const ok=!V.accounts.some(a=>a.playerId.toLowerCase()===id.toLowerCase())&&(V.players.includes(id.toLowerCase())||(dev&&id.toLowerCase()==='kōrzova'));if(ok)V.accounts.push({playerId:id,ign,pass,createdAt:Date.now()});send(cb,{ok,code:ok?'OK':'CREATE_FAILED'})},
       authenticateGameAccount:(id,p,cb)=>{log('authenticateGameAccount',[id]);const a=V.accounts.find(x=>x.playerId.toLowerCase()===id.toLowerCase());const ok=!!a&&a.pass===p;send(cb,{ok,code:ok?'OK':'AUTH_FAILED'})},
