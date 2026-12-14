@@ -30,6 +30,7 @@ The navigation document is a design specification, not a claim that every screen
 | [`docs/GAME_AUDIO.md`](docs/GAME_AUDIO.md) | The game's Web Audio engine (no CRIWARE), asset pipeline, hand-over with the app BGM, JP/CN/KR reference notes. |
 | [`docs/GAME_MENU_ART.md`](docs/GAME_MENU_ART.md) | Game main menu screen fit (9:16 base, 9:19.5, 9:20) and the 2x art / device-pixel rendering. |
 | [`docs/GAME_STATUS.md`](docs/GAME_STATUS.md) | Game progress: what is done and how it is checked, what is not verified, owner decisions, open work. |
+| [`docs/COORDINATION_GAME_APP.md`](docs/COORDINATION_GAME_APP.md) | What the game work changed in the app area, what the app work must keep, state of `main`, commit rules. |
 
 ## Two areas, two owners of the work
 
