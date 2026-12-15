@@ -62,6 +62,8 @@ export function bakeGround(tiles, o = {}) {
     weights.push(bx.getImageData(0, 0, lw, lh).data);
   }
   const low = createCanvas(lw, lh), lx = low.getContext("2d"), out = lx.createImageData(lw, lh), cs = COL.map(rgb), cb = COLB.map(rgb);
+  // under the water the ground is wet sand / silt, not water colour: the water layer (art/water3d.js) draws its own organic shoreline, so a blue bake bleeding past it would show as a grey-blue haze on the bank
+  for (const [t, c0, c1] of [[T.WATER, "#7d7458", "#8a8164"], [T.SHALLOW, "#a09672", "#aca27b"], [T.POND, "#6f694f", "#7b755a"]]) { cs[t] = rgb(c0); cb[t] = rgb(c1); }
   for (let y = 0; y < lh; y++) for (let x = 0; x < lw; x++) {
     const wx = x * S, wy = y * S, n1 = fbm(wx / 90, wy / 90, 5, 4), n2 = fbm(wx / 22, wy / 22, 9, 3), warp = (fbm(wx / 60, wy / 60, 31, 3) - 0.5) * 0.35;
     let sw = 0, r = 0, g = 0, b = 0; const k = (y * lw + x) * 4;

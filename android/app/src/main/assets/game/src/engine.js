@@ -32,6 +32,7 @@ export class GameEngine {
     this._bind(); this.resize();
     this.refreshFacilities();
     this.offChange = this.eco.on("change", () => this.refreshFacilities());
+    this.water = null; this._waterOn = false; this._initWater();
   }
   setAppearanceSheet(spec) { this.player.sheet = buildSheet(this.kit, spec, { scale: this.opts?.sheetScale || 0.8 }); }
   dirFrom(dx, dy) { return dirFromVec(dx, dy); }
@@ -47,7 +48,7 @@ export class GameEngine {
     if (!this._fpsEl) { const el = document.createElement("div"); el.style.cssText = "position:absolute;left:6px;top:38%;z-index:99;pointer-events:none;font:11px/1.3 monospace;color:#fff;background:rgba(0,0,0,.6);padding:3px 6px;border-radius:4px;white-space:pre"; this.cv.parentNode?.appendChild(el); this._fpsEl = el; this._fpsT = ""; }
     const t = this._fs + "\n" + this._fs2 + "\n" + this._fs3; if (t !== this._fpsT) { this._fpsT = t; this._fpsEl.textContent = t; }
   }
-  destroy() { this.running = false; cancelAnimationFrame(this._raf); this._fpsEl?.remove(); this.bench?.panel?.destroy(); this.bench && (this.bench.panel = null); this.offChange?.(); this.cv.removeEventListener("pointerdown", this._pd); this.cv.removeEventListener("pointerup", this._pu); clearTimeout(this._lt?.timer); window.removeEventListener("resize", this._rs); this._ro?.disconnect(); }
+  destroy() { this._dead = true; this.water?.dispose(); this.water = null; this.running = false; cancelAnimationFrame(this._raf); this._fpsEl?.remove(); this.bench?.panel?.destroy(); this.bench && (this.bench.panel = null); this.offChange?.(); this.cv.removeEventListener("pointerdown", this._pd); this.cv.removeEventListener("pointerup", this._pu); clearTimeout(this._lt?.timer); window.removeEventListener("resize", this._rs); this._ro?.disconnect(); }
   pauseLoop() { this.running = false; cancelAnimationFrame(this._raf); }   // render + simulation stop together (TV bubble hides the WebView); start() resumes
   start() { if (this.running) return; this.running = true; this._last = performance.now(); const loop = (t) => { if (!this.running) return; const minDt = 1000 / (this.opts?.fps || 60) - 2; if (t - this._last < minDt) { this._raf = requestAnimationFrame(loop); return; } const ms = t - this._last, dt = Math.min(0.05, ms / 1000); this._last = t; const bn = this.bench, sf = this.opts?.showFps || bn?.active, t0 = sf ? performance.now() : 0; this.update(dt); const t1 = sf ? performance.now() : 0; this.draw(); const t2 = sf ? performance.now() : 0; this._adapt(ms); if (bn?.panel) bn.frame(ms, t1 - t0, t2 - t1); if (this.opts?.showFps) this._fpsTick(dt, t1 - t0, t2 - t1); else if (this._fpsEl) { this._fpsEl.remove(); this._fpsEl = null; } this._raf = requestAnimationFrame(loop); }; this._raf = requestAnimationFrame(loop); this._saveT = 0; }
 
@@ -269,6 +270,27 @@ export class GameEngine {
     const z = this.zoom, ox = (Math.random() - 0.5) * 2 * sk / z, oy = (Math.random() - 0.5) * 2 * sk / z; this.cam.x += ox; this.cam.y += oy; this.shake = sk * Math.exp(-(this.dt || 0.016) * 9);
     try { this._draw(); } finally { this.cam.x -= ox; this.cam.y -= oy; }
   }
+  // ------------------------------------------------------------ water (three.js / WebGL2 layer, art/water3d.js; the 2D art/liquid.js stays as the fallback when WebGL2 is not available)
+  _initWater() {
+    if (this.opts?.water3d === false) return;
+    import("./art/water3d.js").then((m) => { if (this._dead) return; const W = m.createWater(); if (!W) return; this.water = W; W.setWorld(this.world); }).catch((e) => console.warn("water3d unavailable, the 2D water stays", e));
+  }
+  _drawWater(c, w, view, sun) {
+    const W = this.water; this._waterOn = false;
+    if (!W?.ready) { drawLiquid(c, w, this.time, view); return; }
+    if (!W.hasWater(view)) return;
+    W.begin(view, this.time, sun.a, this.weather.rain); W.update(this, this.dt || 0);
+    this._reflectAll(W, view); W.render(); W.blit(c); this._waterOn = true;
+  }
+  /** every object that stands at or near the water is drawn a second time, upside down, into the mirror picture (flipped at its own feet; strength by the water below it) */
+  _reflectAll(W, view) {
+    const w = this.world, p = this.player;
+    for (const pr of w.props) {
+      if (pr.h < 24 || pr.x < view.x0 - 100 || pr.x > view.x1 + 100 || pr.y < view.y0 - 300 || pr.y > view.y1 + 20) continue; if (pr.node && this.isHidden(pr)) continue;
+      const s = W.strengthAt(pr.x, pr.y); if (s > 0.03) W.reflect((sc) => A.drawProp(sc, pr, this.time, 0, p), pr.x, pr.y, pr.w, pr.h, s);
+    }
+    if (p.y > view.y0 - 300 && p.y < view.y1 + 20) { const s = W.strengthAt(p.x, p.y); if (s > 0.03) W.reflect((sc) => this.drawPlayer(sc), p.x, p.y, 80, 150, s); }
+  }
   _draw() {
     const c = this.ctx, w = this.world, z = this.zoom, dpr = this.dpr, vw = this.vw / z, vh = this.vh / z, cam = this.cam;
     const P = this.prof, pm = P ? ((n) => { if (P.sync) c.getImageData(0, 0, 1, 1); const t = performance.now(); P.t[n] = (P.t[n] || 0) + t - P.l; P.l = t; }) : null; if (P) { P.n++; P.l = performance.now(); }   // phase profiler (V20-PERF-05): only while a benchmark run records; null otherwise = no cost
@@ -277,7 +299,7 @@ export class GameEngine {
     // the ground is a 1 px/unit bake shown at ~2.2x, so the cheap bilinear filter looks the same as "high" (max 3/255 per pixel, measured) but costs far less on a full-screen blit
     c.imageSmoothingQuality = "low"; c.drawImage(w.ground, cam.x, cam.y, vw, vh, cam.x, cam.y, vw, vh); c.imageSmoothingQuality = "high"; pm?.("ground");
     const view = { x0: cam.x, y0: cam.y, x1: cam.x + vw, y1: cam.y + vh }, sun = this.sun(), hidden = (pr) => this.isHidden(pr);
-    drawLiquid(c, w, this.time, view); pm?.("water"); A.drawGrass(c, w, this.time, view); pm?.("grass");
+    this._drawWater(c, w, view, sun); pm?.("water"); A.drawGrass(c, w, this.time, view); pm?.("grass");
     // tile highlight for build mode
     if (this.ghost && w.claim) { const T = w.tile, cl = w.claim; c.save(); c.globalAlpha = 0.22; c.fillStyle = "#f2e08a"; c.fillRect(cl.c0 * T, cl.r0 * T, (cl.c1 - cl.c0 + 1) * T, (cl.r1 - cl.r0 + 1) * T); c.restore(); }
     // soft shadows on the ground: they follow the sun, sway with the canopy and fade at night
@@ -296,7 +318,7 @@ export class GameEngine {
     for (const n of w.npcs || []) if (n.x != null) list.push({ y: n.y, f: () => this.drawNpc(c, n) });
     const ge = this.grind.entities(c); if (P) for (const x of ge) x.k = "mobs"; list.push(...ge); list.push({ y: this.player.y, f: () => this.drawPlayer(c), k: "player" }); pm?.("list");
     list.sort((a, b) => a.y - b.y); pm?.("sort"); if (P) for (const e of list) { e.f(); pm(e.k || "props"); } else for (const e of list) e.f();
-    A.drawTreeLeaves(c, w, this.time, view, hidden); pm?.("leaves"); this.drawParts(c); pm?.("parts"); this.grind.drawBars(c); pm?.("bars"); this.grind.drawFx(c); pm?.("fx");
+    A.drawTreeLeaves(c, w, this.time, view, hidden); if (this._waterOn) this.water.drawOverlay(c, this.time); pm?.("leaves"); this.drawParts(c); pm?.("parts"); this.grind.drawBars(c); pm?.("bars"); this.grind.drawFx(c); pm?.("fx");
     // ghost footprint
     if (this.ghost) { const g = this.ghost, T = w.tile; c.save(); c.globalAlpha = 0.6; c.drawImage(g.spr.canvas, (g.c + g.w / 2) * T - g.spr.w / 2, (g.r + g.h) * T - g.spr.h + 6); c.globalAlpha = 0.45; c.fillStyle = g.ok ? "#6fdc8a" : "#e0584a"; c.fillRect(g.c * T, g.r * T, g.w * T, g.h * T); c.restore(); }
     // markers
@@ -379,7 +401,7 @@ export class GameEngine {
     opts.then?.(); return true;
   }
   _applyWorld(world, areaId, side, opts = {}) {
-    const p = this.player, T = world.tile; this.world = world; this.areaId = areaId; this.markers = []; this.selected = null; this.ghost = null; this.parts = []; this.cartRect = null; this._propTile = null; this._facBlocked = null;
+    const p = this.player, T = world.tile; this.world = world; this.water?.setWorld(world); this.areaId = areaId; this.markers = []; this.selected = null; this.ghost = null; this.parts = []; this.cartRect = null; this._propTile = null; this._facBlocked = null;
     this.grind.clearMobs(); this.refreshFacilities(); this._placeNpcs(world);
     this.bench.onWorld(world); this.weather.reset(world.test?.weather || "clear");   // every area starts clear; the test map pins its own preset (V20-TEST-02)
     let pos = opts.pos; if (opts.spot === "homeDoor" && world.home) pos = { x: world.home.x, y: world.home.y + 46 };
