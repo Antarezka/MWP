@@ -4,6 +4,7 @@ import { elementOf } from "./data/realms.js";
 import { occAlpha, drawFaded } from "./occlude.js";
 import { drawGuanghuan, guanghuanItems } from "./art/guanghuan.js";
 import { buildSheet, drawBreathing } from "./art/anim.js";
+import { loadHeroGait, isDefaultLook, gaitModeOf } from "./art/gait.js";
 import { drawHouse, drawFacility, drawConstructionSite, drawCart, drawMarker, facilityFootprint } from "./art/world.js";
 import { minuteOfDay } from "./data/clock.js";
 import * as A from "./art/animate.js";
@@ -34,7 +35,12 @@ export class GameEngine {
     this.offChange = this.eco.on("change", () => this.refreshFacilities());
     this.water = null; this._waterOn = false; this.bubble = null; this.critters = null; this._initWater();
   }
-  setAppearanceSheet(spec) { this.player.sheet = buildSheet(this.kit, spec, { scale: this.opts?.sheetScale || 0.8 }); }
+  setAppearanceSheet(spec) {
+    this.player.sheet = buildSheet(this.kit, spec, { scale: this.opts?.sheetScale || 0.8 }); this.player.gait = null; this._gaitSpec = spec;
+    if (isDefaultLook(spec)) loadHeroGait().then((g) => { if (g && this._gaitSpec === spec) this.player.gait = g; });   // hand-made walk / run sheets for the default look (owner 16 Dec)
+  }
+  /** walk in safe areas, run in hunting zones / dungeons (automatic) */
+  gaitMode() { return gaitModeOf(this.areaId); }
   dirFrom(dx, dy) { return dirFromVec(dx, dy); }
   /** Options > Show FPS: the on-device evidence readout (V20-PERF-01). "fps" smoothed | avg ms | p95 ms of the last 120 frames | canvas scale (x1.75 = adaptive step) | mobs. Screenshot it for the A51 report. */
   _fpsTick(dt, tu = 0, td = 0) {
@@ -242,7 +248,7 @@ export class GameEngine {
       if (d <= step) { p.x = n.x; p.y = n.y; p.path.shift(); } else { p.x += dx / d * step; p.y += dy / d * step; }
       if (!p.path.length) { p.moving = false; const f = p.then; p.then = null; if (f) f(); }
     } else p.moving = false;
-    p.frame += dt * (p.moving ? (p.sheet?.stride ? 7.5 : 9) : 1.6);
+    p.frame += dt * (p.moving ? (p.gait ? (this.gaitMode() === "run" ? 12.5 : 8.5) : p.sheet?.stride ? 7.5 : 9) : 1.6);
     const cx = p.x - this.vw / this.zoom / 2, cy = p.y - 40 - this.vh / this.zoom / 2;
     const maxX = w.width - this.vw / this.zoom, maxY = w.height - this.vh / this.zoom;
     this.cam.x += (Math.max(0, Math.min(maxX, cx)) - this.cam.x) * Math.min(1, dt * 7); this.cam.y += (Math.max(0, Math.min(maxY, cy)) - this.cam.y) * Math.min(1, dt * 7);
@@ -361,7 +367,7 @@ export class GameEngine {
     W.drawSubmerged(c, (sc) => this.drawPlayer(sc, true), p.x, p.y, k, 92, 152, this.time, { ring: { n: 3, rx0: 12, spread: 20, rate: p.moving ? 1.1 : 0.6, a: 0.7 }, wob: p.moving ? 1.4 : 0.9, ghost: 0.2 });
   }
   drawPlayer(c, ns) {
-    const p = this.player, s = p.sheet, [row, mirror] = DIR_ROW[p.dir] || DIR_ROW.S, [cw, ch] = s.cell, sc = CHAR_H / (ch * 236 / 300), still = !p.moving && !p.action, T = this.time;
+    const p = this.player, s = (p.gait && p.gait[this.gaitMode()]) || p.sheet, [row, mirror] = DIR_ROW[p.dir] || DIR_ROW.S, [cw, ch] = s.cell, sc = CHAR_H / (ch * (s.charFrac || 236 / 300)), still = !p.moving && !p.action, T = this.time;
     let col; if (p.moving) col = s.idleFrames + (Math.floor(p.frame) % s.walkFrames); else if (p.action) col = s.idleFrames; else col = 0;
     const dw = cw * sc, dh = ch * sc, feet = s.feet || 0.973, b = (Math.sin(T * 2.3) + 1) / 2, step = p.moving ? Math.abs(Math.sin(p.frame * (s.stride ? 0.42 : 0.35) * Math.PI)) : 0;
     // soft ground shadow: breathes with the body when standing, pulses with each step when walking

@@ -34,6 +34,14 @@ All checks are headless Chromium or Node. **Nothing has been run on a real phone
 * Bosses and sub-bosses are never static; every normal mob has alternative gaits (D-140); size floors from World Geography section 19.
 * ADR and D numbers refer to the Claude Project documents.
 
+## Water and gaits (branch `feat/water-three`, not merged to `main` yet)
+
+* **Water**: three.js r187 + WebGL2 layer (`src/art/water3d.js`), look from the owner's River Water Studio preset 23 "Sumi-e Ink Wash Scroll" (`src/art/water_preset.js`; paste another studio preset over it to restyle).
+  Reflection follows the studio shader: objects are drawn upright into an above-water picture (stones and the wading hero cut at the waterline) and the shader probes upward for the bottom edge and mirrors there, so only the part above the surface reflects.
+  Level ground: a small cliff and lapping waves only on banks whose face the camera sees; roads and yards reach the water as ramps. Water creatures are black silhouettes (fish, big fish, eel, turtle) with depth visibility, dive and flee; frogs, snakes, dragonflies and butterflies flee too. Depth zones: ankle, waist, deeper = "Too deep".
+* **Gaits**: the default hero look uses the owner's hand-made 8-direction walk and run sheets (`game-art/gait`, cleaned by `tools/gait/fix_gaits.py`: wrong-facing frames of the run sheet replaced by the mirrored partner frame, anchors aligned, idle stance added). Mode is automatic: walk in safe areas, run in hunting zones and dungeons. Customised looks keep the generated walk.
+* Not measured on a real Samsung A51 yet (the shader probe loop is at most 32 texture reads per water pixel).
+
 ## Open work, in the owner's order
 
 1. **Guanghuan** art: the 3x3 base sheet (9 tiers) and nine in-game sheets (4x4 = 16 frames per tier, tiers 1 to 9) replace or extend `src/art/guanghuan.js`.
