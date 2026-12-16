@@ -42,6 +42,7 @@ window.MWPCallNative=async(n)=>n==='gameProfile'?{ok:true,profile:{playerId:'lab
       await step(1, dt); await grab(`f${String(i).padStart(4, "0")}.jpg`);
     }
   }
+  if (scenario !== "still" && process.env.EVAL) console.log("eval", JSON.stringify(await f.evaluate(process.env.EVAL)));
   const bad = errors.filter((e) => !/GL Driver Message|favicon|404/i.test(e)); console.log("errors", JSON.stringify(bad.slice(0, 8)));
   await browser.close();
 })().catch((e) => { console.error("FAILED", e); process.exit(1); });

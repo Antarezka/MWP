@@ -32,7 +32,7 @@ export class GameEngine {
     this._bind(); this.resize();
     this.refreshFacilities();
     this.offChange = this.eco.on("change", () => this.refreshFacilities());
-    this.water = null; this._waterOn = false; this._initWater();
+    this.water = null; this._waterOn = false; this.bubble = null; this.critters = null; this._initWater();
   }
   setAppearanceSheet(spec) { this.player.sheet = buildSheet(this.kit, spec, { scale: this.opts?.sheetScale || 0.8 }); }
   dirFrom(dx, dy) { return dirFromVec(dx, dy); }
@@ -116,6 +116,7 @@ export class GameEngine {
     if (best) return this.gatherProp(best);
     // 4. water -> fish / draw
     const c = Math.floor(p.x / T), r = Math.floor(p.y / T), t = w.terrainAt(c, r);
+    if ((t === 4 || t === 7) && w.waterTypes?.includes(w.terrainAt(Math.floor(this.player.x / T), Math.floor(this.player.y / T)))) { this.player.dir = dirFromVec(p.x - this.player.x, p.y - this.player.y); this.say("Too deep"); return; }   // wading: the deep water is past the half-body line - cannot go there
     if (t === 4 || t === 7 || t === 5) return this.fishAt(c, r, t === 7 ? "pond" : "river");
     // 5. walk
     this.walkTo(c, r); this.markers.push({ x: p.x, y: p.y, t: 0 });
@@ -230,7 +231,7 @@ export class GameEngine {
 
   // ------------------------------------------------------------ update / draw
   update(dt) {
-    this.time += dt; this.dt = dt; this._tickFade(dt); this.weather.tick(dt); const p = this.player, w = this.world; if (!this.busy && !this.lock) this.grind.update(dt); this.updateParts(dt); this._checkExits(dt);
+    this.time += dt; this.dt = dt; this._tickFade(dt); this.weather.tick(dt); const p = this.player, w = this.world; if (!this.busy && !this.lock) this.grind.update(dt); this.updateParts(dt); this._checkExits(dt); if (this.critters && !this.busy) this.critters.update(dt, this.time, this._actors(), { x0: this.cam.x, y0: this.cam.y, x1: this.cam.x + this.vw / this.zoom, y1: this.cam.y + this.vh / this.zoom }, this._waterOn ? this.water : null);
     { const pr = p.action?.pr; if (pr?.sway) { pr.shake = 1; this._leafT = (this._leafT || 0) - dt; if (this._leafT <= 0) { this._leafT = 0.32; if (/^tree_/.test(pr.name)) this.burstLeaves(pr, 2); } } }
     if (p.action) {
       p.action.t += dt; p.moving = false;
@@ -274,22 +275,39 @@ export class GameEngine {
   _initWater() {
     if (this.opts?.water3d === false) return;
     import("./art/water3d.js").then((m) => { if (this._dead) return; const W = m.createWater(); if (!W) return; this.water = W; W.setWorld(this.world); }).catch((e) => console.warn("water3d unavailable, the 2D water stays", e));
+    import("./art/critters.js").then((m) => { if (this._dead) return; this.critters = m.createCritters(); this.critters.setWorld(this.world); }).catch((e) => console.warn("critters unavailable", e));
+  }
+  /** everything that scares the water creatures: the hero (more when moving / wading) and every NPC */
+  _actors() { const p = this.player, A = [{ x: p.x, y: p.y, r: (p.moving ? 96 : 66) + (this.water?.hero.k > 6 ? 18 : 0) }]; for (const n of this.world.npcs || []) if (n.x != null) A.push({ x: n.x, y: n.y, r: 66, npc: true }); return A; }
+  /** a speech bubble over the hero's head (pixel-ish: cream box, dark outline, little tail) */
+  say(text, secs = 1.6) { this.bubble = { text, t0: this.time, dur: secs }; }
+  _drawBubble(c) {
+    const b = this.bubble; if (!b) return; const age = this.time - b.t0; if (age > b.dur) { this.bubble = null; return; }
+    const p = this.player, a = Math.min(1, (b.dur - age) / 0.3, 0.25 + age / 0.12), pop = age < 0.12 ? 0.85 + age / 0.12 * 0.15 : 1;
+    c.save(); c.globalAlpha = a; c.font = "700 13px system-ui, sans-serif"; c.textAlign = "center"; c.textBaseline = "middle";
+    const tw = c.measureText(b.text).width, bw = Math.round(tw + 20), bh = 24, bx = Math.round(p.x - bw / 2), by = Math.round(p.y - CHAR_H - 34 - Math.sin(age * 5) * 1.2);
+    c.translate(p.x, by + bh); c.scale(pop, pop); c.translate(-p.x, -(by + bh));
+    const box = (ins, col) => { c.fillStyle = col; c.beginPath(); c.moveTo(bx + 4 + ins, by + ins); c.lineTo(bx + bw - 4 - ins, by + ins); c.lineTo(bx + bw - ins, by + 4 + ins); c.lineTo(bx + bw - ins, by + bh - 4 - ins); c.lineTo(bx + bw - 4 - ins, by + bh - ins); c.lineTo(p.x + 5 - ins, by + bh - ins); c.lineTo(p.x - ins * 0, by + bh + 7 - ins * 2); c.lineTo(p.x - 5 + ins, by + bh - ins); c.lineTo(bx + 4 + ins, by + bh - ins); c.lineTo(bx + ins, by + bh - 4 - ins); c.lineTo(bx + ins, by + 4 + ins); c.closePath(); c.fill(); };
+    box(0, "#2a2030"); box(2, "#fff6dc"); c.fillStyle = "#2a2030"; c.fillText(b.text, p.x, by + bh / 2 + 1); c.restore();
   }
   _drawWater(c, w, view, sun) {
     const W = this.water; this._waterOn = false;
     if (!W?.ready) { drawLiquid(c, w, this.time, view); return; }
     if (!W.hasWater(view)) return;
-    W.begin(view, this.time, sun.a, this.weather.rain); W.update(this, this.dt || 0);
+    W.S = this.dpr * this.zoom; W.begin(view, this.time, sun.a, this.weather.rain); W.update(this, this.dt || 0, this._actors());
     this._reflectAll(W, view); W.render(); W.blit(c); this._waterOn = true;
   }
-  /** every object that stands at or near the water is drawn a second time, upside down, into the mirror picture (flipped at its own feet; strength by the water below it) */
+  /** everything that stands at or near the water is drawn UPRIGHT into the above-water picture (owner's studio shader, 16 Dec): the shader looks up from each water pixel for the object's bottom edge and mirrors there,
+   *  so the mirror is attached to the object and gets weaker the farther the water is below it.  Something that stands IN the water (stone, the wading hero) is cut at its waterline: only the part above the surface
+   *  is in the picture, the sunk part can never reflect. */
   _reflectAll(W, view) {
     const w = this.world, p = this.player;
     for (const pr of w.props) {
-      if (pr.h < 24 || pr.x < view.x0 - 100 || pr.x > view.x1 + 100 || pr.y < view.y0 - 300 || pr.y > view.y1 + 20) continue; if (pr.node && this.isHidden(pr)) continue;
-      const s = W.strengthAt(pr.x, pr.y); if (s > 0.03) W.reflect((sc) => A.drawProp(sc, pr, this.time, 0, p), pr.x, pr.y, pr.w, pr.h, s);
+      if (pr.h < 12 || pr.x < view.x0 - 100 || pr.x > view.x1 + 100 || pr.y < view.y0 - 300 || pr.y > view.y1 + 20) continue; if (pr.node && this.isHidden(pr)) continue;
+      const s = W.strengthAt(pr.x, pr.y), sub = W.sub.get(pr) || 0; if (s > 0.03) W.above((sc) => A.drawProp(sc, pr, this.time, 0, p), pr.x, pr.y, pr.w, pr.h, sub > 0 ? pr.y - sub : null);
     }
-    if (p.y > view.y0 - 300 && p.y < view.y1 + 20) { const s = W.strengthAt(p.x, p.y); if (s > 0.03) W.reflect((sc) => this.drawPlayer(sc), p.x, p.y, 80, 150, s); }
+    if (p.y > view.y0 - 300 && p.y < view.y1 + 20) { const s = W.strengthAt(p.x, p.y), k = W.hero.k; if (s > 0.03) W.above((sc) => this.drawPlayer(sc, true), p.x, p.y, 80, 150, k > 0 ? p.y - k : null); }
+    if (this.critters) for (const q of this.critters.reflectables(this.time)) { const s = W.strengthAt(q.x, q.y); if (s > 0.15) W.above(q.draw, q.x, q.y, q.w, q.h, null); }
   }
   _draw() {
     const c = this.ctx, w = this.world, z = this.zoom, dpr = this.dpr, vw = this.vw / z, vh = this.vh / z, cam = this.cam;
@@ -303,12 +321,12 @@ export class GameEngine {
     // tile highlight for build mode
     if (this.ghost && w.claim) { const T = w.tile, cl = w.claim; c.save(); c.globalAlpha = 0.22; c.fillStyle = "#f2e08a"; c.fillRect(cl.c0 * T, cl.r0 * T, (cl.c1 - cl.c0 + 1) * T, (cl.r1 - cl.r0 + 1) * T); c.restore(); }
     // soft shadows on the ground: they follow the sun, sway with the canopy and fade at night
-    A.drawShadows(c, w, this.time, view, sun, hidden); if (w.home) { const h0 = this._houseSprite; A.drawSilShadow(c, h0.canvas, w.home.x, w.home.y + 10, h0.w, h0.h, sun, 0.4); for (const f of this.eco.facilities()) { const r = this.facRect(f), sp = r && this.facSprite(f); if (sp) A.drawSilShadow(c, sp.canvas, r.cx, r.y + r.h, r.w, r.h, sun, 0.35); } }
+    A.drawShadows(c, w, this.time, view, sun, this._waterOn ? (pr) => hidden(pr) || this.water.sub.has(pr) : hidden); if (w.home) { const h0 = this._houseSprite; A.drawSilShadow(c, h0.canvas, w.home.x, w.home.y + 10, h0.w, h0.h, sun, 0.4); for (const f of this.eco.facilities()) { const r = this.facRect(f), sp = r && this.facSprite(f); if (sp) A.drawSilShadow(c, sp.canvas, r.cx, r.y + r.h, r.w, r.h, sun, 0.35); } }
     pm?.("shadows"); this.grind.drawPressureGround?.(c);   // Pressure rings flat on the floor (ground layer)
     this.grind.drawTelegraphs?.(c); pm?.("telegraph"); this.grind.drawMobShadows?.(c); pm?.("mobShadows");   // red hit area of the monster that is about to strike (ground layer)
     // entity list (y-sorted)
     const list = [], pad = 120, x0 = cam.x - pad, x1 = cam.x + vw + pad, y0 = cam.y - pad, y1 = cam.y + vh + pad + 160;
-    for (const pr of w.props) { if (pr.x < x0 || pr.x > x1 || pr.y < y0 || pr.y > y1 + 120) continue; if (pr.node && this.isHidden(pr)) continue; list.push({ y: pr.y, f: () => { const oa = occAlpha(pr, this.player, this.dt || 0.016, this.time); if (oa < 1) drawFaded(c, pr, oa, this.time, this.dt || 0.016, this.player); else A.drawProp(c, pr, this.time, this.dt || 0.016, this.player); c.save(); c.translate(pr.x, pr.y); if (this.selected === pr) { c.globalAlpha = 0.5; c.strokeStyle = "#fff4cf"; c.lineWidth = 3; c.beginPath(); c.ellipse(0, -4, pr.w * 0.4, 9, 0, 0, 6.3); c.stroke(); } c.restore(); } }); }
+    for (const pr of w.props) { if (pr.x < x0 || pr.x > x1 || pr.y < y0 || pr.y > y1 + 120) continue; if (pr.node && this.isHidden(pr)) continue; list.push({ y: pr.y, f: () => { const oa = occAlpha(pr, this.player, this.dt || 0.016, this.time); if (oa < 1) drawFaded(c, pr, oa, this.time, this.dt || 0.016, this.player); else { const sub = this._waterOn ? this.water.sub.get(pr) : 0; if (sub) this.water.drawSubmerged(c, (sc) => A.drawProp(sc, pr, this.time, this.dt || 0.016, this.player), pr.x, pr.y, sub, pr.w, pr.h, this.time, { ring: { n: 3, rx0: pr.w * 0.34, spread: 18, rate: 0.3, a: 0.5 }, wob: 0.7, ghost: 0.16 }); else A.drawProp(c, pr, this.time, this.dt || 0.016, this.player); } c.save(); c.translate(pr.x, pr.y); if (this.selected === pr) { c.globalAlpha = 0.5; c.strokeStyle = "#fff4cf"; c.lineWidth = 3; c.beginPath(); c.ellipse(0, -4, pr.w * 0.4, 9, 0, 0, 6.3); c.stroke(); } c.restore(); } }); }
     const hs = this._houseSprite; if (w.home) list.push({ y: w.home.y, f: () => c.drawImage(hs.canvas, w.home.x - hs.w / 2, w.home.y - hs.h + 10) });
     if (w.home) for (const f of this.eco.facilities()) { const r = this.facRect(f); if (!r) continue; const spr = this.facSprite(f); list.push({ y: r.by, f: () => { c.drawImage(spr.canvas, r.x, r.y, r.w, r.h); if (f.status === "ready" && (Object.keys(f.buffer || {}).length || f.process?.done)) c.drawImage(this._sparkle, r.cx - 16, r.y - 12, 32, 32); } }); }
     // merchant cart + npc
@@ -316,9 +334,9 @@ export class GameEngine {
     if (w.home && m.present) { const cx = 17.5 * w.tile, cy = 26.4 * w.tile, cw = this._cart.w, ch = this._cart.h, x = cx - cw / 2, y = cy - ch + 14; this.cartRect = { x, y, w: cw, h: ch, cx, cy }; list.push({ y: cy, f: () => { c.drawImage(this._cart.canvas, x, y); this.ui.drawNpcLabel?.(c, cx, y - 6, m.name); } }); }
     if (w.exits?.length) this.drawExits(c, w);
     for (const n of w.npcs || []) if (n.x != null) list.push({ y: n.y, f: () => this.drawNpc(c, n) });
-    const ge = this.grind.entities(c); if (P) for (const x of ge) x.k = "mobs"; list.push(...ge); list.push({ y: this.player.y, f: () => this.drawPlayer(c), k: "player" }); pm?.("list");
+    const ge = this.grind.entities(c); if (P) for (const x of ge) x.k = "mobs"; list.push(...ge); list.push({ y: this.player.y, f: () => this._drawHero(c), k: "player" }); if (this.critters) list.push(...this.critters.entities(c, this.time)); pm?.("list");
     list.sort((a, b) => a.y - b.y); pm?.("sort"); if (P) for (const e of list) { e.f(); pm(e.k || "props"); } else for (const e of list) e.f();
-    A.drawTreeLeaves(c, w, this.time, view, hidden); if (this._waterOn) this.water.drawOverlay(c, this.time); pm?.("leaves"); this.drawParts(c); pm?.("parts"); this.grind.drawBars(c); pm?.("bars"); this.grind.drawFx(c); pm?.("fx");
+    A.drawTreeLeaves(c, w, this.time, view, hidden); if (this._waterOn) this.water.drawOverlay(c, this.time); this.critters?.drawFlyers(c, this.time); this._drawBubble(c); pm?.("leaves"); this.drawParts(c); pm?.("parts"); this.grind.drawBars(c); pm?.("bars"); this.grind.drawFx(c); pm?.("fx");
     // ghost footprint
     if (this.ghost) { const g = this.ghost, T = w.tile; c.save(); c.globalAlpha = 0.6; c.drawImage(g.spr.canvas, (g.c + g.w / 2) * T - g.spr.w / 2, (g.r + g.h) * T - g.spr.h + 6); c.globalAlpha = 0.45; c.fillStyle = g.ok ? "#6fdc8a" : "#e0584a"; c.fillRect(g.c * T, g.r * T, g.w * T, g.h * T); c.restore(); }
     // markers
@@ -337,12 +355,17 @@ export class GameEngine {
     // action ring (screen space)
     const a = this.player.action; if (a) { const sx = (this.player.x - cam.x) * z, sy = (this.player.y - 124 - cam.y) * z, k = Math.min(1, a.t / a.dur); c.save(); c.lineWidth = 5; c.strokeStyle = "rgba(20,14,28,0.55)"; c.beginPath(); c.arc(sx, sy, 20, 0, 6.2832); c.stroke(); c.strokeStyle = "#f2d889"; c.beginPath(); c.arc(sx, sy, 20, -1.5708, -1.5708 + 6.2832 * k); c.stroke(); c.fillStyle = "#fff4cf"; c.font = "600 11px system-ui"; c.textAlign = "center"; c.fillText(a.label || "", sx, sy - 28); c.restore(); }
   }
-  drawPlayer(c) {
+  /** the hero: on land as usual; in water the part under the surface is tinted / wobbles, rings lap round the waist and the mirror is flipped at the waterline (see water3d.drawSubmerged) */
+  _drawHero(c) {
+    const W = this._waterOn ? this.water : null, k = W?.hero.k || 0, p = this.player; if (k < 2.5) { this.drawPlayer(c); return; }
+    W.drawSubmerged(c, (sc) => this.drawPlayer(sc, true), p.x, p.y, k, 92, 152, this.time, { ring: { n: 3, rx0: 12, spread: 20, rate: p.moving ? 1.1 : 0.6, a: 0.7 }, wob: p.moving ? 1.4 : 0.9, ghost: 0.2 });
+  }
+  drawPlayer(c, ns) {
     const p = this.player, s = p.sheet, [row, mirror] = DIR_ROW[p.dir] || DIR_ROW.S, [cw, ch] = s.cell, sc = CHAR_H / (ch * 236 / 300), still = !p.moving && !p.action, T = this.time;
     let col; if (p.moving) col = s.idleFrames + (Math.floor(p.frame) % s.walkFrames); else if (p.action) col = s.idleFrames; else col = 0;
     const dw = cw * sc, dh = ch * sc, feet = s.feet || 0.973, b = (Math.sin(T * 2.3) + 1) / 2, step = p.moving ? Math.abs(Math.sin(p.frame * (s.stride ? 0.42 : 0.35) * Math.PI)) : 0;
     // soft ground shadow: breathes with the body when standing, pulses with each step when walking
-    this._hd = { hy: p.y - dh * feet + dh * 0.16, u: dh }; c.save(); c.fillStyle = "rgba(30,24,40,0.3)"; c.beginPath(); c.ellipse(p.x, p.y, 22 + b * 0.9 - step * 2.5, 8 + b * 0.25 - step * 0.6, 0, 0, 6.3); c.fill(); this._slots(c, p, "back"); if (this.meditating) this._drawMeditate(c, p);
+    this._hd = { hy: p.y - dh * feet + dh * 0.16, u: dh }; c.save(); c.fillStyle = "rgba(30,24,40,0.3)"; c.beginPath(); c.ellipse(p.x, p.y, 22 + b * 0.9 - step * 2.5, 8 + b * 0.25 - step * 0.6, 0, 0, 6.3); if (!ns) c.fill(); this._slots(c, p, "back"); if (this.meditating) this._drawMeditate(c, p);
     const lg = (p.lunge || 0) * 9, lv = { E: [1, 0], W: [-1, 0], S: [0, 1], N: [0, -1], SE: [.7, .7], SW: [-.7, .7], NE: [.7, -.7], NW: [-.7, -.7] }[p.dir] || [0, 0];
     c.translate(p.x + lv[0] * lg, p.y + lv[1] * lg * 0.6 - dh * feet + (p.action ? Math.sin(p.action.t * 12) * 1.5 : 0));
     if (mirror) c.scale(-1, 1);
@@ -401,7 +424,7 @@ export class GameEngine {
     opts.then?.(); return true;
   }
   _applyWorld(world, areaId, side, opts = {}) {
-    const p = this.player, T = world.tile; this.world = world; this.water?.setWorld(world); this.areaId = areaId; this.markers = []; this.selected = null; this.ghost = null; this.parts = []; this.cartRect = null; this._propTile = null; this._facBlocked = null;
+    const p = this.player, T = world.tile; this.world = world; this.water?.setWorld(world); this.critters?.setWorld(world); this.areaId = areaId; this.markers = []; this.selected = null; this.ghost = null; this.parts = []; this.cartRect = null; this._propTile = null; this._facBlocked = null;
     this.grind.clearMobs(); this.refreshFacilities(); this._placeNpcs(world);
     this.bench.onWorld(world); this.weather.reset(world.test?.weather || "clear");   // every area starts clear; the test map pins its own preset (V20-TEST-02)
     let pos = opts.pos; if (opts.spot === "homeDoor" && world.home) pos = { x: world.home.x, y: world.home.y + 46 };
