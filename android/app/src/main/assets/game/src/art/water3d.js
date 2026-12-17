@@ -30,10 +30,10 @@ const wadeOf = (d) => 3 * sstep(0, 0.1, d) + 47 * sstep(0.22, 0.7, d);
 const VERT = `void main(){ gl_Position = vec4(position.xy, 0.0, 1.0); }`;
 const FRAG = `
 layout(location = 0) out highp vec4 fragColor;
-uniform sampler2D uData; uniform sampler2D uRefl;
+uniform sampler2D uData; uniform sampler2D uRefl; uniform sampler2D uFlowMap;
 uniform vec2 uOrigin; uniform vec2 uSize; uniform vec2 uWorld; uniform vec4 uReflXf;
 uniform float uTime; uniform float uRain; uniform float uSun; uniform float uFx; uniform float uRefK;
-uniform vec2 uFlow; uniform vec4 uRip[${MAXRIP}]; uniform vec4 uFish[${MAXFISH*2}]; uniform vec4 uObs[${MAXOBS}]; uniform vec4 uHero; uniform vec4 uHeroD; uniform vec3 uDirt; uniform vec3 uPal[8]; uniform vec4 uTrail[10]; uniform vec3 uFoam; uniform float uBands, uDither, uReflS, uReflD, uClar, uFishVis, uStreak, uFoamI, uCaus, uGlint;
+uniform vec2 uFlow; uniform vec4 uRip[${MAXRIP}]; uniform vec4 uFish[${MAXFISH*2}]; uniform vec4 uObs[${MAXOBS}]; uniform vec4 uHero; uniform vec4 uHeroD; uniform vec3 uDirt; uniform vec3 uPal[8]; uniform vec4 uTrail[10]; uniform vec3 uFoam; uniform float uBands, uDither, uReflS, uReflD, uClar, uFishVis, uStreak, uFoamI, uCaus, uGlint, uStreakF, uTurb, uEddy, uEddyF, uPart;
 float h11(float p){ p = fract(p*.1031); p *= p+33.33; p *= p+p; return fract(p); }
 float h21(vec2 p){ vec3 p3 = fract(vec3(p.xyx)*.1031); p3 += dot(p3, p3.yzx+33.33); return fract((p3.x+p3.y)*p3.z); }
 float vn(vec2 p){ vec2 i = floor(p), f = fract(p); f = f*f*(3.-2.*f); return mix(mix(h21(i), h21(i+vec2(1.,0.)), f.x), mix(h21(i+vec2(0.,1.)), h21(i+vec2(1.,1.)), f.x), f.y); }
@@ -99,7 +99,8 @@ void main(){
     oc = mix(oc, uFoam, front); oa = max(oa, front*.9);
     fragColor = vec4(oc*oa, oa); return;
   }
-  vec2 fl = normalize(uFlow + vec2(1e-5)), fp = vec2(-fl.y, fl.x); float along = dot(wp, fl), across = dot(wp, fp);
+  vec4 fm = texture(uFlowMap, (wp + .5)/uWorld);   // river flow field (studio: flow map): xy = direction of the current here (bends with the banks), zw = flow-aligned coordinates in px (A along the streamline, C = the streamline's label)
+  vec2 fl = normalize(fm.xy + vec2(1e-5)), fp = vec2(-fl.y, fl.x);
   float tq = floor(uTime*8.)/8., ts = floor(uTime*2.)/2.;               // pixel cadence
   // ---- rings (leaf / fish / step / splash) + rain rings
   float rb = 0.; vec2 rg = vec2(0.);
@@ -118,18 +119,32 @@ void main(){
       rb += a*.9; rg += dd/(rr + .001)*a*.8;
     }
   }
+  // ---- the current (studio shader, "flowPattern"): two flow-aligned value-noise streak layers blended .45, bent by a turbulence wave, swapped for a Karman-eddy pattern in the lee of stones / the hero.
+  //      Everything is read in the flow-aligned (A, C) coordinates, in studio pixels (1 studio px = 3.7 world px: the studio hero is ~30 px tall, ours ~110), sampled per 3 px cell so it stays chunky.
+  float eddyM = 0.;
+  for (int i = 0; i < ${MAXOBS}; i++) { vec4 o = uObs[i]; if (o.z <= 0.) continue; vec2 od = wp + .5 - o.xy; float ald = dot(od, fl), acr = dot(od, fp);
+    eddyM = max(eddyM, step(o.z*.6, ald)*(1. - clamp((ald - o.z*.6)/90., 0., 1.))*(1. - clamp(abs(acr)/(o.z*1.1 + ald*.18), 0., 1.))); }
+  vec4 fc = texture(uFlowMap, (floor(wp/3.)*3. + 1.5)/uWorld);
+  float pa = fc.z/740., pc = fc.w/740., ftm = uTime*(.3 + .7*spd)*.32;
+  float tw = (vn(vec2(pa*18. - ftm*2.8, pc*24. + ftm*1.1)) - .5)*uTurb;
+  float s1 = vn(vec2(pa*14.*uStreakF - ftm*2.4, pc*44.*uStreakF + sin(pa*10. - ftm)*1.4 + tw*3.));
+  float s2 = vn(vec2(pa*26.*uStreakF - ftm*3.6, pc*72.*uStreakF - cos(pa*16. - ftm*1.5)*1.2 - tw*2.5));
+  float flowPat = mix(s1, s2, .45);
+  float eddyPh = sin(pa*42.*uEddyF - ftm*4.5 + pc*28.*uEddyF)*cos(pc*36.*uEddyF - ftm*3.2);
+  flowPat = mix(flowPat, .5 + .5*eddyPh, clamp(eddyM*uEddy*.55, 0., .85));
   // ---- body: depth bands (noise-warped, 3 px cells, ordered dither), flowing with the current
-  vec2 drift = uFlow*spd*uTime*9.;
+  vec2 drift = fl*spd*uTime*9.;
   float depth = min(clamp(sd/64., 0., 1.)*1.25, cls);
+  float dcol = min(clamp(sd/30., 0., 1.), .38 + .62*smoothstep(.2, .9, cls));   // depth as the COLOUR ramp sees it (studio: deep within ~25 px of the bank; a ford stays mid-tone); the wade logic keeps using the data texture
   vec2 qc = floor((wp - drift)/3.);
   float n1 = fbm(qc*.045 + ts*.07), n2 = vn(qc*.12 + vec2(ts*.11, 3.));
-  float n3 = fbm(qc*.03 + 40. - ts*.03), nb = uBands, q = depth*(nb - 1.7) + (n1 - .5)*2.3 + (n2 - .5)*.9, fq = fract(q);
+  float n3 = fbm(qc*.03 + 40. - ts*.03), nb = uBands, q = dcol*(nb - 1.05) + (n1 - .5)*.7 + (n2 - .5)*.25 + (flowPat - .5)*.09*uStreak*nb, fq = fract(q);
   vec3 PS = uPal[0], PD = uPal[int(nb) - 1], PM = uPal[int(nb*.5)];
   float b = clamp(floor(q) + step(mix(.5, bayer(floor(wp/2.)), uDither), smoothstep(.5, 1., fq)), 0., nb - 1.);
   vec3 col = uPal[int(b)];
   col = mix(col, PM*1.1, smoothstep(.6, .8, n3)*.16*(1. - depth*.6));
   // riverbed in the shallows (sand + gravel + pebbles), seen through the water
-  float bedA = pow(clamp(1. - depth/.62, 0., 1.), 1.3)*clamp(uClar*1.4, 0., 1.);   // the bed still shows (darker, bluer) in the mid depths, so the water has a floor
+  float bdep = mix(depth, dcol, smoothstep(.5, .9, cls)), bedA = pow(clamp(1. - bdep/.62, 0., 1.), 1.3)*clamp(uClar*1.4, 0., 1.);   // the bed shows through the same ramp the colour uses (deep tiles go dark within ~30 px; a ford keeps its sand)   // the bed still shows (darker, bluer) in the mid depths, so the water has a floor
   if (bedA > 0.) {
     vec2 bwp = wp + floor((vec2(vn(wp*.06 + tq*.8), vn(wp*.06 + 31. - tq*.8)) - .5)*depth*8. + .5), bc = floor(bwp/3.); float pb = h21(bc), gv = step(.7, vn(bc*.17)*.65 + pb*.35), peb = step(.93, h21(floor(bwp/5.) + 4.1));
     vec3 bed = mix(vec3(.80, .74, .54), vec3(.55, .52, .43), gv); bed *= .84 + pb*.26; bed = mix(bed, vec3(.40, .38, .34), peb*.7); bed *= mix(1., .5, smoothstep(.3, .62, depth)); bed = mix(bed, PD*1.3, smoothstep(.3, .62, depth)*.5); bed = mix(bed, PM*1.35, .5);
@@ -161,16 +176,13 @@ void main(){
   col = mix(col, PD*.8, clamp(-lamb, 0., 1.)*smoothstep(28., 0., sd)*.55*(.35 + .65*wv)); col *= 1. - .3*smoothstep(11., 0., sd)*cvis;   // the cliff shades the water at its foot col += .05*clamp(lamb, 0., 1.)*smoothstep(12., 0., sd);
   // caustic net (two noises crossing) + drifting streaks + sparkles
   vec2 cq = floor(wp/2.); float cau = step(abs(vn(cq*.085 + vec2(tq*.4, -tq*.3)) - vn(cq*.15 + vec2(-tq*.35, tq*.5) + 9.)), .026);
-  col += cau*.2*(uCaus/.26)*(1. - depth*.8)*max(uSun, .35);
-  float row = floor(wp.y/3.), rs = h11(row*1.37);
-  float st = step(.955, vn(vec2(wp.x*.055 - uTime*(.35 + rs*.5)*(.25 + spd) + rs*40., row*2.3 + rs)));
-  col = mix(col, uFoam*.85, st*.42*(uStreak/.76)*(.4 + .6*smoothstep(.1, .5, depth)));
-  col += step(.9965, h21(floor(wp/2.) + floor(uTime*7.)*vec2(13.1, 7.7)))*.55*uSun*(uGlint/.4)*step(.2, depth);
-  // the current: 2 px lanes along the flow, each with its own speed, dash length and gaps (slower near the banks), plus foam flecks drifting with it
-  float lane = floor(across/2.), lr = h11(lane*1.7 + 3.), spL = (7. + 26.*spd*(.35 + .65*smoothstep(0., 34., sd)))*(.7 + .6*lr), perL = 24. + 44.*h11(lane + 9.);
-  float cu = (along - uTime*spL)/perL, dash = step(fract(cu), .13 + .13*h11(lane*3.1))*step(.5, h21(vec2(lane, floor(cu))))*step(.18, spd)*step(.14, depth);
-  col = mix(col, uFoam*.9, dash*(uStreak/.76)*(.24 + .34*smoothstep(.12, .6, depth)));
-  col = mix(col, uFoam, step(.9965, h21(floor(vec2(along - uTime*spL*1.15, across))))*step(.18, spd)*step(.1, depth)*.9);
+  col += cau*.2*(uCaus/.26)*exp(-depth*3.)*max(uSun, .35);   // studio: caustics fade with exp(-depth), they live in the shallows
+  // flow-aligned current highlights (studio: smoothstep(.62,.88,flowPattern)*streak*.26, weighted .4 deep .. 1 shallow = at most ~8 % white in the deep, ~19 % in the shallows)
+  float shalW = 1. - clamp(depth, 0., 1.);
+  col = mix(col, uFoam, smoothstep(.62, .88, flowPat)*uStreak*.26*(.4 + .6*shalW));
+  // crisp 1-cell glints, only on the crests of the pattern; suspended particles drifting with the current (the fine white specks of the studio's deep water)
+  col = mix(col, uFoam, step(.95, h21(floor(wp/2.) + floor(uTime*7.)*vec2(13.1, 7.7)))*smoothstep(.58, .86, flowPat)*uSun*uGlint*1.2*step(.2, depth)*.9);
+  { vec2 pg = floor((wp - fl*uTime*6.)/4.); float pr = h21(pg + 71.3); col = mix(col, mix(uPal[0], uFoam, .55), step(1. - uPart*.06, pr)*exp(-depth*1.2)*.68*.45); }
   // ---- the mirror: wave normal -> whole-pixel offset (owner's code) + schlick fresnel
   for (int i = 0; i < ${MAXOBS}; i++) {   // stones standing in the water (and the wading hero): darker water at their foot, foam ring, a lee wake downstream
     vec4 o = uObs[i]; if (o.z <= 0.) continue; vec2 od = wp + .5 - o.xy; float orr = length(vec2(od.x, od.y*1.45)), R = o.z;
@@ -178,9 +190,9 @@ void main(){
     float lapO = .5 + .5*sin(orr*.9 - uTime*3. + o.x*.1);
     col = mix(col, uFoam, step(abs(orr - R*1.06), .55 + .7*lapO)*step(.3, vn(floor(wp/2.)*.4 + ts*.3))*.6);   // thin lapping ring at the waterline
     float ald = dot(od, fl), acr = dot(od, fp), inW = step(R*.6, ald)*step(ald, R*.6 + 80.)*step(abs(acr), R*.85 + ald*.14)*(1. - (ald - R*.6)/80.);
-    col = mix(col, mix(col*.8, uFoam, .55), inW*step(.5, fract(acr/3. + h11(floor(ald/9.))*1.3))*.55);
+    col = mix(col, mix(col*.8, uFoam, .55), inW*smoothstep(.55, .8, vn(vec2(ald*.07 - uTime*1.6, acr*.28)))*.5);
   }
-  vec2 qw = floor(wp/2.)*2. - uFlow*spd*tq*10.;
+  vec2 qw = floor(wp/2.)*2. - fl*spd*tq*10.;
   vec2 g = vec2(cos(qw.x*.11 + tq*1.9), cos(qw.y*.17 + tq*1.4))*.45 + vec2(cos((qw.x + qw.y)*.06 - tq*1.2), cos((qw.y - qw.x)*.05 + tq*.9))*.35 + (vec2(vn(qw*.08 + tq), vn(qw*.08 + 31. - tq)) - .5)*.9;
   g *= uFx*(.35 + .65*spd); g += rg*.9*step(.5, rb);
   vec2 hd = (wp + .5 - uHero.xy)*vec2(1., 1.5); float hr = length(hd), ha = uHero.z*exp(-hr/17.);   // water around the legs is churned
@@ -266,7 +278,32 @@ export function buildData(world) {
   blur(ramp, w, h, 4, 2);
   const data = new Uint8Array(w * h * 4);
   for (let i = 0; i < sd.length; i++) { data[i * 4] = clamp(Math.round(sd[i] + 128), 0, 255); data[i * 4 + 1] = clamp(Math.round(cls[i] * 255), 0, 255); data[i * 4 + 2] = clamp(Math.round(spd[i] * 255), 0, 255); data[i * 4 + 3] = Math.round(255 * (1 - sstep(0.04, 0.4, ramp[i]))); }
-  return { data, w, h };
+  return { data, w, h, sd };
+}
+
+/** The river's flow field, RGBA half-float per texel: xy = direction of the current (tangent of the heavily blurred shore-distance field, pulled 35 % toward the area's own direction - the studio's mix(mapFlow, uFlowDirection, .35)),
+ *  zw = flow-aligned coordinates: A = arc length along the streamline, C = the streamline's label (both px).  One upwind sweep in the area's flow direction, so streaks follow the bends with no seams. */
+export function buildFlow(world, sd, w, h) {
+  const G = { E: [1, 0], W: [-1, 0], S: [0, 1], N: [0, -1] }[world.flowDir || "E"] || [1, 0], axis = Math.abs(G[0]) >= Math.abs(G[1]) ? 0 : 1, sgn = G[axis] >= 0 ? 1 : -1;
+  const sl = blur(Float32Array.from(sd), w, h, Math.max(2, Math.round(32 / CS)), 3), Fx = new Float32Array(w * h), Fy = new Float32Array(w * h);
+  for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
+    const i = y * w + x, gx = (sl[y * w + Math.min(w - 1, x + 1)] - sl[y * w + Math.max(0, x - 1)]) / (2 * CS), gy = (sl[Math.min(h - 1, y + 1) * w + x] - sl[Math.max(0, y - 1) * w + x]) / (2 * CS), gm = Math.hypot(gx, gy);
+    let tx = G[0], ty = G[1];
+    if (gm > 1e-4 && sd[i] > -20) { let ux = -gy / gm, uy = gx / gm; if (ux * G[0] + uy * G[1] < 0) { ux = -ux; uy = -uy; } const k = clamp(gm / 0.12, 0, 1); tx = G[0] + (ux - G[0]) * k; ty = G[1] + (uy - G[1]) * k; }
+    tx = tx + (G[0] - tx) * 0.35; ty = ty + (G[1] - ty) * 0.35; const m = Math.hypot(tx, ty) || 1; Fx[i] = tx / m; Fy[i] = ty / m;
+  }
+  const A = new Float32Array(w * h), C = new Float32Array(w * h), n1 = axis === 0 ? w : h, n2 = axis === 0 ? h : w, id = (a, j) => (axis === 0 ? j * w + a : a * w + j);
+  for (let i = 0; i < n1; i++) {
+    const a = sgn > 0 ? i : n1 - 1 - i, pa = a - sgn;
+    for (let j = 0; j < n2; j++) {
+      const k = id(a, j); if (i === 0) { A[k] = 0; C[k] = j * CS; continue; }
+      const fa = (axis === 0 ? Fx[k] : Fy[k]) * sgn, ft = axis === 0 ? Fy[k] : Fx[k], q = Math.max(0.3, fa), jp = clamp(j - ft / q, 0, n2 - 1), j0 = Math.floor(jp), j1 = Math.min(n2 - 1, j0 + 1), fr = jp - j0;
+      A[k] = A[id(pa, j0)] * (1 - fr) + A[id(pa, j1)] * fr + CS / q; C[k] = C[id(pa, j0)] * (1 - fr) + C[id(pa, j1)] * fr;
+    }
+  }
+  const out = new Uint16Array(w * h * 4), hf = THREE.DataUtils.toHalfFloat;
+  for (let i = 0; i < w * h; i++) { out[i * 4] = hf(Fx[i]); out[i * 4 + 1] = hf(Fy[i]); out[i * 4 + 2] = hf(A[i]); out[i * 4 + 3] = hf(C[i]); }
+  return out;
 }
 
 // ------------------------------------------------------------------------------------------------ the layer
@@ -280,7 +317,7 @@ export function createWater() {
   const trailU = Array.from({ length: 10 }, () => new THREE.Vector4(0, 0, 0, 0)), fishU = Array.from({ length: MAXFISH * 2 }, () => new THREE.Vector4(0, 0, 0, 0)), obsU = Array.from({ length: MAXOBS }, () => new THREE.Vector4(0, 0, 0, 0)), rip = Array.from({ length: MAXRIP }, () => new THREE.Vector4(0, 0, 0, 0)), pal = Array.from({ length: 8 }, () => new THREE.Vector3());
   const uniforms = {
     uData: { value: null }, uRefl: { value: reflTex }, uOrigin: { value: new THREE.Vector2() }, uSize: { value: new THREE.Vector2(1, 1) }, uWorld: { value: new THREE.Vector2(1, 1) }, uReflXf: { value: new THREE.Vector4() },
-    uTime: { value: 0 }, uRain: { value: 0 }, uSun: { value: 1 }, uFx: { value: 1 }, uRefK: { value: 2.1 }, uFlow: { value: new THREE.Vector2(1, 0) }, uRip: { value: rip }, uFish: { value: fishU }, uObs: { value: obsU }, uHero: { value: new THREE.Vector4() }, uHeroD: { value: new THREE.Vector4(0, 1, 0, 0) }, uDirt: { value: new THREE.Vector3(0.5, 0.36, 0.22) }, uPal: { value: pal }, uTrail: { value: trailU }, uFoam: { value: new THREE.Vector3(1, 1, 1) }, uBands: { value: 7 }, uDither: { value: 1 }, uReflS: { value: 0.66 }, uReflD: { value: 0.34 }, uClar: { value: 0.61 }, uFishVis: { value: 0.68 }, uStreak: { value: 0.76 }, uFoamI: { value: 1 }, uCaus: { value: 0.26 }, uGlint: { value: 0.4 },
+    uTime: { value: 0 }, uRain: { value: 0 }, uSun: { value: 1 }, uFx: { value: 1 }, uRefK: { value: 2.1 }, uFlow: { value: new THREE.Vector2(1, 0) }, uRip: { value: rip }, uFish: { value: fishU }, uObs: { value: obsU }, uHero: { value: new THREE.Vector4() }, uHeroD: { value: new THREE.Vector4(0, 1, 0, 0) }, uDirt: { value: new THREE.Vector3(0.5, 0.36, 0.22) }, uPal: { value: pal }, uTrail: { value: trailU }, uFoam: { value: new THREE.Vector3(1, 1, 1) }, uBands: { value: 7 }, uDither: { value: 1 }, uReflS: { value: 0.66 }, uReflD: { value: 0.34 }, uClar: { value: 0.61 }, uFishVis: { value: 0.68 }, uStreak: { value: 0.76 }, uFoamI: { value: 1 }, uCaus: { value: 0.26 }, uGlint: { value: 0.4 }, uFlowMap: { value: null }, uStreakF: { value: 1.15 }, uTurb: { value: 0.52 }, uEddy: { value: 0.36 }, uEddyF: { value: 1.05 }, uPart: { value: 0.46 },
   };
   const mat = new THREE.ShaderMaterial({ glslVersion: THREE.GLSL3, vertexShader: VERT, fragmentShader: FRAG, uniforms, depthTest: false, depthWrite: false });
   const scene = new THREE.Scene(), cam = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1); scene.add(new THREE.Mesh(new THREE.PlaneGeometry(2, 2), mat));
@@ -298,11 +335,12 @@ export function createWater() {
     setWorld(world) {
       if (W.world === world) return; W.world = world; if (!world?.waterTypes) return;
       let e = W.texCache.get(world);
-      if (!e) { const { data, w, h } = buildData(world), tex = new THREE.DataTexture(data, w, h, THREE.RGBAFormat, THREE.UnsignedByteType); tex.minFilter = tex.magFilter = THREE.LinearFilter; tex.wrapS = tex.wrapT = THREE.ClampToEdgeWrapping; tex.generateMipmaps = false; tex.needsUpdate = true; e = { tex, d: { data, w, h } }; W.texCache.set(world, e); }
-      W.tex = e.tex; W.edata = e.d; uniforms.uData.value = e.tex; uniforms.uWorld.value.set(world.cols * world.tile, world.rows * world.tile);
+      if (!e) { const { data, w, h, sd } = buildData(world), tex = new THREE.DataTexture(data, w, h, THREE.RGBAFormat, THREE.UnsignedByteType); tex.minFilter = tex.magFilter = THREE.LinearFilter; tex.wrapS = tex.wrapT = THREE.ClampToEdgeWrapping; tex.generateMipmaps = false; tex.needsUpdate = true;
+        const ftex = new THREE.DataTexture(buildFlow(world, sd, w, h), w, h, THREE.RGBAFormat, THREE.HalfFloatType); ftex.minFilter = ftex.magFilter = THREE.LinearFilter; ftex.wrapS = ftex.wrapT = THREE.ClampToEdgeWrapping; ftex.generateMipmaps = false; ftex.needsUpdate = true; e = { tex, ftex, d: { data, w, h } }; W.texCache.set(world, e); }
+      W.tex = e.tex; W.edata = e.d; uniforms.uData.value = e.tex; uniforms.uFlowMap.value = e.ftex; uniforms.uWorld.value.set(world.cols * world.tile, world.rows * world.tile);
       const P = world.pal || [], bt = P[4] ? rgb(P[4]) : null, nB = clamp(Math.round(PR.toonBands), 3, 8), ps = rgb(PR.palette.shallow), pm = rgb(PR.palette.mid), pd = rgb(PR.palette.deep);   // owner's studio preset: shallow -> mid -> deep in nB toon bands; the biome water colour tints it 8 %
       for (let i = 0; i < nB; i++) { const u = i / (nB - 1), c = u < 0.5 ? mix3(ps, pm, u * 2) : mix3(pm, pd, (u - 0.5) * 2), m = bt ? mix3(c, bt, 0.08) : c; pal[i].set(m[0], m[1], m[2]); }
-      { const U = uniforms, f = rgb(PR.palette.foam); U.uBands.value = nB; U.uFoam.value.set(f[0], f[1], f[2]); U.uDither.value = PR.ditherStrength; U.uReflS.value = PR.reflectionStrength; U.uReflD.value = PR.reflectionDistortion; U.uClar.value = PR.clarity; U.uFishVis.value = PR.fishVisibility; U.uStreak.value = PR.streakIntensity; U.uFoamI.value = PR.foamIntensity; U.uCaus.value = PR.causticsIntensity; U.uGlint.value = PR.glintDensity; }
+      { const U = uniforms, f = rgb(PR.palette.foam); U.uBands.value = nB; U.uFoam.value.set(f[0], f[1], f[2]); U.uDither.value = PR.ditherStrength; U.uReflS.value = PR.reflectionStrength; U.uReflD.value = PR.reflectionDistortion; U.uClar.value = PR.clarity; U.uFishVis.value = PR.fishVisibility; U.uStreak.value = PR.streakIntensity; U.uFoamI.value = PR.foamIntensity; U.uCaus.value = PR.causticsIntensity; U.uGlint.value = PR.glintDensity; U.uStreakF.value = PR.streakFrequency ?? 1; U.uTurb.value = PR.turbulenceIntensity ?? 0.5; U.uEddy.value = (PR.eddyIntensity ?? 0.5) * (0.4 + 0.6 * (PR.wakeLength ?? 0.5)); U.uEddyF.value = PR.eddyFrequency ?? 1; U.uPart.value = PR.particleDensity ?? 0.4; }
       { const dc = P[2] ? rgb(P[2]) : [0.5, 0.36, 0.22]; uniforms.uDirt.value.set(dc[0] * 0.95, dc[1] * 0.85, dc[2] * 0.8); }
       const f = { E: [1, 0], W: [-1, 0], S: [0, 1], N: [0, -1] }[world.flowDir || "E"]; uniforms.uFlow.value.set(f[0], f[1]);
       W.trees = []; const T = world.tile;
