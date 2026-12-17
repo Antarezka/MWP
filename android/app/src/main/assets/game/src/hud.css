@@ -3,6 +3,10 @@
    Art lives in public/game-art/hud/*.webp, wired through --i-* custom properties set by index.js on the HUD root. Baked text is only left visible when the live value equals the sample; otherwise a patch covers it and live text is drawn at the sample position. */
 .gm{--hf:"Barlow Condensed","Roboto Condensed","sans-serif-condensed","Arial Narrow",system-ui,sans-serif;--sf:"Libre Baskerville","Noto Serif","Source Serif 4","Droid Serif","DejaVu Serif",Georgia,"Times New Roman",serif;--ink:#1b130d;--gold:#ffc83d;--sak:#f6b8c4;--ol:0 0 2px #000,0 1px 1px #000,1px 0 1px #000,-1px 0 1px #000;--ease:cubic-bezier(.22,.8,.24,1)}
 .gm-hud{--u:calc(var(--gw,400px)/941)}
+/* skill cluster scale (owner 17 Dec, task #118): the four skill discs were 50u = about 22 px on a 412 px phone and the right cluster stopped 61u short of the edge.  Touch-target guides: Apple 44 x 44 pt (also Epic's Fortnite mobile guide),
+   Google 48 x 48 dp with 8 dp between buttons, Microsoft 9 mm.  At --ck:1.9 a disc is 95u (about 42 px, hit area 118u = about 52 px with its own padding) and the SURGE disc 207u (about 91 px); the cluster is flush right and sits just above the two diamonds.
+   Everything that interlocked with the cluster moves up by --cup (cluster raise 45u + growth). */
+.gm-hud{--ck:1.9;--cr:222;--cup:calc(var(--cr) - 177 + (var(--ck) - 1)*227)}
 @property --p{syntax:"<number>";inherits:true;initial-value:1}
 .gm-hud button{font-family:var(--sf);cursor:pointer;-webkit-tap-highlight-color:transparent;color:inherit}
 .gm-hud i,.gm-hud em,.gm-hud b{font-style:normal}
@@ -88,12 +92,12 @@
 .hd-ll{margin:0;flex:none;padding:calc(var(--u)*5) calc(var(--u)*10) calc(var(--u)*5) calc(var(--u)*15);border-bottom:1px solid rgba(40,28,18,.25);font:italic 700 max(9.5px,calc(var(--u)*19))/1.2 var(--sf);color:var(--ink)}.hd-none{margin:calc(var(--u)*10) calc(var(--u)*15);font:italic 700 max(10px,calc(var(--u)*20)) var(--sf);color:#4a3828}
 
 /* ---- log (left, above the dash row) */
-.hd-log{position:absolute;left:calc(var(--u)*20);bottom:calc(var(--sa-b) + var(--u)*400);width:calc(var(--u)*560);display:flex;flex-direction:column;gap:1px;pointer-events:none}
+.hd-log{position:absolute;left:calc(var(--u)*20);bottom:calc(var(--sa-b) + var(--u)*400);width:calc(var(--u)*440);display:flex;flex-direction:column;gap:1px;pointer-events:none}
 .hd-log .hd-ll{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;padding:0;border:0;width:fit-content;max-width:100%;font:800 max(10px,calc(var(--u)*24))/1.25 var(--hf);font-style:normal;color:#fff;text-shadow:var(--ol),0 0 6px rgba(0,0,0,.8);transition:opacity 1s;animation:gh-in .25s}
 .hd-log .hd-ll.old{opacity:.5}.hd-log .hd-ll.loot{color:#ffe7a8}.hd-log .hd-ll.sys{color:#bfeaff}
 
 /* ---- AUTO tag (pill = Skills · Auto; the cream AUTO tag appears only while Auto-grind is on) */
-.hd-auto{position:absolute;left:calc(var(--u)*638);bottom:calc(var(--sa-b) + var(--u)*400);width:calc(var(--u)*262);height:calc(var(--u)*40);padding:0;border:0;background:none;pointer-events:none;-webkit-tap-highlight-color:transparent}
+.hd-auto{position:absolute;left:calc(var(--u)*638);bottom:calc(var(--sa-b) + var(--u)*(400 + var(--cup)));width:calc(var(--u)*262);height:calc(var(--u)*40);padding:0;border:0;background:none;pointer-events:none;-webkit-tap-highlight-color:transparent}
 .hd-auto::before{content:"";position:absolute;left:0;top:0;width:calc(var(--u)*188);height:calc(var(--u)*40);background:var(--i-auto) 0 0/100% 100% no-repeat;pointer-events:auto;transition:filter .2s,opacity .2s;opacity:.88}
 .hd-auto::after{content:"";position:absolute;left:0;top:calc(var(--u)*-6);width:calc(var(--u)*262);height:calc(var(--u)*52);pointer-events:auto}
 .hd-auto i{position:absolute;left:calc(var(--u)*164);top:calc(var(--u)*0.5);width:calc(var(--u)*96);height:calc(var(--u)*37);background:var(--i-autoon) 0 0/100% 100% no-repeat;opacity:0;transform:translateX(calc(var(--u)*-14)) scale(.85);transition:opacity .25s,transform .3s var(--ease);pointer-events:none}
@@ -101,7 +105,7 @@
 .hd-auto b{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
 /* ---- Auto / Item Consumption (owner zip 25/11 11:3x). Layer priority, low -> high: 1 base art (.hd-cb) · 2 live item icon over the square socket (.hd-ci) · 3 the two label plates (.hd-cp1/.hd-cp2).
    Upper circle + connector = Auto Consumption switch; lower circle = Item Consumption (tap use, hold Automation); nothing of the art is removed, the live icon only covers the baked pill+ while a quick slot holds an item. Box = piece union 577,1147 → 722,1322 (u). */
-.hd-cons{position:absolute;left:calc(var(--u)*577);bottom:calc(var(--sa-b) + var(--u)*349);width:calc(var(--u)*145);height:calc(var(--u)*175);pointer-events:none}
+.hd-cons{position:absolute;left:calc(var(--u)*577);bottom:calc(var(--sa-b) + var(--u)*(349 + var(--cup)));width:calc(var(--u)*145);height:calc(var(--u)*175);pointer-events:none}
 .hd-cons>*{position:absolute;display:block;padding:0;border:0;background:none}
 .hd-cb{left:0;top:0;width:calc(var(--u)*145);height:calc(var(--u)*155);background:var(--i-cons) 0 0/100% 100% no-repeat!important}
 .hd-ct{left:0;top:0;width:calc(var(--u)*145);height:calc(var(--u)*118);pointer-events:auto;clip-path:polygon(calc(var(--u)*116) 0,calc(var(--u)*140) calc(var(--u)*8),calc(var(--u)*146) calc(var(--u)*29),calc(var(--u)*138) calc(var(--u)*52),calc(var(--u)*116) calc(var(--u)*60),calc(var(--u)*92) calc(var(--u)*57),calc(var(--u)*70) calc(var(--u)*68),calc(var(--u)*54) calc(var(--u)*82),calc(var(--u)*47) calc(var(--u)*100),calc(var(--u)*45) calc(var(--u)*118),calc(var(--u)*22) calc(var(--u)*118),calc(var(--u)*22) calc(var(--u)*98),calc(var(--u)*30) calc(var(--u)*76),calc(var(--u)*48) calc(var(--u)*54),calc(var(--u)*72) calc(var(--u)*38),calc(var(--u)*86) calc(var(--u)*30),calc(var(--u)*92) calc(var(--u)*8))}
@@ -124,7 +128,7 @@
 .talking .hd-cons{opacity:0;pointer-events:none}
 
 /* ---- skill cluster: 4 discs (live skill icon over a dark patch), ATK disc (SURGE), tap fx */
-.hd-skills{position:absolute;left:calc(var(--u)*653);bottom:calc(var(--sa-b) + var(--u)*177);width:calc(var(--u)*227);height:calc(var(--u)*227);pointer-events:none}
+.hd-skills{position:absolute;right:0;bottom:calc(var(--sa-b) + var(--u)*var(--cr));width:calc(var(--u)*227);height:calc(var(--u)*227);scale:var(--ck);transform-origin:100% 100%;pointer-events:none}
 .hd-pan{position:absolute;inset:0;background:var(--i-cluster) 0 0/100% 100% no-repeat}
 .hd-sk,.hd-big{position:absolute;padding:0;border:0;background:none;pointer-events:auto;border-radius:50%}
 .hd-sk::before{content:"";position:absolute;inset:calc(var(--u)*-6)}
@@ -139,7 +143,7 @@
 .hd-big::after{content:"";position:absolute;inset:0;border-radius:50%;pointer-events:none;background:linear-gradient(to top,rgba(5,4,8,.55) calc(var(--k,0)*100%),transparent 0)}
 .hd-spin{position:absolute;left:calc(var(--u)*149.25);top:calc(var(--u)*148.75);width:calc(var(--u)*128);height:calc(var(--u)*128);margin:calc(var(--u)*-64) 0 0 calc(var(--u)*-64);border-radius:50%;display:none;pointer-events:none;background:conic-gradient(rgba(255,226,140,0) 0 55%,rgba(255,236,170,.95) 100%);-webkit-mask:radial-gradient(circle closest-side,transparent 88%,#000 90%,#000 97%,transparent 100%);mask:radial-gradient(circle closest-side,transparent 88%,#000 90%,#000 97%,transparent 100%)}
 .hd-pan.auto .hd-spin{display:block;animation:hd-rot 2.2s linear infinite}
-.hd-tapfx{position:absolute;left:calc(var(--u)*737);bottom:calc(var(--sa-b) + var(--u)*190);width:calc(var(--u)*162);height:calc(var(--u)*156);background:var(--i-tapfx) 0 0/100% 100% no-repeat;opacity:0;pointer-events:none;transform:scale(.9)}.hd-tapfx.go{animation:hd-tap .32s ease-out}
+.hd-tapfx{position:absolute;right:calc(var(--u)*var(--ck)*-19);bottom:calc(var(--sa-b) + var(--u)*(var(--cr) + 13*var(--ck)));scale:var(--ck);transform-origin:100% 100%;width:calc(var(--u)*162);height:calc(var(--u)*156);background:var(--i-tapfx) 0 0/100% 100% no-repeat;opacity:0;pointer-events:none;transform:scale(.9)}.hd-tapfx.go{animation:hd-tap .32s ease-out}
 @keyframes hd-tap{0%{opacity:0;transform:scale(.86)}25%{opacity:1;transform:scale(1.04)}100%{opacity:0;transform:scale(1.1)}}
 /* ---- dash / pressure / two diamonds / navigation: art pieces, whole box = hit area */
 .hd-art{position:absolute;padding:0;border:0;background:no-repeat 0 0/100% 100%;pointer-events:auto}

@@ -364,7 +364,7 @@ export class GameEngine {
   /** the hero: on land as usual; in water the part under the surface is tinted / wobbles, rings lap round the waist and the mirror is flipped at the waterline (see water3d.drawSubmerged) */
   _drawHero(c) {
     const W = this._waterOn ? this.water : null, k = W?.hero.k || 0, p = this.player; if (k < 2.5) { this.drawPlayer(c); return; }
-    W.drawSubmerged(c, (sc) => this.drawPlayer(sc, true), p.x, p.y, k, 92, 152, this.time, { ring: { n: 3, rx0: 12, spread: 20, rate: p.moving ? 1.1 : 0.6, a: 0.7 }, wob: p.moving ? 1.4 : 0.9, ghost: 0.2 });
+    W.drawSubmerged(c, (sc) => this.drawPlayer(sc, true), p.x, p.y, k, 92, 152, this.time, { ring: { n: 3, rx0: 12, spread: 20, rate: p.moving ? 1.1 : 0.6, a: 0.7 }, wob: p.moving ? 1.4 : 0.9, ghost: 0.2, band: 0.5, bob: k > 10 && p.moving ? Math.sin(this.time * 6.5) * 1.1 : 0 });
   }
   drawPlayer(c, ns) {
     const p = this.player, s = (p.gait && p.gait[this.gaitMode()]) || p.sheet, [row, mirror] = DIR_ROW[p.dir] || DIR_ROW.S, [cw, ch] = s.cell, sc = CHAR_H / (ch * (s.charFrac || 236 / 300)), still = !p.moving && !p.action, T = this.time;
