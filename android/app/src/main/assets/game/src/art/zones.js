@@ -91,8 +91,7 @@ export function buildZoneWorld(areaId, sprites, o = {}) {
   const col = B.pal, colb = col.map((h) => dark(h, 0.85)), lite = (h) => { const [r, g, b] = rgb(h); const m = (v) => Math.min(255, Math.round(v + (255 - v) * 0.22)); return `rgb(${m(r)},${m(g)},${m(b)})`; };
   const grass = { [T.GRASS]: [lite(col[0]), colb[0], 3], [T.MEADOW]: [lite(col[1]), colb[1], 3], [T.FOREST]: [lite(col[10]), colb[10], 2], [T.BANK]: [lite(col[6]), colb[6], 1] };
   if (/frozen|ashen|heaven/.test(bid)) for (const k in grass) grass[k][2] = 1;
-  const colG = col.map((h, i) => (i === T.BANK ? col[T.GRASS] : h)), colbG = colG.map((h) => dark(h, 0.85));   // the bank is raised ground (its wall is hidden from the camera): the same grass as the area above, not a wet-looking sand strip
-  const ground = bakeGround(tiles, { dim: ZONE_DIM, col: colG, colb: colbG, seed: zi });
+  const ground = bakeGround(tiles, { dim: ZONE_DIM, col, colb, seed: zi });
   return {
     areaId, zone, biome: bid, mood: B.mood, noMobs: !zone, cols, rows, tile, width: W, height: H, ground, tiles, blocked, props, home: null, claim: null, exits, entries, spawn: entries.s, fishSpots: [],
     terrainAt: (c, r) => tt(c, r), lilies, grass, waterTypes: [T.WATER, T.SHALLOW, T.POND],
