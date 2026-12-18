@@ -312,7 +312,7 @@ export class GameEngine {
       if (pr.h < 12 || pr.x < view.x0 - 100 || pr.x > view.x1 + 100 || pr.y < view.y0 - 300 || pr.y > view.y1 + 20) continue; if (pr.node && this.isHidden(pr)) continue;
       const s = W.strengthAt(pr.x, pr.y), sub = W.sub.get(pr) || 0; if (s > 0.03) W.above((sc) => A.drawProp(sc, pr, this.time, 0, p), pr.x, pr.y, pr.w, pr.h, sub > 0 ? pr.y - sub : null);
     }
-    if (p.y > view.y0 - 300 && p.y < view.y1 + 20) { const s = W.strengthAt(p.x, p.y), k = W.hero.k; if (s > 0.03) W.above((sc) => this.drawPlayer(sc, true), p.x, p.y, 80, 150, k > 0 ? p.y - k : null); }
+    if (p.y > view.y0 - 300 && p.y < view.y1 + 20) { const s = W.strengthAt(p.x, p.y), k = W.hero.k; if (s > 0.03) W.aboveHero((sc) => this.drawPlayer(sc, true), p.x, p.y, 80, 150, k > 0 ? p.y - k : null); }
     if (this.critters) for (const q of this.critters.reflectables(this.time)) { const s = W.strengthAt(q.x, q.y); if (s > 0.15) W.above(q.draw, q.x, q.y, q.w, q.h, null); }
   }
   _draw() {

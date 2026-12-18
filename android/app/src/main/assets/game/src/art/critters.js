@@ -134,24 +134,26 @@ export function createCritters() {
     }
     c.restore();
   };
-  const drawDragon = (c, d, t) => {
-    c.save(); c.fillStyle = "rgba(10,30,40,.2)"; c.beginPath(); c.ellipse(Math.round(d.x), Math.round(d.y + 2), 5, 1.8, 0, 0, TAU); c.fill();
-    c.translate(Math.round(d.x), Math.round(d.y - d.z)); c.scale(d.dir || 1, 1);
+  // a flyer's shadow = its own silhouette, flat on the surface below it (light from the upper left, so it falls down and to the right, farther the higher the flyer is); the same pixels as the flyer, one dark colour
+  const SHADOW = "rgba(6,18,28,.5)", shadowAt = (c, o, h) => { c.translate(Math.round(o.x + h * 0.34), Math.round(o.y + 1 + h * 0.16)); c.scale(1, 0.62); };
+  const drawDragon = (c, d, t, sh = false) => {
+    c.save(); const k = (v) => (sh ? SHADOW : v);
+    if (sh) shadowAt(c, d, d.z); else c.translate(Math.round(d.x), Math.round(d.y - d.z)); c.scale(d.dir || 1, 1);
     const body = d.col ? ["#c24a4a", "#8e2f2f"] : ["#2aa8c8", "#146a8c"], fl = Math.floor(t * 30) % 2;
-    c.globalAlpha = 0.55; R(c, "#e4f6fa", 1, fl ? -4 : -3, 5, 1.5); R(c, "#e4f6fa", 1, fl ? 2 : 1, 5, 1.5); R(c, "#e4f6fa", -2, fl ? -3 : -2, 4, 1.2); R(c, "#e4f6fa", -2, fl ? 1.5 : 1, 4, 1.2); c.globalAlpha = 1;
-    R(c, body[1], -8, -0.5, 3, 1); R(c, body[0], -6, -0.5, 3, 1); R(c, body[1], -3, -1, 2, 1.6); R(c, body[0], -1, -1.2, 3, 2); R(c, "#9be0ee", 2, -1.2, 2, 2); R(c, "#101820", 3, -1, 1, 1);
+    c.globalAlpha = sh ? 0.55 : 0.55; R(c, k("#e4f6fa"), 1, fl ? -4 : -3, 5, 1.5); R(c, k("#e4f6fa"), 1, fl ? 2 : 1, 5, 1.5); R(c, k("#e4f6fa"), -2, fl ? -3 : -2, 4, 1.2); R(c, k("#e4f6fa"), -2, fl ? 1.5 : 1, 4, 1.2); c.globalAlpha = 1;
+    R(c, k(body[1]), -8, -0.5, 3, 1); R(c, k(body[0]), -6, -0.5, 3, 1); R(c, k(body[1]), -3, -1, 2, 1.6); R(c, k(body[0]), -1, -1.2, 3, 2); R(c, k("#9be0ee"), 2, -1.2, 2, 2); if (!sh) R(c, "#101820", 3, -1, 1, 1);
     c.restore();
   };
   const COL = [["#f2c94c", "#b8872a"], ["#f4f0e6", "#c9c2b0"], ["#6db1f2", "#2f5fa8"], ["#f08a4b", "#a8451f"]];
-  const drawButterfly = (c, b, t) => {
-    c.save(); c.fillStyle = "rgba(10,20,10,.14)"; c.beginPath(); c.ellipse(Math.round(b.x), Math.round(b.y + 1), 3, 1.2, 0, 0, TAU); c.fill();
-    c.translate(Math.round(b.x), Math.round(b.y - b.z)); const [a, d] = COL[b.col], fl = Math.abs(Math.sin(t * (b.st === "flee" ? 22 : 13) + b.ph)), w = 1.2 + fl * 3.6;
-    R(c, a, -w - 0.5, -2.4, w, 2.4); R(c, a, 0.5, -2.4, w, 2.4); R(c, d, -w * 0.7 - 0.5, 0, w * 0.7, 1.8); R(c, d, 0.5, 0, w * 0.7, 1.8); R(c, "#2a2018", -0.5, -2.2, 1, 4.2);
+  const drawButterfly = (c, b, t, sh = false) => {
+    c.save(); const k = (v) => (sh ? SHADOW : v);
+    if (sh) shadowAt(c, b, b.z); else c.translate(Math.round(b.x), Math.round(b.y - b.z)); const [a, d] = COL[b.col], fl = Math.abs(Math.sin(t * (b.st === "flee" ? 22 : 13) + b.ph)), w = 1.2 + fl * 3.6;
+    R(c, k(a), -w - 0.5, -2.4, w, 2.4); R(c, k(a), 0.5, -2.4, w, 2.4); R(c, k(d), -w * 0.7 - 0.5, 0, w * 0.7, 1.8); R(c, k(d), 0.5, 0, w * 0.7, 1.8); R(c, k("#2a2018"), -0.5, -2.2, 1, 4.2);
     c.restore();
   };
 
   /** ground creatures as y-sorted entries for the engine's entity list */
-  C.entities = (c, t) => { const out = []; for (const o of C.list) { if (o.kind === "frog") out.push({ y: o.y, f: () => drawFrog(c, o, t) }); else if (o.kind === "snake") out.push({ y: o.y, f: () => drawSnake(c, o, t) }); } return out; };
+  C.entities = (c, t) => { const out = []; for (const o of C.list) { if (o.kind === "dragonfly") out.push({ y: -1e6 + o.y, f: () => drawDragon(c, o, t, true) }); else if (o.kind === "butterfly") out.push({ y: -1e6 + o.y, f: () => drawButterfly(c, o, t, true) }); if (o.kind === "frog") out.push({ y: o.y, f: () => drawFrog(c, o, t) }); else if (o.kind === "snake") out.push({ y: o.y, f: () => drawSnake(c, o, t) }); } return out; };
   /** flyers: over everything else */
   C.drawFlyers = (c, t) => { for (const o of C.list) { if (o.kind === "dragonfly") drawDragon(c, o, t); else if (o.kind === "butterfly") drawButterfly(c, o, t); } };
   /** creatures that mirror in the water: [{x, y, w, h, draw(ctx)}], flipped at (x, y) = where they touch the ground; flyers are drawn z higher so their image hangs lower, like the real thing */
