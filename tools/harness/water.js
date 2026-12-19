@@ -36,7 +36,8 @@ window.MWPCallNative=async(n)=>n==='gameProfile'?{ok:true,profile:{playerId:'lab
     if (process.env.GLDUMP) { const u = await f.evaluate(() => { const e = window.__eng; e.draw(); return e.water.canvas.toDataURL("image/png"); }); fs.writeFileSync(path.join(out, "gl.png"), Buffer.from(u.split(",")[1], "base64")); }
   } else {
     const [c0, r0] = (process.env.START || "16,25").split(",").map(Number), [c1, r1] = (process.env.GOAL || "16,30").split(",").map(Number), N = Math.round(+secs * +fps), dt = 1 / +fps;
-    await put(c0, r0); await f.evaluate(([c, r]) => window.__eng.walkTo(c, r), [c1, r1]);
+    await put(c0, r0); if (process.env.WEATHER) await f.evaluate((n) => window.__eng.weather.preset(n, true), process.env.WEATHER);
+    await f.evaluate(([c, r]) => window.__eng.walkTo(c, r), [c1, r1]);
     for (let i = 0; i < N; i++) {
       if (i === Math.round(N * 2 / 3)) await f.evaluate(() => window.__eng.weather.preset("rain"));
       await step(1, dt); await grab(`f${String(i).padStart(4, "0")}.jpg`);

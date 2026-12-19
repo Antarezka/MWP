@@ -21,6 +21,8 @@ export const PATH_CLIFF = {
     s: 2.35,
     R: { x: 512, y: 803, w: 245, h: 213, ax: 535, ay: 843, dy: 3, block: [555, 905, 741, 1000] },   // cut-out origin/size in the reference, anchor = the plateau's path-facing tip at its rim slab, stones' box
     L: { x: 42, y: 762, w: 224, h: 228, ax: 535, ay: 843, dy: 3, block: [56, 830, 250, 975] },      // same anchor: the rock bank sits 121 world px from the plateau tip, 28 px lower (the reference's composition)
+    // the OWNER'S OWN CORRECTION of the finished landform (19 Dec, his edited image): cut out of his image only where it differs from my render, land only (left earth wall, plateau blend, outcrop edge).  Its own scale/frame, same anchor.
+    fix: { s: 2.347, x: 228, y: 124, w: 851, h: 464, ax: 614.9, ay: 220.7, dy: 3 },
   },
 };
 
@@ -66,12 +68,13 @@ export function terraceDecals(plans, tile, sprites, props) {
   const decals = [], block = [], { s, R, L } = PATH_CLIFF.ref;
   for (const pl of plans) {
     const d = pl.dir, ex = pl.edgeX, yw = pl.r * tile;
-    for (const [key, ref] of [["R", R], ["L", L]]) {
-      const raw = sprites["pathmouth_" + key]; if (!raw) continue; const img = (sprites._pmGraded ||= {})[key] ||= graded(raw);
+    for (const [key, ref] of [["R", R], ["L", L], ["fix", PATH_CLIFF.ref.fix]]) {
+      const raw = sprites["pathmouth_" + key]; if (!raw) continue; const img = key === "fix" ? raw : ((sprites._pmGraded ||= {})[key] ||= graded(raw));   // the owner's correction is already in the engine's tone: no grading
       // reference px -> world px, relative to the anchor (the plateau's path-facing tip at the water line); mirrored when the plateau sits on the left
-      const wx = (rx) => ex + d * (rx - ref.ax) / s, wy = (ry) => yw + ref.dy + (ry - ref.ay) / s;
+      const sc = ref.s || s, wx = (rx) => ex + d * (rx - ref.ax) / sc, wy = (ry) => yw + ref.dy + (ry - ref.ay) / sc;
       const xa = wx(ref.x), xb = wx(ref.x + ref.w);
-      const dc = { img, x: Math.min(xa, xb), y: wy(ref.y), w: ref.w / s, h: ref.h / s, flip: d < 0 }; decals.push(dc);
+      const dc = { img, x: Math.min(xa, xb), y: wy(ref.y), w: ref.w / sc, h: ref.h / sc, flip: d < 0 }; decals.push(dc);
+      if (key === "fix") continue;   // a correction layer on top of the two cut-outs: no prop clearing, no collision of its own
       if (props) for (let i = props.length - 1; i >= 0; i--) { const p = props[i]; if (p.x > dc.x + 4 && p.x < dc.x + dc.w - 4 && p.y > dc.y + 4 && p.y < dc.y + dc.h - 4) props.splice(i, 1); }   // clutter standing inside the cut-out's footprint would hide it
       const [bx0, by0, bx1, by1] = ref.block, xs = [wx(bx0), wx(bx1)].sort((a, b) => a - b);
       for (let r = Math.floor(wy(by0) / tile); r <= Math.floor((wy(by1) - 2) / tile); r++) for (let c = Math.floor((xs[0] + 6) / tile); c <= Math.floor((xs[1] - 8) / tile); c++) block.push([c, r]);

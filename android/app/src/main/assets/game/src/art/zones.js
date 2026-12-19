@@ -100,7 +100,7 @@ export function buildZoneWorld(areaId, sprites, o = {}) {
   const ground = bakeGround(tiles, { dim: ZONE_DIM, col: colG, colb: colbG, seed: zi });
   const tdec = terraceDecals(terraces, tile, sprites, props); for (const [bc, br] of tdec.block) if (bc >= 0 && br >= 0 && bc < cols && br < rows) blocked[at(bc, br)] = 1;   // the cut-outs from the owner's reference are laid on the carved footprint (art/pathcliff.js); the stone is solid
   return {
-    areaId, zone, biome: bid, mood: B.mood, noMobs: !zone, cols, rows, tile, width: W, height: H, ground, tiles, blocked, props, decals: tdec.decals, home: null, claim: null, exits, entries, spawn: entries.s, fishSpots: [],
+    areaId, zone, biome: bid, mood: B.mood, noMobs: !zone, cols, rows, tile, width: W, height: H, ground, tiles, blocked, props, decals: tdec.decals, pathOnlyWater: water === "river", home: null, claim: null, exits, entries, spawn: entries.s, fishSpots: [],
     terrainAt: (c, r) => tt(c, r), lilies, grass, waterTypes: [T.WATER, T.SHALLOW, T.POND],
     amb: { ...B.amb, tone: B.tone || null }, roadC,
   };

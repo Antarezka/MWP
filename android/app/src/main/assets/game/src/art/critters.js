@@ -4,6 +4,7 @@
 // freeze and rear up, then slither away).  A frog that has water within a leap jumps in (ring + splash, back on the bank some seconds later); a dragonfly now and then dips and leaves a ring.
 // They are drawn from a few pixel blocks in code (no art files), one world unit = one block, so they sit in the same pixel language as the water.  Only creatures near the camera exist.
 import { T as TT } from "./world.js";
+import { createCanvas } from "./paint.js";
 
 const rnd = Math.random, TAU = Math.PI * 2, clamp = (v, a, b) => Math.min(b, Math.max(a, v)), wrap = (a) => Math.atan2(Math.sin(a), Math.cos(a));
 const TARGET = { frog: 5, snake: 2, dragonfly: 4, butterfly: 5 }, WIN = 720, U = 2.1;
@@ -134,19 +135,30 @@ export function createCritters() {
     }
     c.restore();
   };
-  const drawDragon = (c, d, t) => {
-    c.save(); c.fillStyle = "rgba(10,30,40,.2)"; c.beginPath(); c.ellipse(Math.round(d.x), Math.round(d.y + 2), 5, 1.8, 0, 0, TAU); c.fill();
-    c.translate(Math.round(d.x), Math.round(d.y - d.z)); c.scale(d.dir || 1, 1);
-    const body = d.col ? ["#c24a4a", "#8e2f2f"] : ["#2aa8c8", "#146a8c"], fl = Math.floor(t * 30) % 2;
-    c.globalAlpha = 0.55; R(c, "#e4f6fa", 1, fl ? -4 : -3, 5, 1.5); R(c, "#e4f6fa", 1, fl ? 2 : 1, 5, 1.5); R(c, "#e4f6fa", -2, fl ? -3 : -2, 4, 1.2); R(c, "#e4f6fa", -2, fl ? 1.5 : 1, 4, 1.2); c.globalAlpha = 1;
-    R(c, body[1], -8, -0.5, 3, 1); R(c, body[0], -6, -0.5, 3, 1); R(c, body[1], -3, -1, 2, 1.6); R(c, body[0], -1, -1.2, 3, 2); R(c, "#9be0ee", 2, -1.2, 2, 2); R(c, "#101820", 3, -1, 1, 1);
+  // flyers need a SILHOUETTE SHADOW on the ground / water below them (owner 18-19 Dec: "agar gak terasa menempel dengan air"): the creature's own shape in one dark colour (drawn opaque into a tiny scratch canvas so the
+  // overlapping parts do not double-darken), laid flat (y squashed to ~60 %), shifted away from the light by its height z, fainter and softer the higher it hovers
+  const SHC = createCanvas(48, 36), shc = SHC.getContext("2d"), SHADE = "#06161f";
+  const shadowOf = (c, x, y, z, dir, parts, a) => {
+    shc.clearRect(0, 0, 48, 36); shc.save(); shc.translate(24, 18); shc.scale(dir || 1, 1); parts(shc); shc.restore();
+    c.save(); c.globalAlpha = a * clamp(1.15 - z / 60, 0.45, 1); c.drawImage(SHC, Math.round(x + z * 0.34) - 24, Math.round(y + 1 + z * 0.14) - 11, 48, 22); c.restore();
+  };
+  const dragonParts = (c, fl, body, wing, head, eye) => {
+    if (wing) c.globalAlpha = 0.55; R(c, wing || body[0], 1, fl ? -4 : -3, 5, 1.5); R(c, wing || body[0], 1, fl ? 2 : 1, 5, 1.5); R(c, wing || body[0], -2, fl ? -3 : -2, 4, 1.2); R(c, wing || body[0], -2, fl ? 1.5 : 1, 4, 1.2); c.globalAlpha = 1;
+    R(c, body[1], -8, -0.5, 3, 1); R(c, body[0], -6, -0.5, 3, 1); R(c, body[1], -3, -1, 2, 1.6); R(c, body[0], -1, -1.2, 3, 2); R(c, head || body[0], 2, -1.2, 2, 2); if (eye) R(c, eye, 3, -1, 1, 1);
+  };
+  const dragonBody = (c, d, t) => {
+    const fl = Math.floor(t * 30) % 2;
+    c.save(); c.translate(Math.round(d.x), Math.round(d.y - d.z)); c.scale(d.dir || 1, 1);
+    dragonParts(c, fl, d.col ? ["#c24a4a", "#8e2f2f"] : ["#2aa8c8", "#146a8c"], "#e4f6fa", "#9be0ee", "#101820");
     c.restore();
   };
+  const drawDragon = (c, d, t) => { const fl = Math.floor(t * 30) % 2; shadowOf(c, d.x, d.y, d.z, d.dir, (g) => dragonParts(g, fl, [SHADE, SHADE]), 0.5); dragonBody(c, d, t); };
   const COL = [["#f2c94c", "#b8872a"], ["#f4f0e6", "#c9c2b0"], ["#6db1f2", "#2f5fa8"], ["#f08a4b", "#a8451f"]];
+  const butterflyParts = (c, a, d, w, body) => { R(c, a, -w - 0.5, -2.4, w, 2.4); R(c, a, 0.5, -2.4, w, 2.4); R(c, d, -w * 0.7 - 0.5, 0, w * 0.7, 1.8); R(c, d, 0.5, 0, w * 0.7, 1.8); R(c, body, -0.5, -2.2, 1, 4.2); };
   const drawButterfly = (c, b, t) => {
-    c.save(); c.fillStyle = "rgba(10,20,10,.14)"; c.beginPath(); c.ellipse(Math.round(b.x), Math.round(b.y + 1), 3, 1.2, 0, 0, TAU); c.fill();
-    c.translate(Math.round(b.x), Math.round(b.y - b.z)); const [a, d] = COL[b.col], fl = Math.abs(Math.sin(t * (b.st === "flee" ? 22 : 13) + b.ph)), w = 1.2 + fl * 3.6;
-    R(c, a, -w - 0.5, -2.4, w, 2.4); R(c, a, 0.5, -2.4, w, 2.4); R(c, d, -w * 0.7 - 0.5, 0, w * 0.7, 1.8); R(c, d, 0.5, 0, w * 0.7, 1.8); R(c, "#2a2018", -0.5, -2.2, 1, 4.2);
+    const fl = Math.abs(Math.sin(t * (b.st === "flee" ? 22 : 13) + b.ph)), w = 1.2 + fl * 3.6, [a, d] = COL[b.col];
+    shadowOf(c, b.x, b.y, b.z, 1, (g) => butterflyParts(g, SHADE, SHADE, w, SHADE), 0.42);
+    c.save(); c.translate(Math.round(b.x), Math.round(b.y - b.z)); butterflyParts(c, a, d, w, "#2a2018");
     c.restore();
   };
 
@@ -155,6 +167,6 @@ export function createCritters() {
   /** flyers: over everything else */
   C.drawFlyers = (c, t) => { for (const o of C.list) { if (o.kind === "dragonfly") drawDragon(c, o, t); else if (o.kind === "butterfly") drawButterfly(c, o, t); } };
   /** creatures that mirror in the water: [{x, y, w, h, draw(ctx)}], flipped at (x, y) = where they touch the ground; flyers are drawn z higher so their image hangs lower, like the real thing */
-  C.reflectables = (t) => { const out = []; for (const o of C.list) { if (o.kind === "frog" && o.st !== "gone") out.push({ x: o.x, y: o.y, w: 24, h: 16, draw: (c) => drawFrog(c, o, t) }); else if (o.kind === "dragonfly") out.push({ x: o.x, y: o.y, w: 30, h: 40, draw: (c) => drawDragon(c, o, t) }); } return out; };
+  C.reflectables = (t) => { const out = []; for (const o of C.list) { if (o.kind === "frog" && o.st !== "gone") out.push({ x: o.x, y: o.y, w: 24, h: 16, draw: (c) => drawFrog(c, o, t) }); else if (o.kind === "dragonfly") out.push({ x: o.x, y: o.y, w: 30, h: 40, draw: (c) => dragonBody(c, o, t) }); } return out; };
   return C;
 }

@@ -150,7 +150,7 @@ export class GameEngine {
     while (open.length) {
       open.sort((a, b) => a[0] - b[0]); const [, c, r] = open.shift(); if (c === tc && r === tr) break;
       for (let dr = -1; dr <= 1; dr++) for (let dc = -1; dc <= 1; dc++) {
-        if (!dc && !dr) continue; const nc = c + dc, nr = r + dr; if (!this.walkable(nc, nr)) continue;
+        if (!dc && !dr) continue; const nc = c + dc, nr = r + dr; if (!this.walkable(nc, nr) || !this._canStep(c, r, nc, nr)) continue;
         if (dc && dr && (!this.walkable(c + dc, r) || !this.walkable(c, r + dr))) continue;
         const ng = g.get(key(c, r)) + Math.hypot(dc, dr); if (ng < (g.get(key(nc, nr)) ?? 1e9)) { g.set(key(nc, nr), ng); from.set(key(nc, nr), [c, r]); open.push([ng + h(nc, nr), nc, nr]); }
       }
@@ -158,7 +158,23 @@ export class GameEngine {
     if (!g.has(key(tc, tr))) return null;
     const path = []; let cur = [tc, tr]; while (cur && !(cur[0] === sc && cur[1] === sr)) { path.push({ x: (cur[0] + 0.5) * T, y: (cur[1] + 0.5) * T }); cur = from.get(key(cur[0], cur[1])); } return path.reverse();
   }
-  walkTo(c, r, then) { const path = this.findPath(this.player.x, this.player.y, c, r); if (!path) { this.ui.toast("Can't walk there."); return false; } this.player.path = path; this.player.then = then || null; return true; }
+  /** river zones: the water is entered and left ONLY over the path (ROAD/YARD tiles); the raised, cliffed banks are impassable from both sides (owner 18-19 Dec) */
+  _canStep(c, r, nc, nr) {
+    const w = this.world; if (!w.pathOnlyWater || !w.waterTypes) return true;
+    const a = w.waterTypes.includes(w.terrainAt(c, r)), b = w.waterTypes.includes(w.terrainAt(nc, nr)); if (a === b) return true;
+    const land = a ? w.terrainAt(nc, nr) : w.terrainAt(c, r); return land === 9 || land === 8;
+  }
+  _wetAt(x, y) { const w = this.world, T = w.tile; return !!w.waterTypes?.includes(w.terrainAt(Math.floor(x / T), Math.floor(y / T))); }
+  /** a storm turns the river into a torrent: nobody wades in (a hero already in the water may finish the crossing).  The walk stops at the path entrance and the hero shows a wave + red slash bubble */
+  _stormBlocked(path) {
+    if (this.weather?.name !== "storm" || !path || this._wetAt(this.player.x, this.player.y)) return false;
+    const i = path.findIndex((n) => this._wetAt(n.x, n.y)); if (i < 0) return false;
+    path.length = i; this.bubble = { icon: "noswim", t0: this.time, dur: 2.4 }; return true;
+  }
+  walkTo(c, r, then) {
+    const path = this.findPath(this.player.x, this.player.y, c, r); if (!path) { this.ui.toast("Can't walk there."); return false; }
+    const blocked = this._stormBlocked(path); this.player.path = path; this.player.then = blocked ? null : then || null; return true;
+  }
   goTo(target, then) { this.pick = { x: target.x, y: target.y, hitR: 0, at: performance.now(), npc: target.npc || null }; const T = this.world.tile; if (!this.walkTo(Math.floor(target.x / T), Math.floor(target.y / T), then)) return; this.markers.push({ x: target.x, y: target.y, t: 0 }); }
 
   // ------------------------------------------------------------ gathering
@@ -243,10 +259,13 @@ export class GameEngine {
       p.action.t += dt; p.moving = false;
       if (p.action.t >= p.action.dur) this._finishAction();
     } else if (p.path.length) {
+      if (this.weather.name === "storm" && this._stormBlocked(p.path)) p.then = null;
+      if (!p.path.length) { p.moving = false; } else {
       const n = p.path[0], dx = n.x - p.x, dy = n.y - p.y, d = Math.hypot(dx, dy), step = SPEED * dt;
       p.dir = dirFromVec(dx, dy); p.moving = true;
       if (d <= step) { p.x = n.x; p.y = n.y; p.path.shift(); } else { p.x += dx / d * step; p.y += dy / d * step; }
       if (!p.path.length) { p.moving = false; const f = p.then; p.then = null; if (f) f(); }
+      }
     } else p.moving = false;
     p.frame += dt * (p.moving ? (p.gait ? (this.gaitMode() === "run" ? 12.5 : 8.5) : p.sheet?.stride ? 7.5 : 9) : 1.6);
     const cx = p.x - this.vw / this.zoom / 2, cy = p.y - 40 - this.vh / this.zoom / 2;
@@ -291,10 +310,16 @@ export class GameEngine {
     const b = this.bubble; if (!b) return; const age = this.time - b.t0; if (age > b.dur) { this.bubble = null; return; }
     const p = this.player, a = Math.min(1, (b.dur - age) / 0.3, 0.25 + age / 0.12), pop = age < 0.12 ? 0.85 + age / 0.12 * 0.15 : 1;
     c.save(); c.globalAlpha = a; c.font = "700 13px system-ui, sans-serif"; c.textAlign = "center"; c.textBaseline = "middle";
-    const tw = c.measureText(b.text).width, bw = Math.round(tw + 20), bh = 24, bx = Math.round(p.x - bw / 2), by = Math.round(p.y - CHAR_H - 34 - Math.sin(age * 5) * 1.2);
+    const tw = b.icon ? 22 : c.measureText(b.text).width, bw = Math.round(tw + 20), bh = b.icon ? 34 : 24, bx = Math.round(p.x - bw / 2), by = Math.round(p.y - CHAR_H - 34 - Math.sin(age * 5) * 1.2);
     c.translate(p.x, by + bh); c.scale(pop, pop); c.translate(-p.x, -(by + bh));
     const box = (ins, col) => { c.fillStyle = col; c.beginPath(); c.moveTo(bx + 4 + ins, by + ins); c.lineTo(bx + bw - 4 - ins, by + ins); c.lineTo(bx + bw - ins, by + 4 + ins); c.lineTo(bx + bw - ins, by + bh - 4 - ins); c.lineTo(bx + bw - 4 - ins, by + bh - ins); c.lineTo(p.x + 5 - ins, by + bh - ins); c.lineTo(p.x - ins * 0, by + bh + 7 - ins * 2); c.lineTo(p.x - 5 + ins, by + bh - ins); c.lineTo(bx + 4 + ins, by + bh - ins); c.lineTo(bx + ins, by + bh - 4 - ins); c.lineTo(bx + ins, by + 4 + ins); c.closePath(); c.fill(); };
-    box(0, "#2a2030"); box(2, "#fff6dc"); c.fillStyle = "#2a2030"; c.fillText(b.text, p.x, by + bh / 2 + 1); c.restore();
+    box(0, "#2a2030"); box(2, "#fff6dc");
+    if (b.icon === "noswim") {   // an IMAGE, not text: three blue waves with a red circle-slash over them (no swimming - the storm current)
+      const cx = p.x, cy = by + bh / 2 + 1; c.strokeStyle = "#2f78c8"; c.lineWidth = 2.2; c.lineCap = "round";
+      for (let k = -1; k <= 1; k++) { c.beginPath(); const y0 = cy + k * 5.4; c.moveTo(cx - 9, y0); c.bezierCurveTo(cx - 6, y0 - 4, cx - 3, y0 - 4, cx, y0); c.bezierCurveTo(cx + 3, y0 + 4, cx + 6, y0 + 4, cx + 9, y0); c.stroke(); }
+      c.strokeStyle = "#d83a3a"; c.lineWidth = 2.6; c.beginPath(); c.arc(cx, cy, 11.5, 0, Math.PI * 2); c.moveTo(cx - 8.1, cy - 8.1); c.lineTo(cx + 8.1, cy + 8.1); c.stroke();
+    } else { c.fillStyle = "#2a2030"; c.fillText(b.text, p.x, by + bh / 2 + 1); }
+    c.restore();
   }
   _drawWater(c, w, view, sun) {
     const W = this.water; this._waterOn = false;
