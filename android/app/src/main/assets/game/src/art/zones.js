@@ -3,6 +3,7 @@
 import { createCanvas, mulberry32, fbm, TAU } from "./paint.js";
 import { T, rgb, bakeGround, heightFor, TREE_SHAPES_ALL, WEED_PLANTS, FLOWER_PLANTS, REED_PLANTS } from "./world.js";
 import { swayOf } from "./animate.js";
+import { carveTerraces, terraceDecals } from "./pathcliff.js";
 import { BIOMES, BIOME_OF_ZONE } from "../data/biomes.js";
 import { ZONES, exitsOf, AREA_NAMES } from "../data/areas.js";
 
@@ -78,6 +79,10 @@ export function buildZoneWorld(areaId, sprites, o = {}) {
   }
   // stones across rivers / ponds
   if (water === "river") for (let c = 0; c < cols; c++) if (rnd() < 0.55) add(pick(["rock_s1", "rock_s2", "rock_flat", "pebble_big"]), (c + rnd()) * tile, (15 + 1.6 * Math.sin(c * 0.4 + zi) + 0.7 * Math.sin(c * 0.95)) * tile + (rnd() - 0.5) * 16, { kind: "river_rock" });
+  // river path mouths (owner's marked reference, 19 Dec): the bay beside the path becomes a raised soil plateau.  Carved AFTER the props so every other prop of the zone keeps its place (the tile types steer the
+  // clutter dice); props standing on the new ground are dropped.  The REAL footprint changes (art/pathcliff.js): the water shader / hidden-bank lip / blocked grid follow the tiles.  Own PRNG.
+  const terraces = water === "river" ? carveTerraces(tiles, cols, rows, T, mulberry32(zi * 131 + 7)) : [];
+  for (const pl of terraces) for (const [cc, cr] of pl.cells) { blocked[at(cc, cr)] = 0; for (let i = props.length - 1; i >= 0; i--) if (props[i].c === cc && props[i].r === cr) props.splice(i, 1); }
   // ---- exits (south = back, north = onward) and entry points
   const ex = exitsOf(areaId), exits = [], rc0 = Math.round(roadC(rows - 1)), rc1 = Math.round(roadC(0)), entries = { s: { c: Math.round(roadC(rows - 3)), r: rows - 3 }, n: { c: Math.round(roadC(3)), r: 3 }, e: { c: cols - 4, r: 21 }, w: { c: 3, r: 21 } };
   if (ex.south) exits.push({ id: "south", side: "s", to: ex.south, label: AREA_NAMES[ex.south], c0: rc0 - 2, r0: rows - 1, c1: rc0 + 2, r1: rows - 1 });
@@ -91,9 +96,11 @@ export function buildZoneWorld(areaId, sprites, o = {}) {
   const col = B.pal, colb = col.map((h) => dark(h, 0.85)), lite = (h) => { const [r, g, b] = rgb(h); const m = (v) => Math.min(255, Math.round(v + (255 - v) * 0.22)); return `rgb(${m(r)},${m(g)},${m(b)})`; };
   const grass = { [T.GRASS]: [lite(col[0]), colb[0], 3], [T.MEADOW]: [lite(col[1]), colb[1], 3], [T.FOREST]: [lite(col[10]), colb[10], 2], [T.BANK]: [lite(col[6]), colb[6], 1] };
   if (/frozen|ashen|heaven/.test(bid)) for (const k in grass) grass[k][2] = 1;
-  const ground = bakeGround(tiles, { dim: ZONE_DIM, col, colb, seed: zi });
+  const colG = col.map((h, i) => (i === T.BANK ? col[T.GRASS] : h)), colbG = colG.map((h) => dark(h, 0.85));   // the bank is raised ground (its wall is hidden from the camera): the same grass as the area above, not a wet-looking sand strip
+  const ground = bakeGround(tiles, { dim: ZONE_DIM, col: colG, colb: colbG, seed: zi });
+  const tdec = terraceDecals(terraces, tile, sprites, props); for (const [bc, br] of tdec.block) if (bc >= 0 && br >= 0 && bc < cols && br < rows) blocked[at(bc, br)] = 1;   // the cut-outs from the owner's reference are laid on the carved footprint (art/pathcliff.js); the stone is solid
   return {
-    areaId, zone, biome: bid, mood: B.mood, noMobs: !zone, cols, rows, tile, width: W, height: H, ground, tiles, blocked, props, home: null, claim: null, exits, entries, spawn: entries.s, fishSpots: [],
+    areaId, zone, biome: bid, mood: B.mood, noMobs: !zone, cols, rows, tile, width: W, height: H, ground, tiles, blocked, props, decals: tdec.decals, home: null, claim: null, exits, entries, spawn: entries.s, fishSpots: [],
     terrainAt: (c, r) => tt(c, r), lilies, grass, waterTypes: [T.WATER, T.SHALLOW, T.POND],
     amb: { ...B.amb, tone: B.tone || null }, roadC,
   };

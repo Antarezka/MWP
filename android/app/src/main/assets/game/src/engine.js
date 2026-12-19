@@ -312,7 +312,7 @@ export class GameEngine {
       if (pr.h < 12 || pr.x < view.x0 - 100 || pr.x > view.x1 + 100 || pr.y < view.y0 - 300 || pr.y > view.y1 + 20) continue; if (pr.node && this.isHidden(pr)) continue;
       const s = W.strengthAt(pr.x, pr.y), sub = W.sub.get(pr) || 0; if (s > 0.03) W.above((sc) => A.drawProp(sc, pr, this.time, 0, p), pr.x, pr.y, pr.w, pr.h, sub > 0 ? pr.y - sub : null);
     }
-    if (p.y > view.y0 - 300 && p.y < view.y1 + 20) { const s = W.strengthAt(p.x, p.y), k = W.hero.k; if (s > 0.03) W.above((sc) => this.drawPlayer(sc, true), p.x, p.y, 80, 150, k > 0 ? p.y - k : null); }
+    if (p.y > view.y0 - 300 && p.y < view.y1 + 20) { const s = W.strengthAt(p.x, p.y), k = W.hero.k; if (s > 0.03) W.aboveHero((sc) => this.drawPlayer(sc, true), p.x, p.y, 80, 150, k > 0 ? p.y - k : null); }
     if (this.critters) for (const q of this.critters.reflectables(this.time)) { const s = W.strengthAt(q.x, q.y); if (s > 0.15) W.above(q.draw, q.x, q.y, q.w, q.h, null); }
   }
   _draw() {
@@ -321,7 +321,9 @@ export class GameEngine {
     c.setTransform(dpr * z, 0, 0, dpr * z, -cam.x * dpr * z, -cam.y * dpr * z); c.imageSmoothingEnabled = true; c.imageSmoothingQuality = "high";
     c.fillStyle = "#2a2a22"; c.fillRect(cam.x - 2, cam.y - 2, vw + 4, vh + 4);
     // the ground is a 1 px/unit bake shown at ~2.2x, so the cheap bilinear filter looks the same as "high" (max 3/255 per pixel, measured) but costs far less on a full-screen blit
-    c.imageSmoothingQuality = "low"; c.drawImage(w.ground, cam.x, cam.y, vw, vh, cam.x, cam.y, vw, vh); c.imageSmoothingQuality = "high"; pm?.("ground");
+    c.imageSmoothingQuality = "low"; c.drawImage(w.ground, cam.x, cam.y, vw, vh, cam.x, cam.y, vw, vh); c.imageSmoothingQuality = "high";
+    if (w.decals) for (const d of w.decals) if (d.x < cam.x + vw && d.x + d.w > cam.x && d.y < cam.y + vh && d.y + d.h > cam.y) { if (d.flip) { c.save(); c.translate(d.x + d.w, d.y); c.scale(-1, 1); c.drawImage(d.img, 0, 0, d.w, d.h); c.restore(); } else c.drawImage(d.img, d.x, d.y, d.w, d.h); }   // ground decals cut from the owner's reference (path-mouth landform): crisp, under water and entities
+    pm?.("ground");
     const view = { x0: cam.x, y0: cam.y, x1: cam.x + vw, y1: cam.y + vh }, sun = this.sun(), hidden = (pr) => this.isHidden(pr);
     this._drawWater(c, w, view, sun); pm?.("water"); A.drawGrass(c, w, this.time, view); pm?.("grass");
     // tile highlight for build mode

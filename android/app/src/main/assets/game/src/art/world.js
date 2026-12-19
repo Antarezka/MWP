@@ -18,7 +18,7 @@ const FLOWER_PLANTS = ["plant_19", "plant_22"], REED_PLANTS = ["plant_20", "plan
 
 /** names of every sprite the home world can use (for preloading) */
 export function worldSpriteNames() {
-  const n = new Set(["bush_a", "bush_b", "bush_flower_a", "bush_flower_b", "bush_orange", "branch_dead", "fence_end", "fence_post", "leaf_pile", "log", "log_hollow", "mushroom_big", "mushroom_brown", "mushroom_red", "pebble_big", "rock_big_moss", "rock_cluster", "rock_flat", "rock_m1", "rock_m2", "rock_s1", "rock_s2", "rock_tall", "sticks", "stump", "tree_amber", "tree_fruit"]);
+  const n = new Set(["pathmouth_R", "pathmouth_L", "bush_a", "bush_b", "bush_flower_a", "bush_flower_b", "bush_orange", "branch_dead", "fence_end", "fence_post", "leaf_pile", "log", "log_hollow", "mushroom_big", "mushroom_brown", "mushroom_red", "pebble_big", "rock_big_moss", "rock_cluster", "rock_flat", "rock_m1", "rock_m2", "rock_s1", "rock_s2", "rock_tall", "sticks", "stump", "tree_amber", "tree_fruit"]);
   [...FLOWER_PLANTS, ...REED_PLANTS, ...WEED_PLANTS].forEach((p) => n.add(p));
   for (const s of TREE_SHAPES) for (const w of WAYS) n.add(`${s}_${w}`);
   return [...n];
