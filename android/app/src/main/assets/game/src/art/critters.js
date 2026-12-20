@@ -13,6 +13,10 @@ export function createCritters() {
   const C = { w: null, list: [], t: 0, first: true, L: null, W: null };
   const idx = (x, y) => { const w = C.w, c = Math.floor(x / w.tile), r = Math.floor(y / w.tile); return c < 0 || r < 0 || c >= w.cols || r >= w.rows ? -1 : r * w.cols + c; };
   const wet = (x, y) => { const i = idx(x, y); return i >= 0 && C.w.waterTypes.includes(C.w.tiles[i]); };
+  const tileAt = (x, y) => { const i = idx(x, y); return i >= 0 ? C.w.tiles[i] : -1; };
+  // a land creature (the snake) may SWIM: it can slither into the water and out again.  On a river map the water is entered / left only over the path (ROAD 9 / YARD 8), like the hero: the raised cliffed banks stay a wall
+  const swimOk = (x, y) => wet(x, y) || ground(x, y);
+  const crossOk = (x0, y0, x1, y1) => { const a = wet(x0, y0), b = wet(x1, y1); if (a === b || !C.w.pathOnlyWater) return true; const L = tileAt(a ? x1 : x0, a ? y1 : y0); return L === 9 || L === 8; };
   const ground = (x, y) => { const i = idx(x, y); return i >= 0 && !C.w.blocked[i] && !C.w.waterTypes.includes(C.w.tiles[i]) && C.w.tiles[i] !== TT.FOREST; };
   const ripple = (x, y, life = 1.3, dt = 0) => C.W?.addRipple?.(x, y, life, (C.W.time || 0) + dt);
   let actors = [];
@@ -34,7 +38,7 @@ export function createCritters() {
   const spawn = (kind, x, y) => {
     const o = { kind, x, y, z: 0, t: rnd() * 9, st: "idle", dir: rnd() < 0.5 ? 1 : -1, pause: rnd() };
     if (kind === "frog") Object.assign(o, { jump: null, croak: 0, nextAct: 1 + rnd() * 3, fleeN: 0, gone: 0, away: 0 });
-    else if (kind === "snake") { o.a = rnd() * TAU; o.pts = Array.from({ length: 10 }, (_, i) => ({ x: x - Math.cos(o.a) * i * 4.6 + Math.sin(i * 0.9) * 2.2, y: y - Math.sin(o.a) * i * 4.6 * 0.8 + Math.cos(i * 0.9) * 2.2 })); Object.assign(o, { rest: 2 + rnd() * 3, tongue: 0, alert: 0, calm: 0, sp: 0 }); }
+    else if (kind === "snake") { o.a = rnd() * TAU; o.pts = Array.from({ length: 10 }, (_, i) => ({ x: x - Math.cos(o.a) * i * 4.6 + Math.sin(i * 0.9) * 2.2, y: y - Math.sin(o.a) * i * 4.6 * 0.8 + Math.cos(i * 0.9) * 2.2 })); for (const q of o.pts) q.wk = 0; Object.assign(o, { rest: 2 + rnd() * 3, tongue: 0, alert: 0, calm: 0, sp: 0, rip: 0 }); }
     else if (kind === "dragonfly") Object.assign(o, { z: 12 + rnd() * 8, st: "hover", tx: x, ty: y, tt: 0.3 + rnd(), col: rnd() < 0.5 ? 0 : 1, a: rnd() * TAU });
     else Object.assign(o, { z: 8 + rnd() * 12, a: rnd() * TAU, col: (rnd() * 4) | 0, st: "flutter", ph: rnd() * 9, turn: 0 });
     C.list.push(o); return o;
@@ -70,8 +74,11 @@ export function createCritters() {
     else if (warn) { if (s.st !== "alert") { s.st = "alert"; s.alert = 0; } s.alert += dt; s.tongue = 0.1; if (s.alert > 1.6) { s.st = "flee"; } }   // freezes, rears up, flicks its tongue ... and goes if you keep coming
     else { if (s.st === "alert") s.st = "idle"; s.rest -= dt; if (s.st === "idle" && s.rest <= 0) { s.st = "slither"; s.rest = 2 + rnd() * 3; s.a += (rnd() - 0.5) * 2.4; } else if (s.st === "slither") { sp = 13; s.a += Math.sin(s.t * 0.9) * dt * 0.8; if (s.rest <= 0) { s.st = "idle"; s.rest = 2 + rnd() * 4; } if (rnd() < dt * 0.4) s.tongue = 0.25; } else if (rnd() < dt * 0.25) s.tongue = 0.3; }
     s.sp += (sp - s.sp) * Math.min(1, dt * 6);
-    if (s.sp > 0.5) { const ca = Math.cos(s.a), sa = Math.sin(s.a), nx = h.x + ca * s.sp * dt, ny = h.y + sa * s.sp * dt * 0.8; if (ground(nx, ny) && ground(h.x + ca * 8, h.y + sa * 6)) { h.x = nx; h.y = ny; } else s.a += (s.st === "flee" ? 2.2 : 1.2) * dt * 3 * (s.dir || 1); if (rnd() < dt * 0.5) s.dir = -s.dir; }
+    if (s.sp > 0.5) { const ca = Math.cos(s.a), sa = Math.sin(s.a), nx = h.x + ca * s.sp * dt, ny = h.y + sa * s.sp * dt * 0.8; if (swimOk(nx, ny) && swimOk(h.x + ca * 8, h.y + sa * 6) && crossOk(h.x, h.y, nx, ny) && crossOk(h.x, h.y, h.x + ca * 8, h.y + sa * 6)) { h.x = nx; h.y = ny; } else s.a += (s.st === "flee" ? 2.2 : 1.2) * dt * 3 * (s.dir || 1); if (rnd() < dt * 0.5) s.dir = -s.dir; }
     for (let i = 1; i < s.pts.length; i++) { const p = s.pts[i], q = s.pts[i - 1], dx = p.x - q.x, dy = p.y - q.y, d = Math.hypot(dx, dy) || 1, L = 4.6; if (d > L) { p.x = q.x + dx / d * L; p.y = q.y + dy / d * L; } }
+    // WATER (owner 19 Dec): every segment fades slowly to the black silhouette of the water creatures while it is in the water and regains its colour slowly, head first then the rest, as the body climbs out (never all at once)
+    for (const p of s.pts) { const inW = wet(p.x, p.y) ? 1 : 0; p.wk += (inW - p.wk) * Math.min(1, dt * (inW > p.wk ? 0.75 : 0.42)); if (Math.abs(inW - p.wk) < 0.004) p.wk = inW; }
+    s.rip -= dt; if (wet(h.x, h.y) && s.sp > 2 && s.rip <= 0 && C.W?.addRipple) { s.rip = 0.45; C.W.addRipple(h.x, h.y, 0.9); }
     s.x = h.x; s.y = h.y;
   };
 
@@ -123,15 +130,17 @@ export function createCritters() {
     }
     c.restore();
   };
+  const SIL = [6, 22, 31], hx = (h) => [parseInt(h.slice(1, 3), 16), parseInt(h.slice(3, 5), 16), parseInt(h.slice(5, 7), 16)];
+  const tint = (h, k) => { if (k <= 0.004) return h; const a = hx(h), m = (i) => Math.round(a[i] + (SIL[i] - a[i]) * k); return `rgb(${m(0)},${m(1)},${m(2)})`; };
   const drawSnake = (c, s, t) => {
     const P = s.pts, up = s.st === "alert" ? Math.min(1, s.alert * 3) : 0; c.save();
-    c.fillStyle = "rgba(20,20,14,.22)"; for (let i = 0; i < P.length; i += 2) { c.beginPath(); c.ellipse(Math.round(P[i].x), Math.round(P[i].y + 1), 3, 1.4, 0, 0, TAU); c.fill(); }
+    for (let i = 0; i < P.length; i += 2) { if (P[i].wk > 0.95) continue; c.fillStyle = `rgba(20,20,14,${(0.22 * (1 - P[i].wk)).toFixed(3)})`; c.beginPath(); c.ellipse(Math.round(P[i].x), Math.round(P[i].y + 1), 3, 1.4, 0, 0, TAU); c.fill(); }
     const mv = clamp(s.sp / 40, 0, 1.6);
     for (let i = P.length - 1; i >= 0; i--) {
       const p = P[i], q = P[Math.max(0, i - 1)], nx = -(q.y - p.y), ny = q.x - p.x, nl = Math.hypot(nx, ny) || 1, w = Math.sin(t * 9 - i * 0.9) * 1.5 * mv, k = i / P.length, sz = i === 0 ? 5 : 4.4 - k * 2, lift = i < 3 ? up * (6 - i * 2) : 0;
       const x = Math.round(p.x + nx / nl * w - sz / 2), y = Math.round(p.y + ny / nl * w * 0.7 - lift - sz / 2);
-      c.fillStyle = i === 0 ? "#86954b" : i % 3 === 1 ? "#4a5628" : "#6b7a3a"; c.fillRect(x, y, Math.ceil(sz), Math.ceil(sz)); if (i > 0 && i % 3 === 1) { c.fillStyle = "#c9c07a"; c.fillRect(x + 1, y + 1, 2, 1); }
-      if (i === 0) { c.fillStyle = "#101010"; c.fillRect(x + (s.a > 1.57 || s.a < -1.57 ? 0 : 2), y, 1, 1); if (s.tongue > 0) { c.fillStyle = "#d63a3a"; const dx = Math.cos(s.a) * 4; c.fillRect(Math.round(x + 1.5 + dx), Math.round(y + 1 + Math.sin(s.a) * 3), 2, 1); } }
+      const wk = p.wk || 0; c.fillStyle = tint(i === 0 ? "#86954b" : i % 3 === 1 ? "#4a5628" : "#6b7a3a", wk); c.fillRect(x, y, Math.ceil(sz), Math.ceil(sz)); if (i > 0 && i % 3 === 1) { c.fillStyle = tint("#c9c07a", wk); c.fillRect(x + 1, y + 1, 2, 1); }
+      if (i === 0) { c.fillStyle = tint("#101010", wk); c.fillRect(x + (s.a > 1.57 || s.a < -1.57 ? 0 : 2), y, 1, 1); if (s.tongue > 0) { c.fillStyle = tint("#d63a3a", wk); const dx = Math.cos(s.a) * 4; c.fillRect(Math.round(x + 1.5 + dx), Math.round(y + 1 + Math.sin(s.a) * 3), 2, 1); } }
     }
     c.restore();
   };
@@ -163,6 +172,7 @@ export function createCritters() {
   };
 
   /** ground creatures as y-sorted entries for the engine's entity list */
+  C.spawn = spawn;   // (tests / scripted scenes)
   C.entities = (c, t) => { const out = []; for (const o of C.list) { if (o.kind === "frog") out.push({ y: o.y, f: () => drawFrog(c, o, t) }); else if (o.kind === "snake") out.push({ y: o.y, f: () => drawSnake(c, o, t) }); } return out; };
   /** flyers: over everything else */
   C.drawFlyers = (c, t) => { for (const o of C.list) { if (o.kind === "dragonfly") drawDragon(c, o, t); else if (o.kind === "butterfly") drawButterfly(c, o, t); } };

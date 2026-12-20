@@ -83,6 +83,14 @@ export function buildZoneWorld(areaId, sprites, o = {}) {
   // clutter dice); props standing on the new ground are dropped.  The REAL footprint changes (art/pathcliff.js): the water shader / hidden-bank lip / blocked grid follow the tiles.  Own PRNG.
   const terraces = water === "river" ? carveTerraces(tiles, cols, rows, T, mulberry32(zi * 131 + 7)) : [];
   for (const pl of terraces) for (const [cc, cr] of pl.cells) { blocked[at(cc, cr)] = 0; for (let i = props.length - 1; i >= 0; i--) if (props[i].c === cc && props[i].r === cr) props.splice(i, 1); }
+  // trees never float: a tree whose trunk base (not its crown) stands over water is dropped (owner 20 Dec: "pastikan gk ada pohon mengambang di atas air").  Trees on the dry bank keep their place and reflect.
+  const wetT = (t) => t === T.WATER || t === T.SHALLOW || t === T.POND;
+  for (let i = props.length - 1; i >= 0; i--) {
+    const p = props[i]; if (p.kind !== "tree") continue; const hw = Math.min(14, p.w * 0.14); let over = false;
+    for (const [dx, dy] of [[-hw, -6], [hw, -6], [-hw, 3], [hw, 3], [0, 0]]) if (wetT(tt(Math.floor((p.x + dx) / tile), Math.floor((p.y + dy) / tile)))) { over = true; break; }
+    if (!over) continue; props.splice(i, 1);
+    if (!props.some((q) => q.blocking && q.c === p.c && q.r === p.r) && p.c >= 0 && p.r >= 0 && p.c < cols && p.r < rows && ![T.WATER, T.POND, T.FOREST].includes(tt(p.c, p.r))) blocked[at(p.c, p.r)] = 0;   // deep water / forest tiles stay solid
+  }
   // ---- exits (south = back, north = onward) and entry points
   const ex = exitsOf(areaId), exits = [], rc0 = Math.round(roadC(rows - 1)), rc1 = Math.round(roadC(0)), entries = { s: { c: Math.round(roadC(rows - 3)), r: rows - 3 }, n: { c: Math.round(roadC(3)), r: 3 }, e: { c: cols - 4, r: 21 }, w: { c: 3, r: 21 } };
   if (ex.south) exits.push({ id: "south", side: "s", to: ex.south, label: AREA_NAMES[ex.south], c0: rc0 - 2, r0: rows - 1, c1: rc0 + 2, r1: rows - 1 });
@@ -99,6 +107,8 @@ export function buildZoneWorld(areaId, sprites, o = {}) {
   const colG = col.map((h, i) => (i === T.BANK ? col[T.GRASS] : h)), colbG = colG.map((h) => dark(h, 0.85));   // the bank is raised ground (its wall is hidden from the camera): the same grass as the area above, not a wet-looking sand strip
   const ground = bakeGround(tiles, { dim: ZONE_DIM, col: colG, colb: colbG, seed: zi });
   const tdec = terraceDecals(terraces, tile, sprites, props); for (const [bc, br] of tdec.block) if (bc >= 0 && br >= 0 && bc < cols && br < rows) blocked[at(bc, br)] = 1;   // the cut-outs from the owner's reference are laid on the carved footprint (art/pathcliff.js); the stone is solid
+  // a tree/rock removed from under the artwork must not leave an invisible wall behind
+  for (const p of tdec.removed) if (p.blocking && p.c >= 0 && p.r >= 0 && p.c < cols && p.r < rows && ![T.WATER, T.POND, T.FOREST].includes(tt(p.c, p.r)) && !tdec.block.some(([c, r]) => c === p.c && r === p.r) && !props.some((q) => q.blocking && q.c === p.c && q.r === p.r)) blocked[at(p.c, p.r)] = 0;
   return {
     areaId, zone, biome: bid, mood: B.mood, noMobs: !zone, cols, rows, tile, width: W, height: H, ground, tiles, blocked, props, decals: tdec.decals, pathOnlyWater: water === "river", home: null, claim: null, exits, entries, spawn: entries.s, fishSpots: [],
     terrainAt: (c, r) => tt(c, r), lilies, grass, waterTypes: [T.WATER, T.SHALLOW, T.POND],

@@ -29,17 +29,20 @@ window.MWPCallNative=async(n)=>n==='gameProfile'?{ok:true,profile:{playerId:'lab
   const grab = (name) => f.evaluate(() => document.querySelector("canvas.gm-canvas").toDataURL("image/jpeg", 0.93)).then((u) => fs.writeFileSync(path.join(out, name), Buffer.from(u.split(",")[1], "base64")));
   const step = (n, dt) => f.evaluate(([n, dt]) => { const e = window.__eng; for (let i = 0; i < n; i++) { e.update(dt); } e.draw(); }, [n, dt]);
   const put = (c, r) => f.evaluate(([c, r]) => { const e = window.__eng, T = e.world.tile; e.player.x = (c + 0.5) * T; e.player.y = (r + 0.5) * T; e.player.path = []; e.player.moving = false; const vw = e.vw / e.zoom, vh = e.vh / e.zoom; e.cam.x = Math.max(0, Math.min(e.world.width - vw, e.player.x - vw / 2)); e.cam.y = Math.max(0, Math.min(e.world.height - vh, e.player.y - 40 - vh / 2)); }, [c, r]);
+  if (process.env.PRE) console.log("pre", JSON.stringify(await f.evaluate(process.env.PRE)));   // PRE: js run after the area is loaded (e.g. clone a tree onto the bank)
   if (scenario === "still") {
+    if (process.env.WEATHER) await f.evaluate((n) => window.__eng.weather.preset(n, true), process.env.WEATHER);
     const spots = (process.env.SPOTS || "16,24;16,27;8,38;24,27").split(";").map((s) => s.split(",").map(Number));
     for (const [i, [c, r]] of spots.entries()) { await put(c, r); await step(40, 1 / 30); await grab(`still-${i}-${c}x${r}.jpg`); }
     if (process.env.EVAL) console.log("eval", JSON.stringify(await f.evaluate(process.env.EVAL)));
     if (process.env.GLDUMP) { const u = await f.evaluate(() => { const e = window.__eng; e.draw(); return e.water.canvas.toDataURL("image/png"); }); fs.writeFileSync(path.join(out, "gl.png"), Buffer.from(u.split(",")[1], "base64")); }
   } else {
-    const [c0, r0] = (process.env.START || "16,25").split(",").map(Number), [c1, r1] = (process.env.GOAL || "16,30").split(",").map(Number), N = Math.round(+secs * +fps), dt = 1 / +fps;
+    const TL = JSON.parse(process.env.TL || "[]"); const [c0, r0] = (process.env.START || "16,25").split(",").map(Number), [c1, r1] = (process.env.GOAL || "16,30").split(",").map(Number), N = Math.round(+secs * +fps), dt = 1 / +fps;
     await put(c0, r0); if (process.env.WEATHER) await f.evaluate((n) => window.__eng.weather.preset(n, true), process.env.WEATHER);
     await f.evaluate(([c, r]) => window.__eng.walkTo(c, r), [c1, r1]);
     for (let i = 0; i < N; i++) {
-      if (i === Math.round(N * 2 / 3)) await f.evaluate(() => window.__eng.weather.preset("rain"));
+      if (!process.env.TL && i === Math.round(N * 2 / 3)) await f.evaluate(() => window.__eng.weather.preset("rain"));
+      for (const [fi, js] of TL) if (fi === i) await f.evaluate(js);   // TL = [[frame, js], ...]: scripted events (weather, creatures, hero orders)
       await step(1, dt); await grab(`f${String(i).padStart(4, "0")}.jpg`);
     }
   }

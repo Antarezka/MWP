@@ -335,7 +335,7 @@ export class GameEngine {
     const w = this.world, p = this.player;
     for (const pr of w.props) {
       if (pr.h < 12 || pr.x < view.x0 - 100 || pr.x > view.x1 + 100 || pr.y < view.y0 - 300 || pr.y > view.y1 + 20) continue; if (pr.node && this.isHidden(pr)) continue;
-      const s = W.strengthAt(pr.x, pr.y), sub = W.sub.get(pr) || 0; if (s > 0.03) W.above((sc) => A.drawProp(sc, pr, this.time, 0, p), pr.x, pr.y, pr.w, pr.h, sub > 0 ? pr.y - sub : null);
+      const s = W.strengthAt(pr.x, pr.y), sub = W.sub.get(pr) || 0; if (s > 0.03) W.above((sc) => A.drawProp(sc, pr, this.time, 0, p), pr.x, pr.y, pr.w, pr.h, sub > 0 ? pr.y - sub - W.rise * 0.8 : null);
     }
     if (p.y > view.y0 - 300 && p.y < view.y1 + 20) { const s = W.strengthAt(p.x, p.y), k = W.hero.k; if (s > 0.03) W.aboveHero((sc) => this.drawPlayer(sc, true), p.x, p.y, 80, 150, k > 0 ? p.y - k : null); }
     if (this.critters) for (const q of this.critters.reflectables(this.time)) { const s = W.strengthAt(q.x, q.y); if (s > 0.15) W.above(q.draw, q.x, q.y, q.w, q.h, null); }
@@ -359,7 +359,10 @@ export class GameEngine {
     this.grind.drawTelegraphs?.(c); pm?.("telegraph"); this.grind.drawMobShadows?.(c); pm?.("mobShadows");   // red hit area of the monster that is about to strike (ground layer)
     // entity list (y-sorted)
     const list = [], pad = 120, x0 = cam.x - pad, x1 = cam.x + vw + pad, y0 = cam.y - pad, y1 = cam.y + vh + pad + 160;
-    for (const pr of w.props) { if (pr.x < x0 || pr.x > x1 || pr.y < y0 || pr.y > y1 + 120) continue; if (pr.node && this.isHidden(pr)) continue; list.push({ y: pr.y, f: () => { const oa = occAlpha(pr, this.player, this.dt || 0.016, this.time); if (oa < 1) drawFaded(c, pr, oa, this.time, this.dt || 0.016, this.player); else { const sub = this._waterOn ? this.water.sub.get(pr) : 0; if (sub) this.water.drawSubmerged(c, (sc) => A.drawProp(sc, pr, this.time, this.dt || 0.016, this.player), pr.x, pr.y, sub, pr.w, pr.h, this.time, { ring: { n: 3, rx0: pr.w * 0.34, spread: 18, rate: 0.3, a: 0.5 }, wob: 0.7, ghost: 0.16 }); else A.drawProp(c, pr, this.time, this.dt || 0.016, this.player); } c.save(); c.translate(pr.x, pr.y); if (this.selected === pr) { c.globalAlpha = 0.5; c.strokeStyle = "#fff4cf"; c.lineWidth = 3; c.beginPath(); c.ellipse(0, -4, pr.w * 0.4, 9, 0, 0, 6.3); c.stroke(); } c.restore(); } }); }
+    for (const pr of w.props) { if (pr.x < x0 || pr.x > x1 || pr.y < y0 || pr.y > y1 + 120) continue; if (pr.node && this.isHidden(pr)) continue; list.push({ y: pr.y, f: () => { const oa = occAlpha(pr, this.player, this.dt || 0.016, this.time), sub = this._waterOn ? this.water.sub.get(pr) : 0;
+          // a rock standing in the water fades THROUGH the same waterline routine (cut at the surface, thin sunken ghost, rings) - drawing it whole at alpha showed its sunken body as an extra dark shadow (owner 19 Dec)
+          if (sub) { c.save(); if (oa < 1) c.globalAlpha *= oa; this.water.drawSubmerged(c, (sc) => A.drawProp(sc, pr, this.time, this.dt || 0.016, this.player), pr.x, pr.y, sub, pr.w, pr.h, this.time, { ring: { n: 3, rx0: pr.w * 0.34, spread: 18, rate: 0.3, a: 0.5 }, wob: 0.7, ghost: 0.16 }); c.restore(); }
+          else if (oa < 1) drawFaded(c, pr, oa, this.time, this.dt || 0.016, this.player); else A.drawProp(c, pr, this.time, this.dt || 0.016, this.player); c.save(); c.translate(pr.x, pr.y); if (this.selected === pr) { c.globalAlpha = 0.5; c.strokeStyle = "#fff4cf"; c.lineWidth = 3; c.beginPath(); c.ellipse(0, -4, pr.w * 0.4, 9, 0, 0, 6.3); c.stroke(); } c.restore(); } }); }
     const hs = this._houseSprite; if (w.home) list.push({ y: w.home.y, f: () => c.drawImage(hs.canvas, w.home.x - hs.w / 2, w.home.y - hs.h + 10) });
     if (w.home) for (const f of this.eco.facilities()) { const r = this.facRect(f); if (!r) continue; const spr = this.facSprite(f); list.push({ y: r.by, f: () => { c.drawImage(spr.canvas, r.x, r.y, r.w, r.h); if (f.status === "ready" && (Object.keys(f.buffer || {}).length || f.process?.done)) c.drawImage(this._sparkle, r.cx - 16, r.y - 12, 32, 32); } }); }
     // merchant cart + npc

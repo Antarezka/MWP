@@ -12,6 +12,7 @@
 import * as THREE from "../vendor/three/three.module.js";
 import { T as TT } from "./world.js";
 import { leafColourOf } from "./animate.js";
+import { createCanvas } from "./paint.js";
 import { WATER_PRESET as PR } from "./water_preset.js";
 
 export const WATER3D = { status: "three-r187-webgl2", reflect: "flip-at-feet" };
@@ -32,8 +33,8 @@ const FRAG = `
 layout(location = 0) out highp vec4 fragColor;
 uniform sampler2D uData; uniform sampler2D uRefl; uniform sampler2D uFlowMap; uniform sampler2D uReflH; uniform vec4 uHeroPic;
 uniform vec2 uOrigin; uniform vec2 uSize; uniform vec2 uWorld; uniform vec4 uReflXf;
-uniform float uTime; uniform float uRain; uniform float uSun; uniform float uFx; uniform float uRefK;
-uniform vec2 uFlow; uniform vec4 uRip[${MAXRIP}]; uniform vec4 uFish[${MAXFISH*2}]; uniform vec4 uObs[${MAXOBS}]; uniform vec4 uHero; uniform vec4 uHeroD; uniform vec3 uDirt; uniform vec3 uPal[8]; uniform vec4 uTrail[10]; uniform vec3 uFoam; uniform float uBands, uDither, uReflS, uReflD, uClar, uFishVis, uStreak, uFoamI, uCaus, uGlint, uStreakF, uTurb, uEddy, uEddyF, uPart;
+uniform float uTime; uniform float uFT; uniform float uFK; uniform float uRise; uniform float uRain; uniform float uSun; uniform float uFx; uniform float uRefK;
+uniform vec2 uFlow; uniform vec4 uRip[${MAXRIP}]; uniform vec4 uFish[${MAXFISH*2}]; uniform vec4 uObs[${MAXOBS}]; uniform vec4 uHero; uniform vec4 uHeroD; uniform vec3 uDirt; uniform vec3 uPal[8]; uniform vec4 uTrail[16]; uniform vec3 uFoam; uniform float uBands, uDither, uReflS, uReflD, uClar, uFishVis, uStreak, uFoamI, uCaus, uGlint, uStreakF, uTurb, uEddy, uEddyF, uPart;
 float h11(float p){ p = fract(p*.1031); p *= p+33.33; p *= p+p; return fract(p); }
 float h21(vec2 p){ vec3 p3 = fract(vec3(p.xyx)*.1031); p3 += dot(p3, p3.yzx+33.33); return fract((p3.x+p3.y)*p3.z); }
 float vn(vec2 p){ vec2 i = floor(p), f = fract(p); f = f*f*(3.-2.*f); return mix(mix(h21(i), h21(i+vec2(1.,0.)), f.x), mix(h21(i+vec2(0.,1.)), h21(i+vec2(1.,1.)), f.x), f.y); }
@@ -80,6 +81,7 @@ void main(){
   vec4 dt = texture(uData, (wp + .5) / uWorld);
   float sd = dt.r*255. - 128.;                                         // px, + = inside the water
   sd += (vn(wp*.045) - .5)*20. + (vn(wp*.13 + 7.) - .5)*7.;           // organic shoreline (tiles are only the coarse shape)
+  sd += uRise*(1. + 1.2*(1. - dt.a));                                  // rain: the river is higher - it creeps up the foot of cliffs / banks by a few px and much further over the gently sloping sand of a path mouth
   if (sd < -42.) { fragColor = vec4(0.); return; }
   float cls = dt.g, spd = dt.b;
   vec2 ex = vec2(6., 0.);   // bank normal from the distance field (points toward deeper water)
@@ -91,10 +93,10 @@ void main(){
     float u = -sd, Hl = (19. + 11.*vn(wp*.017 + 5.))*cvis*clamp(face + .25, 0., 1.);
     // swash (owner 17 Dec, after the "Day 5 water" clip): the water climbs the bank / the cliff wall and falls back; reach and rhythm follow the current's speed in front of this bank.  It rushes up quickly and drains slowly.
     float shoreAxis = dot(wp, vec2(-bn.y, bn.x)), sp0 = texture(uData, (wp + .5 + bn*(u + 14.))/uWorld).b;
-    float sph = fract(uTime*(.2 + .45*sp0) - shoreAxis*.011 + vn(vec2(shoreAxis*.02, 3.))*.7), rise = sph < .28 ? sph/.28 : 1. - (sph - .28)/.72; rise = rise*rise*(3. - 2.*rise);
+    float sph = fract(uFT*(.2 + .45*sp0) - shoreAxis*.011 + vn(vec2(shoreAxis*.02, 3.))*.7), rise = sph < .28 ? sph/.28 : 1. - (sph - .28)/.72; rise = rise*rise*(3. - 2.*rise);
     if (u < Hl) {
       vec3 cc = cliffCol(wp, u, Hl);
-      float hw = min(Hl*(.05 + .13*rise*(.4 + .6*sp0)), 2. + 4.*rise);                                                                       // how high the water stands on the wall right now
+      float hw = min(Hl*(.05 + .13*rise*(.4 + .6*sp0)), 2. + 4.*rise)*(1. + .25*(uFK - 1.));                                                                       // how high the water stands on the wall right now
       cc = mix(cc, cc*.52 + vec3(0., .02, .04), step(u, hw));                                                              // wet, darker wall under the water
       cc = mix(cc, uFoam, step(abs(u - hw), 1.2)*step(.4, vn(vec2(floor(wp.x/2.), sph*5.)))*.85*step(.05, rise));          // foam line on top of the wave
       cc = mix(cc, uFoam, step(hw, u)*step(u, hw + 5.)*step(.93, h21(floor(wp/2.) + floor(uTime*8.)))*.8*rise);            // spray specks just above it
@@ -107,7 +109,7 @@ void main(){
       fragColor = vec4(cL*aL, aL); return;
     }
     // ramp / road (no cliff): the water film spreads over the sand and drains back; the sand it leaves behind is dark and wet
-    float fz = (1. - smoothstep(0., 9., Hl))*(1. - smoothstep(0., .35, hid)), reach = (2.5 + 7.*sp0)*(.3 + .7*fz) + 1.5, ext = (reach - 1.5)*rise + 1.5;
+    float fz = (1. - smoothstep(0., 9., Hl))*(1. - smoothstep(0., .35, hid)), reach = (2.5 + 7.*sp0*(1. + .3*(uFK - 1.)))*(.3 + .7*fz) + 1.5, ext = (reach - 1.5)*rise + 1.5;
     if (fz < .03 || u > reach*1.5 + 5.) { fragColor = vec4(0.); return; }
     float wetA = smoothstep(reach*1.5 + 5., 0., u)*.30*fz, film = step(u, ext)*(.42 - .24*clamp(u/ext, 0., 1.))*(.45 + .55*wv)*fz;
     float front = step(abs(u - ext), 1.1 + 1.4*vn(vec2(shoreAxis*.3, floor(uTime*2.))))*step(.3, vn(vec2(shoreAxis*.45, 7. + floor(uTime*3.))))*wv*fz*step(.06, rise);   // scalloped foam front, visible banks only
@@ -141,7 +143,7 @@ void main(){
   for (int i = 0; i < ${MAXOBS}; i++) { vec4 o = uObs[i]; if (o.z <= 0.) continue; vec2 od = wp + .5 - o.xy; float ald = dot(od, fl), acr = dot(od, fp);
     eddyM = max(eddyM, step(o.z*.6, ald)*(1. - clamp((ald - o.z*.6)/90., 0., 1.))*(1. - clamp(abs(acr)/(o.z*1.1 + ald*.18), 0., 1.))); }
   vec4 fc = texture(uFlowMap, (floor(wp/3.)*3. + 1.5)/uWorld);
-  float pa = fc.z/740., pc = fc.w/740., ftm = uTime*(.3 + .7*spd)*.32;
+  float pa = fc.z/740., pc = fc.w/740., ftm = uFT*(.3 + .7*spd)*.32;
   float tw = (vn(vec2(pa*18. - ftm*2.8, pc*24. + ftm*1.1)) - .5)*uTurb;
   float s1 = vn(vec2(pa*14.*uStreakF - ftm*2.4, pc*44.*uStreakF + sin(pa*10. - ftm)*1.4 + tw*3.));
   float s2 = vn(vec2(pa*26.*uStreakF - ftm*3.6, pc*72.*uStreakF - cos(pa*16. - ftm*1.5)*1.2 - tw*2.5));
@@ -149,20 +151,20 @@ void main(){
   float eddyPh = sin(pa*42.*uEddyF - ftm*4.5 + pc*28.*uEddyF)*cos(pc*36.*uEddyF - ftm*3.2);
   flowPat = mix(flowPat, .5 + .5*eddyPh, clamp(eddyM*uEddy*.55, 0., .85));
   // ---- body: depth bands (noise-warped, 3 px cells, ordered dither), flowing with the current
-  vec2 drift = fl*spd*uTime*9.;
+  vec2 drift = fl*spd*uFT*9.;
   float depth = min(clamp(sd/64., 0., 1.)*1.25, cls);
   float dcol = min(clamp(sd/30., 0., 1.), .38 + .62*smoothstep(.2, .9, cls));   // depth as the COLOUR ramp sees it (studio: deep within ~25 px of the bank; a ford stays mid-tone); the wade logic keeps using the data texture
-  dcol = max(dcol, .62*hid*smoothstep(26., 0., sd));   // water at the foot of raised ground is deep and dark (the wall drops straight into it); the path stays pale and shallow
+  dcol = max(dcol, .62*hid*smoothstep(16., 0., sd));   // water at the foot of raised ground is deep and dark (the wall drops straight into it); the path stays pale and shallow
   vec2 qc = floor((wp - drift)/3.);
   float n1 = fbm(qc*.045 + ts*.07), n2 = vn(qc*.12 + vec2(ts*.11, 3.));
   float n3 = fbm(qc*.03 + 40. - ts*.03), nb = uBands, q = dcol*(nb - 1.05) + (n1 - .5)*.7 + (n2 - .5)*.25 + (flowPat - .5)*.09*uStreak*nb, fq = fract(q);
   vec3 PS = uPal[0], PD = uPal[int(nb) - 1], PM = uPal[int(nb*.5)];
-  float b = clamp(floor(q) + step(mix(.5, bayer(floor(wp/2.)), uDither), smoothstep(.8, 1., fq)), 0., nb - 1.);
-  vec3 col = uPal[int(b)];
+  float b = clamp(floor(q) + step(mix(.5, bayer(floor(wp/2.)), uDither*.55), smoothstep(.9, 1., fq)), 0., nb - 1.);
+  vec3 col = uPal[int(b)];   // ordered dither (above) only in a thin seam at each band edge: it used to stipple whole patches of flat deep water
   col = mix(col, PM*1.1, smoothstep(.6, .8, n3)*.16*(1. - depth*.6));
   // riverbed in the shallows (sand + gravel + pebbles), seen through the water
   float bdep = mix(depth, dcol, smoothstep(.5, .9, cls)), bedA = pow(clamp(1. - bdep/.62, 0., 1.), 1.3)*clamp(uClar*1.4, 0., 1.);   // the bed shows through the same ramp the colour uses (deep tiles go dark within ~30 px; a ford keeps its sand)   // the bed still shows (darker, bluer) in the mid depths, so the water has a floor
-  bedA *= 1. - .9*hid*smoothstep(24., 0., sd);
+  bedA *= 1. - .9*hid*smoothstep(15., 0., sd);
   if (bedA > 0.) {
     vec2 bwp = wp + floor((vec2(vn(wp*.06 + tq*.8), vn(wp*.06 + 31. - tq*.8)) - .5)*depth*8. + .5), bc = floor(bwp/3.); float pb = h21(bc), gv = step(.7, vn(bc*.17)*.65 + pb*.35), peb = step(.93, h21(floor(bwp/5.) + 4.1));
     vec3 bed = mix(vec3(.80, .74, .54), vec3(.55, .52, .43), gv); bed *= .84 + pb*.26; bed = mix(bed, vec3(.40, .38, .34), peb*.7); bed *= mix(1., .5, smoothstep(.3, .62, depth)); bed = mix(bed, PD*1.3, smoothstep(.3, .62, depth)*.5); bed = mix(bed, PM*1.35, .5);
@@ -195,10 +197,10 @@ void main(){
   col += cau*.2*(uCaus/.26)*exp(-depth*3.)*max(uSun, .35);   // studio: caustics fade with exp(-depth), they live in the shallows
   // flow-aligned current highlights (studio: smoothstep(.62,.88,flowPattern)*streak*.26, weighted .4 deep .. 1 shallow = at most ~8 % white in the deep, ~19 % in the shallows)
   float shalW = 1. - clamp(depth, 0., 1.);
-  col = mix(col, uFoam, smoothstep(.62, .88, flowPat)*uStreak*.26*(.4 + .6*shalW));
+  col = mix(col, uFoam, smoothstep(.62, .88, flowPat)*uStreak*.26*(1. + .3*(uFK - 1.))*(.4 + .6*shalW));
   // crisp 1-cell glints, only on the crests of the pattern; suspended particles drifting with the current (the fine white specks of the studio's deep water)
-  col = mix(col, uFoam, step(.95, h21(floor(wp/2.) + floor(uTime*7.)*vec2(13.1, 7.7)))*smoothstep(.58, .86, flowPat)*uSun*uGlint*1.2*step(.2, depth)*.9);
-  { vec2 pg = floor((wp - fl*uTime*6.)/4.); float pr = h21(pg + 71.3); col = mix(col, mix(uPal[0], uFoam, .55), step(1. - uPart*.06, pr)*exp(-depth*1.2)*.68*.45); }
+  col = mix(col, uFoam, step(.95, h21(floor(wp/2.) + floor(uTime*7.)*vec2(13.1, 7.7)))*smoothstep(.58, .86, flowPat)*uSun*uGlint*1.2*(1. + .35*(uFK - 1.))*step(.2, depth)*.9);
+  { vec2 pg = floor((wp - fl*uFT*6.)/4.); float pr = h21(pg + 71.3); col = mix(col, mix(uPal[0], uFoam, .55), step(1. - uPart*.06, pr)*exp(-depth*1.2)*.68*.45); }
   // ---- the mirror: wave normal -> whole-pixel offset (owner's code) + schlick fresnel
   for (int i = 0; i < ${MAXOBS}; i++) {   // stones standing in the water (and the wading hero): darker water at their foot, foam ring, a lee wake downstream
     vec4 o = uObs[i]; if (o.z <= 0.) continue; vec2 od = wp + .5 - o.xy; float orr = length(vec2(od.x, od.y*1.45)), R = o.z;
@@ -206,9 +208,9 @@ void main(){
     float lapO = .5 + .5*sin(orr*.9 - uTime*3. + o.x*.1);
     col = mix(col, uFoam, step(abs(orr - R*1.06), .55 + .7*lapO)*step(.3, vn(floor(wp/2.)*.4 + ts*.3))*.6);   // thin lapping ring at the waterline
     float ald = dot(od, fl), acr = dot(od, fp), inW = step(R*.6, ald)*step(ald, R*.6 + 80.)*step(abs(acr), R*.85 + ald*.14)*(1. - (ald - R*.6)/80.);
-    col = mix(col, mix(col*.8, uFoam, .55), inW*smoothstep(.55, .8, vn(vec2(ald*.07 - uTime*1.6, acr*.28)))*.5);
+    col = mix(col, mix(col*.8, uFoam, .55), inW*smoothstep(.55, .8, vn(vec2(ald*.07 - uFT*1.6, acr*.28)))*.5);
   }
-  vec2 qw = floor(wp/2.)*2. - fl*spd*tq*10.;
+  vec2 qw = floor(wp/2.)*2. - fl*spd*floor(uFT*8.)/8.*10.;
   vec2 g = vec2(cos(qw.x*.11 + tq*1.9), cos(qw.y*.17 + tq*1.4))*.45 + vec2(cos((qw.x + qw.y)*.06 - tq*1.2), cos((qw.y - qw.x)*.05 + tq*.9))*.35 + (vec2(vn(qw*.08 + tq), vn(qw*.08 + 31. - tq)) - .5)*.9;
   g *= uFx*(.35 + .65*spd); g += rg*.9*step(.5, rb);
   vec2 hd = (wp + .5 - uHero.xy)*vec2(1., 1.5); float hr = length(hd), ha = uHero.z*exp(-hr/17.);   // water around the legs is churned
@@ -224,6 +226,11 @@ void main(){
     float Hr = (19. + 11.*vn(wp*.017 + 5.))*cvis*clamp(face + .25, 0., 1.), ur = sd*.92 + roff.y + 1.;
     if (ur > 0. && ur < Hr) { vec3 cr = cliffCol(wp + vec2(roff.x, 0.), ur, Hr); col = mix(col, mix(cr*.8, col*.6, .3), clamp((1. - sd/(Hr + 8.))*uReflS*1.3*F, 0., .85)*smoothstep(0., 3., sd)); }
   }
+  if (hid > .35 && sd < 9.) {   // the water's edge mirrors the dry raised bank it touches (owner 19 Dec): a rippled strip of its own earth / grass, darkest at the lip, gone by ~14 px
+    float er = smoothstep(7., 1., sd)*smoothstep(0., 2., sd)*smoothstep(.35, .8, hid), wob = .6 + .4*sin(wp.x*.23 + uTime*1.4 + vn(wp*.08)*5.);
+    vec3 bc = mix(uDirt*.36, vec3(.30, .36, .17), step(.55, vn(floor(wp/3.)*.31 + 2.)));
+    col = mix(col, bc, er*.28*wob*clamp(uReflS*1.3, 0., 1.));
+  }
   col = mix(col, uFoam, clamp(rb, 0., 1.)*.55);
   col = mix(col, uFoam, step(.8, h21(floor(wp/2.) + floor(uTime*9.)))*step(6., hr)*step(hr, 21.)*uHero.z*(1. - (hr - 6.)/15.)*.85);
   // the wake: a V of thin pale lines opening behind the wading hero (dashed, fading with distance), a bright wash down its middle and foam specks between the arms - after the reference clip ("wake")
@@ -235,28 +242,40 @@ void main(){
         float cen = step(abs(ac), .9 + al*.03)*step(.5, vn(vec2(al*.18, floor(uTime*7.))))*fa;
         float spk = step(abs(ac), 2. + al*.3)*step(.94, h21(floor(wp) + floor(uTime*5.)))*fa;
         col = mix(col, uFoam, clamp(ln*(.5 + .5*fa) + cen*.75 + spk*.9 + sheet, 0., 1.)*kk); } } }
-  // the trail the wading hero leaves (owner 17 Dec): rings that keep opening and foam specks, each point fading over 1.8 s
-  for (int i = 0; i < 10; i++) {
-    vec4 q = uTrail[i]; if (q.w <= 0.) continue; float age = uTime - q.z; if (age < 0. || age > 1.8) continue; vec2 d = (wp + .5 - q.xy)*vec2(1., 1.5); float d2 = dot(d, d), R = 5. + age*9.*q.w; if (d2 > (R + 3.)*(R + 3.)) continue;
-    float rr = sqrt(d2), life = age/1.8, ring = step(abs(rr - R), .9)*step(.4, vn(floor(wp/2.)*.45 + age*3.)), spk = step(rr, R*1.1)*step(.965, h21(floor(wp/2.) + floor(age*6.)*7.3 + float(i)));
-    col = mix(col, uFoam, clamp(ring*.55 + spk*.8, 0., 1.)*(1. - life)*(1. - life));
+  // the trail the wading hero leaves (owner 19 Dec, rework): a RIBBON of disturbed water along the real path between successive contact points (straight, turn or circle).  Its width follows how much of the body is in the water
+  // (ankle = narrow, knee, waist = wide), the head stays glued to the contact point (no delay), and it fades in ~1.1 s - it only grows while the body touches the water.
+  if (uTrail[0].w > 0.) {
+    vec2 P = (wp + .5)*vec2(1., 1.5);
+    for (int i = 0; i < 15; i++) {
+      vec4 a = uTrail[i], b = uTrail[i + 1]; if (a.w <= 0.) break; if (b.w <= 0.) b = a;
+      float ageA = uTime - a.z, ageB = uTime - b.z; if (ageB > 1.15) continue;
+      vec2 A = a.xy*vec2(1., 1.5), ab = b.xy*vec2(1., 1.5) - A; float tt = clamp(dot(P - A, ab)/(dot(ab, ab) + 1e-4), 0., 1.);
+      float age = mix(ageA, ageB, tt), kk = mix(a.w, b.w, tt), life = clamp(age/1.1, 0., 1.), hw = clamp(2.5 + .5*kk, 2.5, 15.)*(.75 + .55*life);
+      float d = length(P - (A + ab*tt)); if (d > hw + 2.) continue;
+      float fade = (1. - life)*(1. - life);
+      float edge = step(abs(d - hw), .95 + .5*(1. - life))*step(.35, vn(floor(wp/2.)*.45 + age*3.));                  // thin pale ripple lines along both edges of the track
+      float core = smoothstep(hw*.85, 0., d)*(.18 + .55*step(.6, vn(floor(wp/3.)*.22 + vec2(age*1.1, float(i)*.37))))*.55;   // churned-up wash down its middle (soft, broken up - no ladder rungs)
+      float spk = step(d, hw)*step(.955, h21(floor(wp/2.) + floor(age*6.)*7.3 + float(i)));                           // foam specks
+      col = mix(col, uFoam, clamp(edge*.6 + core*.5 + spk*.85, 0., 1.)*fade);
+    }
   }
+  col = mix(col, col*vec3(.92, .90, .84) + vec3(.012, .008, 0.), clamp((uFK - 1.)/2.2, 0., 1.)*.4);   // a fast, swollen river runs a little turbid
   // ---- shore: lapping foam + wet lip in the water, damp darkening on the bank (no hard line)
   float alpha = 1.;
-  if (sd < 0.) { float k = smoothstep(-11., 0., sd); alpha = k*k*.24; col = vec3(.15, .12, .07); }
+  if (sd < 0.) { float k = smoothstep(-5., 0., sd); alpha = k*k*.16; col = vec3(.15, .12, .07); }
   else {
     float lap = .5 + .5*sin(wp.x*.13 + uTime*1.6 + vn(wp*.05)*6.);
     col = mix(col, uFoam, step(sd, 1.2 + 2.6*lap)*step(.5, vn(floor(wp/2.)*.35 + ts*.2))*.8*wv*uFoamI);   // the current's waves lap at the foot of the visible bank only
     col = mix(col, uPal[0]*1.05, smoothstep(4., 0., sd)*.22*(1. - hid));
-    col *= 1. - .45*smoothstep(11., 0., sd)*hid; col = mix(col, PD*.6, smoothstep(5., 0., sd)*hid*.4);   // the hidden wall's foot: shade on the water, no wet rim
+    col *= 1. - .26*smoothstep(5., 0., sd)*hid; col = mix(col, PD*.6, smoothstep(2.5, 0., sd)*hid*.22);   // the hidden wall's foot: shade on the water, no wet rim
   }
   if (sd > 0.) {   // ripples that travel to the shore (contour lines of the distance field, broken up by noise)
     float lp = fract(floor(sd)/7. + uTime*.42 + vn(wp*.035)*2.), lq = fract(floor(sd)/11. + uTime*.27 + 3.1 + vn(wp*.03 + 9.)*2.);
     float lapL = max(step(lp, .11)*step(.42, vn(floor(wp/2.)*.27 + 5.)), step(lq, .08)*.7*step(.5, vn(floor(wp/2.)*.22 + 12.)))*step(2.5, sd)*smoothstep(38., 10., sd)*wv;
     col = mix(col, uFoam, lapL*.55);
   }
-  float soft = (1. - wv)*(1. - dt.a);   // ramp / road: hidden bank: no hard waterline, the water thins out (ordered dither) over the wet sand
-  if (soft > .02) { if (bayer(floor(wp/2.)) > mix(1.01, smoothstep(0., 12., sd), soft)) { fragColor = vec4(0.); return; } col = mix(col, uPal[0]*1.08, soft*smoothstep(12., 0., sd)*.3); }
+  float soft = (1. - wv)*(1. - dt.a);   // ramp / road: hidden bank: no hard waterline, the water thins out (smooth alpha) over the wet sand
+  if (soft > .02) { alpha *= 1. - soft*(1. - smoothstep(0., 12., sd)); if (alpha < .01) { fragColor = vec4(0.); return; } col = mix(col, uPal[0]*1.08, soft*smoothstep(12., 0., sd)*.3); }   // smooth fade (the old ordered-dither dots are gone: owner 17-20 Dec, no dither fields)
   fragColor = vec4(col*alpha, alpha);
 }`;
 
@@ -284,6 +303,17 @@ export function buildData(world) {
   const at = (c, r) => tiles[clamp(r, 0, rows - 1) * cols + clamp(c, 0, cols - 1)];
   const wet = new Uint8Array(w * h), land = new Uint8Array(w * h), cls = new Float32Array(w * h), spd = new Float32Array(w * h);
   for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) { const t = at((x / N) | 0, (y / N) | 0), i = y * w + x, isW = W.includes(t); wet[i] = isW ? 1 : 0; land[i] = isW ? 0 : 1; cls[i] = isW ? (t === TT.SHALLOW ? 0.24 + 0.26 * sstep(0.3, 0.7, jvn(x / N * 0.5 + 3.7, y / N * 0.5 + 9.1) * 0.7 + jvn(x / N * 1.3 + 41.2, y / N * 1.3 + 7.9) * 0.3) : DEPTH_OF[t] ?? 1) : 0.34; spd[i] = isW ? FLOW_OF[t] ?? 0.5 : 0; }
+  // cliff artwork stamps (owner 20 Dec: the cliff art is his image, used directly): the opaque pixels of a `land` decal are LAND for the water, so the shore follows the artwork's own contour (rim, earth wall) instead of the tile edge.
+  // Each texel takes the decal's average alpha over its CS x CS world px (the canvas downsample); >= .5 = land.  Water texels only: never turns land into water.
+  for (const d of world.decals || []) if (d.land && d.img) {
+    const ix0 = Math.max(0, Math.floor(d.x / CS)), iy0 = Math.max(0, Math.floor(d.y / CS)), ix1 = Math.min(w, Math.ceil((d.x + d.w) / CS)), iy1 = Math.min(h, Math.ceil((d.y + d.h) / CS)), tw = ix1 - ix0, th = iy1 - iy0;
+    if (tw < 1 || th < 1) continue;
+    const cv = createCanvas(tw, th), c = cv.getContext("2d", { willReadFrequently: true }); c.imageSmoothingEnabled = true; c.imageSmoothingQuality = "high";
+    c.setTransform(1 / CS, 0, 0, 1 / CS, -ix0, -iy0);
+    if (d.flip) { c.translate(d.x + d.w, d.y); c.scale(-1, 1); c.drawImage(d.img, 0, 0, d.w, d.h); } else c.drawImage(d.img, d.x, d.y, d.w, d.h);
+    const px = c.getImageData(0, 0, tw, th).data;
+    for (let y = 0; y < th; y++) for (let x = 0; x < tw; x++) if (px[(y * tw + x) * 4 + 3] >= 128) { const i = (iy0 + y) * w + ix0 + x; if (wet[i]) { wet[i] = 0; land[i] = 1; cls[i] = 0; spd[i] = 0; } }
+  }
   const dIn = dist(land, w, h), dOut = dist(wet, w, h), sd = new Float32Array(w * h);
   for (let i = 0; i < sd.length; i++) sd[i] = wet[i] ? (dIn[i] / 3 - 0.5) * CS : -(dOut[i] / 3 - 0.5) * CS;
   blur(sd, w, h, 2); blur(cls, w, h, 3); blur(spd, w, h, 3);
@@ -329,14 +359,14 @@ export function createWater() {
   const reflH = document.createElement("canvas"), hctx = reflH.getContext("2d"); reflH.width = 192; reflH.height = 216;   // the hero's own above-water picture (feet 200 px down, 96 px each side of him)
   const reflHTex = new THREE.CanvasTexture(reflH); reflHTex.minFilter = reflHTex.magFilter = THREE.NearestFilter; reflHTex.generateMipmaps = false; reflHTex.flipY = false;
   const reflTex = new THREE.CanvasTexture(refl); reflTex.minFilter = reflTex.magFilter = THREE.NearestFilter; reflTex.generateMipmaps = false; reflTex.flipY = false;
-  const trailU = Array.from({ length: 10 }, () => new THREE.Vector4(0, 0, 0, 0)), fishU = Array.from({ length: MAXFISH * 2 }, () => new THREE.Vector4(0, 0, 0, 0)), obsU = Array.from({ length: MAXOBS }, () => new THREE.Vector4(0, 0, 0, 0)), rip = Array.from({ length: MAXRIP }, () => new THREE.Vector4(0, 0, 0, 0)), pal = Array.from({ length: 8 }, () => new THREE.Vector3());
+  const trailU = Array.from({ length: 16 }, () => new THREE.Vector4(0, 0, 0, 0)), fishU = Array.from({ length: MAXFISH * 2 }, () => new THREE.Vector4(0, 0, 0, 0)), obsU = Array.from({ length: MAXOBS }, () => new THREE.Vector4(0, 0, 0, 0)), rip = Array.from({ length: MAXRIP }, () => new THREE.Vector4(0, 0, 0, 0)), pal = Array.from({ length: 8 }, () => new THREE.Vector3());
   const uniforms = {
     uData: { value: null }, uRefl: { value: reflTex }, uOrigin: { value: new THREE.Vector2() }, uSize: { value: new THREE.Vector2(1, 1) }, uWorld: { value: new THREE.Vector2(1, 1) }, uReflXf: { value: new THREE.Vector4() },
-    uTime: { value: 0 }, uRain: { value: 0 }, uSun: { value: 1 }, uFx: { value: 1 }, uRefK: { value: 2.1 }, uFlow: { value: new THREE.Vector2(1, 0) }, uRip: { value: rip }, uFish: { value: fishU }, uObs: { value: obsU }, uHero: { value: new THREE.Vector4() }, uHeroD: { value: new THREE.Vector4(0, 1, 0, 0) }, uDirt: { value: new THREE.Vector3(0.5, 0.36, 0.22) }, uPal: { value: pal }, uTrail: { value: trailU }, uFoam: { value: new THREE.Vector3(1, 1, 1) }, uBands: { value: 7 }, uDither: { value: 1 }, uReflS: { value: 0.66 }, uReflD: { value: 0.34 }, uClar: { value: 0.61 }, uFishVis: { value: 0.68 }, uStreak: { value: 0.76 }, uFoamI: { value: 1 }, uCaus: { value: 0.26 }, uGlint: { value: 0.4 }, uFlowMap: { value: null }, uReflH: { value: reflHTex }, uHeroPic: { value: new THREE.Vector4(0, 0, 0, 0) }, uStreakF: { value: 1.15 }, uTurb: { value: 0.52 }, uEddy: { value: 0.36 }, uEddyF: { value: 1.05 }, uPart: { value: 0.46 },
+    uTime: { value: 0 }, uFT: { value: 0 }, uFK: { value: 1 }, uRise: { value: 0 }, uRain: { value: 0 }, uSun: { value: 1 }, uFx: { value: 1 }, uRefK: { value: 2.1 }, uFlow: { value: new THREE.Vector2(1, 0) }, uRip: { value: rip }, uFish: { value: fishU }, uObs: { value: obsU }, uHero: { value: new THREE.Vector4() }, uHeroD: { value: new THREE.Vector4(0, 1, 0, 0) }, uDirt: { value: new THREE.Vector3(0.5, 0.36, 0.22) }, uPal: { value: pal }, uTrail: { value: trailU }, uFoam: { value: new THREE.Vector3(1, 1, 1) }, uBands: { value: 7 }, uDither: { value: 1 }, uReflS: { value: 0.66 }, uReflD: { value: 0.34 }, uClar: { value: 0.61 }, uFishVis: { value: 0.68 }, uStreak: { value: 0.76 }, uFoamI: { value: 1 }, uCaus: { value: 0.26 }, uGlint: { value: 0.4 }, uFlowMap: { value: null }, uReflH: { value: reflHTex }, uHeroPic: { value: new THREE.Vector4(0, 0, 0, 0) }, uStreakF: { value: 1.15 }, uTurb: { value: 0.52 }, uEddy: { value: 0.36 }, uEddyF: { value: 1.05 }, uPart: { value: 0.46 },
   };
   const mat = new THREE.ShaderMaterial({ glslVersion: THREE.GLSL3, vertexShader: VERT, fragmentShader: FRAG, uniforms, depthTest: false, depthWrite: false });
   const scene = new THREE.Scene(), cam = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1); scene.add(new THREE.Mesh(new THREE.PlaneGeometry(2, 2), mat));
-  const W = { lost: false, canvas, ox: 0, oy: 0, w: 0, h: 0, world: null, tex: null, trees: [], leaves: [], fish: [], swim: [], sub: new Map(), rocks: [], edata: null, hero: { k: 0, amp: 0, sp: 0, dx: 0, dy: 1 }, sparks: [], trail: [], trailT: 0, sprayT: 0, S: 1, ripN: 0, stepAcc: 0, nextLeaf: 0.6, nextFish: 2.5, wasWet: false, texCache: new WeakMap() };
+  const W = { lost: false, canvas, ox: 0, oy: 0, w: 0, h: 0, world: null, tex: null, trees: [], leaves: [], fish: [], swim: [], sub: new Map(), rocks: [], edata: null, hero: { k: 0, amp: 0, sp: 0, dx: 0, dy: 1 }, sparks: [], trail: [], trailT: 0, sprayT: 0, S: 1, rise: 0, fk: 1, ft: 0, _bt: null, ripN: 0, stepAcc: 0, nextLeaf: 0.6, nextFish: 2.5, wasWet: false, texCache: new WeakMap() };
   canvas.addEventListener("webglcontextlost", (e) => { e.preventDefault(); W.lost = true; });
   const rnd = Math.random;
 
@@ -398,7 +428,12 @@ export function createWater() {
       const ox = Math.floor(view.x0), oy = Math.floor(view.y0), w = Math.ceil(view.x1) - ox + 1, h = Math.ceil(view.y1) - oy + 1;
       if (w !== W.w || h !== W.h) { W.w = w; W.h = h; renderer.setSize(w, h, false); refl.width = w + 2 * PAD; refl.height = h + 2 * PAD; reflTex.dispose(); uniforms.uSize.value.set(w, h); uniforms.uReflXf.value.z = 1 / refl.width; uniforms.uReflXf.value.w = 1 / refl.height; }
       W.ox = ox; W.oy = oy; W.time = time; uniforms.uOrigin.value.set(ox, oy); uniforms.uReflXf.value.x = ox - PAD; uniforms.uReflXf.value.y = oy - PAD;
-      uniforms.uHeroPic.value.z = 0; uniforms.uTime.value = time; uniforms.uSun.value = Math.max(0.25, sunA); uniforms.uRain.value = rain || 0;
+      uniforms.uHeroPic.value.z = 0; uniforms.uTime.value = time;
+      {   // weather -> the river: the current speeds up (flow clock) and the level rises with the rain (weather.rain eases 0 -> .8 rain -> 1 storm, so both ease too)
+        const r = clamp(rain || 0, 0, 1), dtw = W._bt == null ? 0 : clamp(time - W._bt, 0, 0.1); W._bt = time;
+        W.fk = 1 + 1.1 * r + 1.5 * sstep(0.8, 1, r); W.rise = 6 * r + 3 * sstep(0.8, 1, r); W.ft += dtw * W.fk;
+        uniforms.uFT.value = W.ft; uniforms.uFK.value = W.fk; uniforms.uRise.value = W.rise;
+      } uniforms.uSun.value = Math.max(0.25, sunA); uniforms.uRain.value = rain || 0;
       rctx.setTransform(1, 0, 0, 1, 0, 0); rctx.clearRect(0, 0, refl.width, refl.height); rctx.setTransform(1, 0, 0, 1, -(ox - PAD), -(oy - PAD));
     },
     /** draw one object UPRIGHT into the above-water picture (world coordinates, feet at x, y).  The shader looks up from every water pixel for the object's bottom edge and mirrors there (owner's studio shader).
@@ -417,6 +452,7 @@ export function createWater() {
     /** draw an object that stands IN the water, `sub` px of it under the surface: the part under the waterline is tinted by the water, wobbles sideways in whole-pixel strips (refraction), a light line + foam
      *  follow the silhouette at the waterline, and (opt.ring) pixel rings lap around it - front arcs over the body, back arcs behind it.  Rendered at device resolution (W.S = canvas px per world unit), so it is as sharp as a normal sprite. */
     drawSubmerged(c, drawFn, x, y, sub, w, h, t, opt = {}) {
+      sub += W.rise * 0.8;   // the rain-swollen river stands a few px higher on whatever stands in it
       const S = clamp(W.S || 1, 1, 3), R = Math.min(Math.floor(SCR / 2 / S) - 2, Math.ceil(w * 0.75) + 8), top = Math.min(Math.floor(SCR / S) - 16, Math.ceil(h) + 8), bot = 8, Hh = top + bot, wl = Math.round(top - sub), cy = y - sub + 1;
       const ghost = opt.ghost ?? 0.2, dx = Math.round((x - R) * S) / S, dy = Math.round((y - top) * S) / S, sw = Math.ceil(2 * R * S), sh = Math.ceil(Hh * S), css = (i) => `${(pal[i].x * 255) | 0},${(pal[i].y * 255) | 0},${(pal[i].z * 255) | 0}`;
       const ring = opt.ring, rings = (front) => { if (!ring) return; c.save(); c.lineWidth = 1.3; c.setLineDash([5, 3]); c.lineDashOffset = -t * 6; for (let i = 0; i < ring.n; i++) { const ph = (t * (ring.rate || 0.8) + i / ring.n) % 1, rx = ring.rx0 + ph * ring.spread, ry = rx * 0.36; c.strokeStyle = `rgba(228,250,246,${((1 - ph) * (ring.a ?? 0.7)).toFixed(3)})`; c.beginPath(); c.ellipse(x, cy, rx, ry, 0, front ? 0 : Math.PI, front ? Math.PI : 2 * Math.PI); c.stroke(); } c.restore(); };
@@ -444,14 +480,16 @@ export function createWater() {
     update(eng, dt, actors = []) {
       W.time = eng.time;
       const w = W.world, T = w.tile, p = eng.player, t = eng.time, H = W.hero, wet = wetAt(Math.floor(p.x / T), Math.floor(p.y / T));
-      { const k = wet ? W.wadeDepth(p.x, p.y) : 0; H.k = k >= 2.5 ? k : 0; H.amp += ((H.k > 6 ? (p.moving ? 1 : 0.3) : 0) - H.amp) * Math.min(1, dt * (p.moving ? 6 : 1.6));
+      { const k = wet ? W.wadeDepth(p.x, p.y) : 0; H.k = k >= 1.2 ? k : 0; H.amp += ((H.k >= 1.2 ? clamp(H.k / 10, 0, 1) * (p.moving ? 1 : 0.3) : 0) - H.amp) * Math.min(1, dt * (p.moving ? 12 : 3));
         const px = p.path?.[0] ? p.path[0].x - p.x : 0, py = p.path?.[0] ? p.path[0].y - p.y : 0, pl = Math.hypot(px, py); if (p.moving && pl > 1e-3) { H.dx = (H.dx ?? 0) + (px / pl - (H.dx ?? 0)) * Math.min(1, dt * 4); H.dy = (H.dy ?? 1) + (py / pl - (H.dy ?? 1)) * Math.min(1, dt * 4); const m = Math.hypot(H.dx, H.dy) || 1; H.dx /= m; H.dy /= m; } H.sp += ((p.moving ? 1 : 0) - H.sp) * Math.min(1, dt * 3);
         uniforms.uHero.value.set(Math.round(p.x), Math.round(p.y - H.k + 2), H.amp, 0); uniforms.uHeroD.value.set(H.dx ?? 0, H.dy ?? 1, H.sp, H.k); }
-      if (wet) { const wy = p.y - Math.max(2, H.k - 2); if (!W.wasWet) { addRipple(p.x, wy, 1.9); addRipple(p.x, wy, 1.4, t + 0.14); for (let i = 0; i < 7; i++) W.sparks.push({ x: p.x + (rnd() - 0.5) * 18, y: p.y - H.k + rnd() * 3, vx: (rnd() - 0.5) * 60, vy: -(40 + rnd() * 50), t: 0, life: 0.4 + rnd() * 0.3 }); } if (p.moving) { W.stepAcc += dt; if (W.stepAcc > (H.k > 6 ? 0.2 : 0.3)) { W.stepAcc = 0; addRipple(p.x, wy, 1.1); } } } W.wasWet = wet;
-      { const T2 = W.trail; if (wet && H.k > 6 && p.moving) { W.trailT -= dt; if (W.trailT <= 0) { W.trailT = 0.1; T2.push({ x: p.x, y: p.y - H.k + 2, t, k: clamp((H.k - 6) / 24, 0.35, 1.2) }); } } while (T2.length && t - T2[0].t > 1.8) T2.shift(); while (T2.length > 10) T2.shift();
-        for (let i = 0; i < 10; i++) { const q = T2[T2.length - 1 - i]; if (q) trailU[i].set(Math.round(q.x), Math.round(q.y), q.t, q.k); else trailU[i].set(0, 0, 0, 0); } }
+      if (wet) { const wy = p.y - Math.max(2, H.k - 2); if (!W.wasWet) { const e = clamp(H.k / 16, 0.25, 1); addRipple(p.x, wy, 0.8 + 1.1 * e); if (e > 0.5) addRipple(p.x, wy, 1.4, t + 0.14); for (let i = 0, n = Math.round(2 + 5 * e); i < n; i++) W.sparks.push({ x: p.x + (rnd() - 0.5) * (6 + 12 * e), y: p.y - H.k + rnd() * 3, vx: (rnd() - 0.5) * 60, vy: -(40 + rnd() * 50), t: 0, life: 0.4 + rnd() * 0.3 }); } if (p.moving) { W.stepAcc += dt; if (W.stepAcc > (H.k > 6 ? 0.2 : 0.3)) { W.stepAcc = 0; addRipple(p.x, wy, 1.1); } } } W.wasWet = wet;
+      { const T2 = W.trail, K = H.k;   // owner 19 Dec: the ribbon starts the instant the body touches the water, rides the contact point, is as wide as the part of the body in the water and stops growing with the contact
+        if (wet && K >= 1.2 && p.moving) { const cy = p.y - K + 2, last = T2[T2.length - 1]; if (!last || Math.hypot(p.x - last.x, cy - last.y) > 4.5) T2.push({ x: p.x, y: cy, t, k: K }); else { last.x = p.x; last.y = cy; last.k = K; last.t = t; } }
+        while (T2.length && t - T2[0].t > 1.15) T2.shift(); while (T2.length > 16) T2.shift();
+        for (let i = 0; i < 16; i++) { const q = T2[T2.length - 1 - i]; if (q) trailU[i].set(Math.round(q.x), Math.round(q.y), q.t, q.k); else trailU[i].set(0, 0, 0, 0); } }
       // spray at the waterline while the hero wades
-      if (H.k > 6 && p.moving) { W.sprayT -= dt; if (W.sprayT < 0) { W.sprayT = 0.07 + rnd() * 0.06; for (let i = 0; i < 1 + (rnd() < 0.5 ? 1 : 0); i++) W.sparks.push({ x: p.x + (rnd() - 0.5) * 22, y: p.y - H.k + (rnd() - 0.3) * 5, vx: (rnd() - 0.5) * 44, vy: -(34 + rnd() * 40), t: 0, life: 0.35 + rnd() * 0.25 }); } }
+      if (H.k >= 1.2 && p.moving) { W.sprayT -= dt; if (W.sprayT < 0) { const eK = clamp(H.k / 16, 0.2, 1); W.sprayT = 0.07 + rnd() * 0.06; for (let i = 0, n = Math.round(eK * 1.6 + rnd() * 0.5); i < n; i++) W.sparks.push({ x: p.x + (rnd() - 0.5) * (6 + 16 * eK), y: p.y - H.k + (rnd() - 0.3) * 5, vx: (rnd() - 0.5) * 44, vy: -(34 + rnd() * 40), t: 0, life: 0.35 + rnd() * 0.25 }); } }
       for (const q of W.sparks) { q.t += dt; q.vy += 170 * dt; q.x += q.vx * dt; q.y += q.vy * dt; } W.sparks = W.sparks.filter((q) => q.t < q.life);
       const cx0 = eng.cam.x, cy0 = eng.cam.y, vw = eng.vw / eng.zoom, vh = eng.vh / eng.zoom, inView = (x, y) => x > cx0 - 40 && x < cx0 + vw + 40 && y > cy0 - 40 && y < cy0 + vh + 40;
       // obstacles for the shader: the wading hero + stones that stand in the water (darker foot, foam ring, a wake downstream)
