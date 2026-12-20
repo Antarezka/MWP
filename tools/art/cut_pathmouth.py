@@ -21,10 +21,11 @@ POLY = {
  "R": [(1695,510,1),(1614,534,1),(1550,546,1),(1512,567,1),(1494,592,1),(1450,596,1),(1414,607,1),(1391,632,1),(1350,653,1),(1306,671,1),(1293,692,1),(1269,714,1),(1262,750,1),(1252,794,1),(1236,830,1),(1252,852,1),(1262,888,1),(1288,900,1),(1305,928,0),(1695,928,0)],
  "L": [(0,92,0),(22,94,1),(62,138,1),(76,158,1),(74,185,1),(100,232,1),(118,262,1),(119,350,1),(126,382,1),(141,410,1),(166,421,1),(206,446,1),(216,470,1),(241,506,1),(276,526,1),(306,551,1),(331,586,1),(366,596,1),(401,606,1),(431,631,1),(451,656,1),(476,691,1),(501,721,1),(528,751,1),(527,768,1),(490,796,1),(455,806,0),(445,830,0),(440,880,0),(400,928,0),(0,928,0)],
 }
-BEACH = [(440,880),(455,806),(490,796),(528,790),(560,776),(700,780),(850,770),(1000,765),(1100,755),(1200,735),(1262,728),(1262,888),(1288,900),(1305,928),(400,928)]   # the sand between the banks: its top edge sits ~30 px below the painted waterline and fades (the game's own swash/sand is the coast)
+BEACH = [(380,880),(380,806),(455,796),(490,796),(528,790),(560,776),(700,780),(850,770),(1000,765),(1100,755),(1200,735),(1262,728),(1262,888),(1288,900),(1305,928),(400,928)]   # the sand between the banks: its top edge sits ~30 px below the painted waterline and fades (the game's own swash/sand is the coast)
 SAT = 0.90; GAIN_BGR = (1.15, 1.02, 0.96)   # blue +15 %, green +2 %, red -4 % (BGR order) after a 10 % desaturation
 FADE = {"left": 36, "bottom": 64, "right": 64}   # final dissolve at the picture border (px of reference), AFTER the burial below
-BURY = 100           # px of reference: the stones/earth are "sunk" into the ground over this band at every cut border (owner 20 Dec: rocks must blend using their OWN texture, not look cut out)   # px of reference: fade where the piece is cut by the image border (the artwork continues beyond the picture)
+BURY_R = 0            # the right outcrop is NOT buried any more (owner's image 5: whole stones + soft dissolve); the left stack keeps its grass burial
+BURY = 64            # px of reference: the stones/earth are "sunk" into the ground over this band at every cut border (owner 20 Dec: rocks must blend using their OWN texture, not look cut out)   # px of reference: fade where the piece is cut by the image border (the artwork continues beyond the picture)
 FEATHER = 7          # px sigma for the artificial cuts through grass
 
 def build(name):
@@ -76,7 +77,7 @@ def vnoise(cell, amp=1.0):
 N = 0.6 * vnoise(14) + 0.4 * vnoise(5)
 dR = (W - 1 - xx); dB = (H - 1 - yy); dL = xx
 rgbf = img.astype(np.float32).copy()
-for who, d, soil in (("R", np.minimum(dR, dB), "soil"), ("L", np.minimum(dL, dB), "grass")):
+for who, d, soil in ((("R", np.minimum(dR, dB), "soil"),) if BURY_R else ()) + (("L", np.minimum(dL, dB), "grass"),):
     inside = {"R": xx > 1200, "L": xx < 460}[who]
     c = np.clip(1.0 - d / BURY, 0, 1) ** 1.2 + (N - 0.5) * 0.7 * np.clip(1.0 - d / (BURY * 1.3), 0, 1)
     cover = (c > 0.42) & inside & (A > 0.3)
@@ -87,11 +88,35 @@ for who, d, soil in (("R", np.minimum(dR, dB), "soil"), ("L", np.minimum(dL, dB)
     A = np.where(cover, np.maximum(A, 1.0), A)
 img_b = np.clip(rgbf, 0, 255).astype(np.uint8)
 # soft contact shadow on the stones just above the buried strip
-for who, d in (("R", np.minimum(dR, dB)), ("L", np.minimum(dL, dB))):
+for who, d in ((("R", np.minimum(dR, dB)),) if BURY_R else ()) + (("L", np.minimum(dL, dB)),):
     ring = (d > BURY * 0.55) & (d < BURY * 1.5); k = (1 - np.abs(d - BURY * 0.9) / (BURY * 0.6)).clip(0, 1) * 0.16
     sel = ({"R": xx > 1200, "L": xx < 460}[who]) & (A > 0.5) & ring
     img_b = np.where(sel[..., None], (img_b.astype(np.float32) * (1 - k[..., None])).astype(np.uint8), img_b)
 img = img_b
+
+# --- stones SUNK into the ground (owner 20 Dec, twice: "use its own texture to add stone buried to the ground, it looks cut out"): along a ragged line the ground texture (soil on the plateau, grass at the rock bank)
+# climbs OVER the stones' lower part; the line has a dark contact edge, scree blobs spill onto the stones, and the stones' own chips lie on the soil.  All pixels come from the reference.
+def sunk(who, x_lo, x_hi, y0, amp, tex, seed):
+    global img, A
+    r2 = np.random.default_rng(seed); Hh, Ww = img.shape[:2]
+    cs = 22; g = r2.random((Ww // cs + 3,)).astype(np.float32); line = y0 + (np.interp(np.arange(Ww), np.arange(0, (Ww // cs + 3) * cs, cs)[:len(g)], g) * 2 - 1) * amp
+    fine = (r2.random(Ww).astype(np.float32) - 0.5); line = line + cv2.GaussianBlur(fine.reshape(1, -1), (0, 0), 3).ravel() * 14
+    base = tile(tex, (Hh, Ww), 11, 4).astype(np.float32); out = img.astype(np.float32).copy()
+    X = np.arange(Ww)[None, :].repeat(Hh, 0); Y = np.arange(Hh)[:, None].repeat(Ww, 1)
+    cover = (Y > line[None, :]) & (X >= x_lo) & (X <= x_hi) & (A > 0.3)
+    # scree blobs spilling up over the stones
+    for _ in range(6):
+        cx = r2.integers(x_lo + 10, x_hi - 10); cy = int(line[min(cx, Ww - 1)]) - r2.integers(0, 10); rad = r2.integers(6, 11)
+        blob = ((X - cx) ** 2 / 1.0 + ((Y - cy) ** 2) * 1.5) < rad * rad; cover |= blob & (A > 0.3) & (X >= x_lo) & (X <= x_hi)
+    # dark contact edge just above the cover (ambient occlusion)
+    cov_f = cv2.GaussianBlur(cover.astype(np.float32), (0, 0), 1.2); edge = np.clip(cv2.dilate(cover.astype(np.uint8), np.ones((15, 15), np.uint8)) - cover.astype(np.uint8), 0, 1).astype(np.float32)
+    edge = cv2.GaussianBlur(edge, (0, 0), 3.0) * (A > 0.3) * ((X >= x_lo) & (X <= x_hi))
+    out = out * (1 - 0.34 * edge[..., None])
+    sh = (0.86 + 0.14 * np.clip((Y - line[None, :]) / 40.0, 0, 1))[..., None]     # the buried ground is a touch darker where it meets the stones
+    out = np.where(cover[..., None], np.clip(base * sh, 0, 255), out)
+    img = np.clip(out, 0, 255).astype(np.uint8); A = np.where(cover, np.maximum(A, 1.0), A)
+if BURY_R: sunk("R", 1255, 1695, 886, 18, SOIL, 11)
+sunk("L", 0, 470, 890, 18, GRASS, 12)
 ragged = (N - 0.5) * 18.0     # px of reference: the dissolve line is ragged, never a straight cut
 A *= np.clip((xx + ragged) / FADE["left"], 0, 1) * np.clip((W - 1 - xx + ragged) / FADE["right"], 0, 1) * np.clip((H - 1 - yy + ragged) / FADE["bottom"], 0, 1)
 ys, xs = np.where(A > 0.02); x0, x1, y0, y1 = max(0, xs.min() - 2), min(W, xs.max() + 3), max(0, ys.min() - 2), min(H, ys.max() + 3)
@@ -106,6 +131,20 @@ pre = np.dstack([rgb, a * 255]).astype(np.float32); pre[..., :3] *= pre[..., 3:4
 pre = cv2.resize(pre, (w, h), interpolation=cv2.INTER_AREA)
 al = pre[..., 3:4]; col = np.where(al > 0.5, pre[..., :3] * 255.0 / np.maximum(al, 1e-3), 0)
 out = np.dstack([np.clip(col, 0, 255), al]).astype(np.uint8)
+# --- the earth wedge at the bank's lower-right tip is WATER (owner 20 Dec 19:18, red hatch on his render: "delete the red mark area, it's water; the yellow line is the new shoreline"): the brown earth/outline of the
+# diagonal wall right of the fern is erased (sprite px, fern pixels kept), the coast then follows the fern's own edge and the yellow line (water side = PATH_CLIFF.ref.cove in src/art/pathcliff.js).
+WEDGE = np.array([(226, 272), (300, 272), (300, 372), (262, 398), (222, 398), (212, 354), (212, 332), (219, 304)], np.int32)
+wm = np.zeros(out.shape[:2], np.uint8); cv2.fillPoly(wm, [WEDGE], 255)
+b_, g_, r_ = [out[..., i].astype(int) for i in range(3)]
+fern = (g_ > r_ + 6) & (g_ > b_ + 12)                                    # the bright foliage stays
+dark = (b_ + g_ + r_) < 3 * 108                                           # the earth wall and its outline are very dark (~(80,60,48)); the beach sand / moss (>=(142,115,88)) and the green fern stay
+kill = (wm > 0) & ~fern & dark; kill = cv2.morphologyEx(kill.astype(np.uint8), cv2.MORPH_OPEN, np.ones((2, 2), np.uint8)) > 0
+soft = cv2.GaussianBlur(kill.astype(np.float32), (0, 0), 0.8)
+out[..., 3] = np.clip(out[..., 3].astype(np.float32) * (1 - soft), 0, 255).astype(np.uint8)
+nb, lb, stt, cen = cv2.connectedComponentsWithStats((out[..., 3] > 10).astype(np.uint8))     # specks of the old outline that the erase isolated
+for i in range(1, nb):
+    cx_, cy_ = cen[i]
+    if stt[i, cv2.CC_STAT_AREA] < 400 and 205 < cx_ < 310 and 268 < cy_ < 402: out[..., 3][lb == i] = 0
 os.makedirs(OUT, exist_ok=True); cv2.imwrite(os.path.join(OUT, "pathmouth.png"), out)
 print(json.dumps({"s": OUT_SCALE, "ref_scale": REF_SCALE, "anchor_ref": ANCHOR, "w": w, "h": h, "ax": round((ANCHOR[0] - x0) * k, 1), "ay": round((ANCHOR[1] - y0) * k, 1), "box_ref": [int(x0), int(y0), int(x1), int(y1)],
   "stone_boxes_ref": {"R": [1300, 750, 1660, 928], "L": [0, 100, 340, 928]}}))

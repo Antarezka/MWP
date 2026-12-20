@@ -12,10 +12,13 @@ export const PATH_CLIFF = {
   side: "R",                                              // "R" | "L" | "auto" (by seed): which side carries the plateau; the other side gets the rock bank
   plateau: { len: 5, depth: 2, start: 0 },                // tiles along the water edge away from the path / tiles of depth (south) / 0 = the plateau starts on the path's soil shoulder (its west end is over the path edge, like the reference)
   ref: {                                                  // measurements of the sprite (px; s = sprite px per world px) - written by tools/art/cut_pathmouth.py
-    s: 3.0, x: 0, y: 0, w: 892, h: 442, dy: 3,
+    s: 3.0, x: 0, y: 0, w: 944, h: 520, dy: 3,
     // ax/ay = the plateau's path-facing tip (where its rim meets the earth wall's top) in sprite px = the engine's anchor (plateau edge x, water line): the opening between the banks is then exactly the artwork's (734 ref px = the 2-tile mouth)
     ax: 680.5, ay: 317.4,
-    blocks: [[684, 348, 874, 442], [0, 6, 179, 442]],     // the stones' boxes: right outcrop, left rock stack (they block movement)
+    blocks: [[684, 348, 874, 486], [0, 6, 179, 442]],     // the stones' boxes: right outcrop, left rock stack (they block movement)
+    // the new shoreline of the cove right of the rock stack (owner 20 Dec 19:18, yellow line on his render): sprite px, WATER side polygon - the earth wedge at the stack's tip is erased from the sprite (cut_pathmouth.py WEDGE),
+    // the water now reaches the fern's edge and follows the yellow line (tip -> existing shoreline).  Stamped as water BEFORE the artwork's own land, so the artwork's opaque pixels stay land.
+    cove: [[236, 282], [330, 282], [470, 282], [470, 298], [445, 308], [420, 314], [402, 320], [373, 325], [347, 327], [326, 329], [306, 336], [293, 345], [277, 352], [262, 360], [246, 352], [238, 318], [231, 300]],
   },
 };
 
@@ -50,16 +53,17 @@ export function carveTerraces(tiles, cols, rows, T, rnd, cfg = {}) {
   return out;
 }
 
-/** lay the two pieces on the carved footprint.  Returns { decals, block } - decals are {img,x,y,w,h,flip,land} in world px (drawn right after the ground; `land` = the water shader treats their opaque pixels as land), block = [[col,row]] the stone stands on */
+/** lay the two pieces on the carved footprint.  Returns { decals, block, removed, wet } - wet = polygons [[x,y]..] in world px that are water regardless of the tiles (the cove's shoreline); decals are {img,x,y,w,h,flip,land} in world px (drawn right after the ground; `land` = the water shader treats their opaque pixels as land), block = [[col,row]] the stone stands on */
 export function terraceDecals(plans, tile, sprites, props) {
-  const decals = [], block = [], removed = [], ref = PATH_CLIFF.ref, img = sprites.pathmouth;   // the owner's own pixels, no grading, no outline added
-  if (!img) return { decals, block, removed };
+  const decals = [], block = [], removed = [], wet = [], ref = PATH_CLIFF.ref, img = sprites.pathmouth;   // the owner's own pixels, no grading, no outline added
+  if (!img) return { decals, block, removed, wet };
   for (const pl of plans) {
     const d = pl.dir, ex = pl.edgeX, yw = pl.r * tile, sc = ref.s;
     // sprite px -> world px, relative to the anchor (the plateau's path-facing tip at the water line); mirrored when the plateau sits on the left
     const wx = (rx) => ex + d * (rx - ref.ax) / sc, wy = (ry) => yw + ref.dy + (ry - ref.ay) / sc;
     const xa = wx(ref.x), xb = wx(ref.x + ref.w);
     const dc = { img, x: Math.min(xa, xb), y: wy(ref.y), w: ref.w / sc, h: ref.h / sc, flip: d < 0, land: true }; decals.push(dc);
+    if (ref.cove) wet.push(ref.cove.map(([cx, cy]) => [wx(cx), wy(cy)]));
     // nothing may stand on or hang over the artwork: a prop goes when its base is inside the artwork's footprint OR its whole sprite box (crowns!) overlaps it - the olive trees on the bank used to hide the rock stack
     if (props) for (let i = props.length - 1; i >= 0; i--) {
       const p = props[i]; if (p.npc || p.kind === "river_rock" || p.node?.quest) continue;   // (ordinary resource nodes - rocks, herbs, stumps - may go: they are scenery)
@@ -73,5 +77,5 @@ export function terraceDecals(plans, tile, sprites, props) {
       for (let r = Math.floor(wy(by0) / tile); r <= Math.floor((wy(by1) - 2) / tile); r++) for (let c = Math.floor((xs[0] + 6) / tile); c <= Math.floor((xs[1] - 8) / tile); c++) block.push([c, r]);
     }
   }
-  return { decals, block, removed };
+  return { decals, block, removed, wet };
 }

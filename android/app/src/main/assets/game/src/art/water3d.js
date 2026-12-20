@@ -303,6 +303,15 @@ export function buildData(world) {
   const at = (c, r) => tiles[clamp(r, 0, rows - 1) * cols + clamp(c, 0, cols - 1)];
   const wet = new Uint8Array(w * h), land = new Uint8Array(w * h), cls = new Float32Array(w * h), spd = new Float32Array(w * h);
   for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) { const t = at((x / N) | 0, (y / N) | 0), i = y * w + x, isW = W.includes(t); wet[i] = isW ? 1 : 0; land[i] = isW ? 0 : 1; cls[i] = isW ? (t === TT.SHALLOW ? 0.24 + 0.26 * sstep(0.3, 0.7, jvn(x / N * 0.5 + 3.7, y / N * 0.5 + 9.1) * 0.7 + jvn(x / N * 1.3 + 41.2, y / N * 1.3 + 7.9) * 0.3) : DEPTH_OF[t] ?? 1) : 0.34; spd[i] = isW ? FLOW_OF[t] ?? 0.5 : 0; }
+  // wet patches (owner 20 Dec 19:18: the cove's shoreline is the yellow line he drew): polygons in world px that are shallow water whatever the tiles say; stamped BEFORE the artwork so the artwork's own land wins.
+  for (const poly of world.wetPatches || []) {
+    let x0 = 1e9, y0 = 1e9, x1 = -1e9, y1 = -1e9; for (const [px, py] of poly) { x0 = Math.min(x0, px); y0 = Math.min(y0, py); x1 = Math.max(x1, px); y1 = Math.max(y1, py); }
+    for (let y = Math.max(0, Math.floor(y0 / CS)); y <= Math.min(h - 1, Math.ceil(y1 / CS)); y++) for (let x = Math.max(0, Math.floor(x0 / CS)); x <= Math.min(w - 1, Math.ceil(x1 / CS)); x++) {
+      const qx = (x + 0.5) * CS, qy = (y + 0.5) * CS; let inside = false;
+      for (let i = 0, j = poly.length - 1; i < poly.length; j = i++) { const [xi, yi] = poly[i], [xj, yj] = poly[j]; if ((yi > qy) !== (yj > qy) && qx < (xj - xi) * (qy - yi) / (yj - yi) + xi) inside = !inside; }
+      if (inside) { const k = y * w + x; wet[k] = 1; land[k] = 0; cls[k] = 0.3; spd[k] = 0.45; }
+    }
+  }
   // cliff artwork stamps (owner 20 Dec: the cliff art is his image, used directly): the opaque pixels of a `land` decal are LAND for the water, so the shore follows the artwork's own contour (rim, earth wall) instead of the tile edge.
   // Each texel takes the decal's average alpha over its CS x CS world px (the canvas downsample); >= .5 = land.  Water texels only: never turns land into water.
   for (const d of world.decals || []) if (d.land && d.img) {
