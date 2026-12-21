@@ -110,7 +110,7 @@ export function buildZoneWorld(areaId, sprites, o = {}) {
   // a tree/rock removed from under the artwork must not leave an invisible wall behind
   for (const p of tdec.removed) if (p.blocking && p.c >= 0 && p.r >= 0 && p.c < cols && p.r < rows && ![T.WATER, T.POND, T.FOREST].includes(tt(p.c, p.r)) && !tdec.block.some(([c, r]) => c === p.c && r === p.r) && !props.some((q) => q.blocking && q.c === p.c && q.r === p.r)) blocked[at(p.c, p.r)] = 0;
   return {
-    areaId, zone, biome: bid, mood: B.mood, noMobs: !zone, cols, rows, tile, width: W, height: H, ground, tiles, blocked, props, decals: tdec.decals, wetPatches: tdec.wet, pathOnlyWater: water === "river", home: null, claim: null, exits, entries, spawn: entries.s, fishSpots: [],
+    areaId, zone, biome: bid, mood: B.mood, noMobs: !zone, cols, rows, tile, width: W, height: H, ground, tiles, blocked, props, decals: tdec.decals, wetPatches: tdec.wet, cliffTiles: new Set(tdec.block.filter(([bc, br]) => bc >= 0 && br >= 0 && bc < cols && br < rows).map(([bc, br]) => br * cols + bc)), pathOnlyWater: water === "river", home: null, claim: null, exits, entries, spawn: entries.s, fishSpots: [],
     terrainAt: (c, r) => tt(c, r), lilies, grass, waterTypes: [T.WATER, T.SHALLOW, T.POND],
     amb: { ...B.amb, tone: B.tone || null }, roadC,
   };

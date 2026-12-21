@@ -47,7 +47,7 @@ export class GameEngine {
     const ms = dt * 1000, ring = this._fr || (this._fr = []); ring.push(ms); if (ring.length > 120) ring.shift();
     const ru = this._fu || (this._fu = []), rd = this._fd || (this._fd = []); ru.push(tu); rd.push(td); if (ru.length > 120) { ru.shift(); rd.shift(); }
     this._fa = (this._fa || 0) * 0.9 + (1 / dt) * 0.1;
-    if (!this._fs || (this._fn = (this._fn || 0) + 1) % 30 === 0) { const s = [...ring].sort((a, b) => a - b), mean = (a) => a.reduce((x, y) => x + y, 0) / a.length, avg = mean(ring), mu = mean(ru), md = mean(rd); this._fs = `${Math.round(this._fa)} fps · ${avg.toFixed(1)} ms · p95 ${s[Math.min(s.length - 1, Math.floor(s.length * 0.95))].toFixed(0)}`; this._fs2 = `x${this.dpr.toFixed(2)} · ${this.cv.width}x${this.cv.height} · mobs ${this.grind?.mobs?.length || 0}`;
+    if (!this._fs || (this._fn = (this._fn || 0) + 1) % 30 === 0) { const s = [...ring].sort((a, b) => a - b), mean = (a) => a.reduce((x, y) => x + y, 0) / a.length, avg = mean(ring), mu = mean(ru), md = mean(rd); this._fs = `${Math.round(this._fa)} fps · ${avg.toFixed(1)} ms · p95 ${s[Math.min(s.length - 1, Math.floor(s.length * 0.95))].toFixed(0)}`; this._fs2 = `x${this.dpr.toFixed(2)} · ${this.cv.width}x${this.cv.height} · mobs ${this.grind?.mobs?.length || 0}${this.water ? ` · water L${this.water.lvl}` : ""}`;
       // JS time split (V20-PERF-01): "upd" = Engine.update (+ Grinder), "draw" = Engine.draw call time (Canvas 2D records commands, so this is JS + any forced sync, NOT the GPU/raster time), "rest" = the part of the frame NOT spent in those two JS calls (raster, compositor, DOM/HUD layout, vsync wait). A small upd+draw with a big rest = not JS bound.
       this._fs3 = `js upd ${mu.toFixed(1)} · draw ${md.toFixed(1)} · rest ${Math.max(0, avg - mu - md).toFixed(1)} ms`; }
     // a DOM readout above the HUD (a canvas readout would sit UNDER the HUD plates); text is written only when it changes (every 30 frames)
@@ -77,7 +77,9 @@ export class GameEngine {
    *  for 3 s the canvas resolution steps DOWN (never up, so it cannot flap), at most to the game's own "Medium" level (1.75) - a fast device is never touched. Travel / fades / long stalls (asset decode,
    *  tab switch) are not evidence and reset the timer. opts.autoScale === false turns it off. */
   _adapt(ms) {
-    const o = this.opts || {}; if (o.autoScale === false || (this.bench?.active && this.bench.cfg.lockQuality)) return;   // a benchmark run measures at a fixed canvas scale
+    const o = this.opts || {}, benchLock = this.bench?.active && this.bench.cfg.lockQuality;
+    if (!benchLock && this.water) this.water.govern(ms, 1000 / (o.fps || 60), this._waterOn && !this.busy && this.fade <= 0.01);   // the water pass has its own, faster dynamic-resolution governor (water3d.govern): it is the heaviest single GPU item
+    if (o.autoScale === false || benchLock) return;   // a benchmark run measures at a fixed canvas scale
     if (this.busy || this.fade > 0.01 || ms > 250) { this._slow = 0; this._ft = 0; return; }
     this._ft = this._ft ? this._ft * 0.9 + ms * 0.1 : ms;
     const goal = 1000 / (o.fps || 60), cap = this._autoCap || Math.min(o.dprCap || 2.5, window.devicePixelRatio || 1), floor = Math.min(cap, o.dprFloor || 1.75);
@@ -125,7 +127,9 @@ export class GameEngine {
     if ((t === 4 || t === 7) && w.waterTypes?.includes(w.terrainAt(Math.floor(this.player.x / T), Math.floor(this.player.y / T)))) { this.player.dir = dirFromVec(p.x - this.player.x, p.y - this.player.y); this.say("Too deep"); return; }   // wading: the deep water is past the half-body line - cannot go there
     if (t === 4 || t === 7 || t === 5) return this.fishAt(c, r, t === 7 ? "pond" : "river");
     // 5. walk
-    this.walkTo(c, r); this.markers.push({ x: p.x, y: p.y, t: 0 });
+    const cliffTap = !!w.cliffTiles?.has(r * w.cols + c) && !this._wetAt(this.player.x, this.player.y);   // owner 21 Dec: blocked at a cliff edge -> a picture bubble ("no crossing over the cliff, use the path")
+    if (this.walkTo(c, r, cliffTap ? () => this._cliffBubble() : undefined) && cliffTap && !this.player.path.length) this._cliffBubble(p);
+    this.markers.push({ x: p.x, y: p.y, t: 0 });
   }
 
   // ------------------------------------------------------------ pathfinding
@@ -164,6 +168,7 @@ export class GameEngine {
     const a = w.waterTypes.includes(w.terrainAt(c, r)), b = w.waterTypes.includes(w.terrainAt(nc, nr)); if (a === b) return true;
     const land = a ? w.terrainAt(nc, nr) : w.terrainAt(c, r); return land === 9 || land === 8;
   }
+  _cliffBubble(at) { if (at) this.player.dir = dirFromVec(at.x - this.player.x, at.y - this.player.y); this.bubble = { icon: "nocliff", t0: this.time, dur: 2.8 }; }
   _wetAt(x, y) { const w = this.world, T = w.tile; return !!w.waterTypes?.includes(w.terrainAt(Math.floor(x / T), Math.floor(y / T))); }
   /** a storm turns the river into a torrent: nobody wades in (a hero already in the water may finish the crossing).  The walk stops at the path entrance and the hero shows a wave + red slash bubble */
   _stormBlocked(path) {
@@ -172,7 +177,7 @@ export class GameEngine {
     path.length = i; this.bubble = { icon: "noswim", t0: this.time, dur: 2.4 }; return true;
   }
   walkTo(c, r, then) {
-    const path = this.findPath(this.player.x, this.player.y, c, r); if (!path) { this.ui.toast("Can't walk there."); return false; }
+    const path = this.findPath(this.player.x, this.player.y, c, r); if (!path) { if (this.world.pathOnlyWater) this._cliffBubble(); else this.ui.toast("Can't walk there."); return false; }   // in a river zone 'no way' means water / cliff: only the path crosses
     const blocked = this._stormBlocked(path); this.player.path = path; this.player.then = blocked ? null : then || null; return true;
   }
   goTo(target, then) { this.pick = { x: target.x, y: target.y, hitR: 0, at: performance.now(), npc: target.npc || null }; const T = this.world.tile; if (!this.walkTo(Math.floor(target.x / T), Math.floor(target.y / T), then)) return; this.markers.push({ x: target.x, y: target.y, t: 0 }); }
@@ -299,7 +304,7 @@ export class GameEngine {
   // ------------------------------------------------------------ water (three.js / WebGL2 layer, art/water3d.js; the 2D art/liquid.js stays as the fallback when WebGL2 is not available)
   _initWater() {
     if (this.opts?.water3d === false) return;
-    import("./art/water3d.js").then((m) => { if (this._dead) return; const W = m.createWater(); if (!W) return; this.water = W; W.setWorld(this.world); }).catch((e) => console.warn("water3d unavailable, the 2D water stays", e));
+    import("./art/water3d.js").then((m) => { if (this._dead) return; const W = m.createWater(); if (!W) return; this.water = W; let lv = null; try { lv = localStorage.getItem("mwp.waterLv"); } catch {} W.setLevel(lv != null ? +lv : this.opts?.quality === "low" ? 1 : 0); W.setWorld(this.world); }).catch((e) => console.warn("water3d unavailable, the 2D water stays", e));
     import("./art/critters.js").then((m) => { if (this._dead) return; this.critters = m.createCritters(); this.critters.setWorld(this.world); }).catch((e) => console.warn("critters unavailable", e));
   }
   /** everything that scares the water creatures: the hero (more when moving / wading) and every NPC */
@@ -310,7 +315,7 @@ export class GameEngine {
     const b = this.bubble; if (!b) return; const age = this.time - b.t0; if (age > b.dur) { this.bubble = null; return; }
     const p = this.player, a = Math.min(1, (b.dur - age) / 0.3, 0.25 + age / 0.12), pop = age < 0.12 ? 0.85 + age / 0.12 * 0.15 : 1;
     c.save(); c.globalAlpha = a; c.font = "700 13px system-ui, sans-serif"; c.textAlign = "center"; c.textBaseline = "middle";
-    const tw = b.icon ? 22 : c.measureText(b.text).width, bw = Math.round(tw + 20), bh = b.icon ? 34 : 24, bx = Math.round(p.x - bw / 2), by = Math.round(p.y - CHAR_H - 34 - Math.sin(age * 5) * 1.2);
+    const tw = b.icon === "nocliff" ? 50 : b.icon ? 22 : c.measureText(b.text).width, bw = Math.round(tw + 20), bh = b.icon ? 34 : 24, bx = Math.round(p.x - bw / 2), by = Math.round(p.y - CHAR_H - 34 - Math.sin(age * 5) * 1.2);
     c.translate(p.x, by + bh); c.scale(pop, pop); c.translate(-p.x, -(by + bh));
     const box = (ins, col) => { c.fillStyle = col; c.beginPath(); c.moveTo(bx + 4 + ins, by + ins); c.lineTo(bx + bw - 4 - ins, by + ins); c.lineTo(bx + bw - ins, by + 4 + ins); c.lineTo(bx + bw - ins, by + bh - 4 - ins); c.lineTo(bx + bw - 4 - ins, by + bh - ins); c.lineTo(p.x + 5 - ins, by + bh - ins); c.lineTo(p.x - ins * 0, by + bh + 7 - ins * 2); c.lineTo(p.x - 5 + ins, by + bh - ins); c.lineTo(bx + 4 + ins, by + bh - ins); c.lineTo(bx + ins, by + bh - 4 - ins); c.lineTo(bx + ins, by + 4 + ins); c.closePath(); c.fill(); };
     box(0, "#2a2030"); box(2, "#fff6dc");
@@ -318,6 +323,15 @@ export class GameEngine {
       const cx = p.x, cy = by + bh / 2 + 1; c.strokeStyle = "#2f78c8"; c.lineWidth = 2.2; c.lineCap = "round";
       for (let k = -1; k <= 1; k++) { c.beginPath(); const y0 = cy + k * 5.4; c.moveTo(cx - 9, y0); c.bezierCurveTo(cx - 6, y0 - 4, cx - 3, y0 - 4, cx, y0); c.bezierCurveTo(cx + 3, y0 + 4, cx + 6, y0 + 4, cx + 9, y0); c.stroke(); }
       c.strokeStyle = "#d83a3a"; c.lineWidth = 2.6; c.beginPath(); c.arc(cx, cy, 11.5, 0, Math.PI * 2); c.moveTo(cx - 8.1, cy - 8.1); c.lineTo(cx + 8.1, cy + 8.1); c.stroke();
+    } else if (b.icon === "nocliff") {   // an IMAGE: a cliff wall over water with a red circle-slash, then an arrow to the path (tan strip with footprints) = "no crossing over the cliff - use the path"
+      const cx = p.x - 12, cy = by + bh / 2 + 1, ol = "#3a3844"; c.lineWidth = 1.6; c.lineJoin = "round";
+      const stone = (x, y, w, h, col) => { c.fillStyle = col; c.strokeStyle = ol; c.beginPath(); c.rect(x, y, w, h); c.fill(); c.stroke(); };
+      stone(cx - 10, cy - 10, 10, 6, "#9a9ca6"); stone(cx, cy - 10, 10, 6, "#868892"); stone(cx - 10, cy - 4, 6, 6, "#868892"); stone(cx - 4, cy - 4, 10, 6, "#a6a8b0"); stone(cx + 6, cy - 4, 4, 6, "#868892");
+      c.strokeStyle = "#2f78c8"; c.lineWidth = 2; c.lineCap = "round"; c.beginPath(); c.moveTo(cx - 10, cy + 6); c.bezierCurveTo(cx - 6, cy + 3, cx - 3, cy + 3, cx, cy + 6); c.bezierCurveTo(cx + 3, cy + 9, cx + 6, cy + 9, cx + 10, cy + 6); c.stroke();
+      c.strokeStyle = "#d83a3a"; c.lineWidth = 2.4; c.beginPath(); c.arc(cx, cy, 12, 0, Math.PI * 2); c.moveTo(cx - 8.5, cy - 8.5); c.lineTo(cx + 8.5, cy + 8.5); c.stroke();
+      c.strokeStyle = ol; c.lineWidth = 2; c.beginPath(); c.moveTo(cx + 15, cy); c.lineTo(cx + 21, cy); c.moveTo(cx + 18.5, cy - 3); c.lineTo(cx + 21.5, cy); c.lineTo(cx + 18.5, cy + 3); c.stroke();
+      const px = cx + 25; c.fillStyle = "#d2a56a"; c.strokeStyle = ol; c.lineWidth = 1.4; c.beginPath(); c.moveTo(px, cy + 11); c.lineTo(px + 14, cy + 11); c.lineTo(px + 11, cy - 11); c.lineTo(px + 3, cy - 11); c.closePath(); c.fill(); c.stroke();
+      c.fillStyle = "#5a4630"; for (const [fx, fy] of [[px + 5.5, cy + 5], [px + 9.5, cy - 1.5], [px + 6, cy - 7]]) { c.beginPath(); c.ellipse(fx, fy, 1.7, 2.5, 0, 0, Math.PI * 2); c.fill(); }
     } else { c.fillStyle = "#2a2030"; c.fillText(b.text, p.x, by + bh / 2 + 1); }
     c.restore();
   }
