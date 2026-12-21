@@ -147,7 +147,7 @@ export class Grinder {
     for (const k in this.cd) this.cd[k] = Math.max(0, this.cd[k] - dt); this.recover = Math.max(0, (this.recover || 0) - dt); h.qi = Math.min(st.qiCap, (h.qi ?? st.qiCap) + st.qiRegen * dt);   // Qi regenerates all the time; recovery = the pause after a skill this.buffs = this.buffs.filter((b) => b.until > T);
     if (st.hpRegen > 0) h.hp = Math.min(st.maxHp, h.hp + st.hpRegen * dt); for (const b of this.buffs) if (b.regen) h.hp = Math.min(st.maxHp, h.hp + st.maxHp * b.regen / 100 * dt);
     p.lunge = Math.max(0, (p.lunge || 0) - dt * 5); this.dashCd = Math.max(0, (this.dashCd || 0) - dt);
-    if (this.dashTw) { const d = this.dashTw; d.t += dt; const k = Math.min(1, d.t / d.dur), q = 1 - (1 - k) * (1 - k); p.x = d.x0 + (d.x1 - d.x0) * q; p.y = d.y0 + (d.y1 - d.y0) * q; p.path = []; p.moving = false; if (k >= 1) this.dashTw = null; }
+    if (this.dashTw) { const d = this.dashTw; d.t += dt; const k = Math.min(1, d.t / d.dur), q = 1 - (1 - k) * (1 - k); p.x = d.x0 + (d.x1 - d.x0) * q; p.y = d.y0 + (d.y1 - d.y0) * q; p.path = []; p.moving = false; if (k >= 1) { this.dashTw = null; if (d.cliff) this.e._cliffBubble?.({ x: p.x + d.dx * 40, y: p.y + d.dy * 40 }); } }
     this._prsTick(dt);
     if (this.e.bench?.active) { this.e.bench.update(dt); return; }   // V20-TEST-03: the crowd / survival benchmark drives the monsters and the hero (test maps only)
     if (!this.on) { if (h.hp < st.maxHp) { h.hp = Math.min(st.maxHp, h.hp + st.maxHp * 0.012 * dt); } this._mobsTick(dt); return; }
@@ -285,11 +285,12 @@ export class Grinder {
     const dx = t.x - p.x, dy = t.y - p.y, d = Math.hypot(dx, dy) || 1, hr = t.hitR || 0; if (d > DASH.maxRange) { this.why = "Target is too far."; return false; }
     const ux = dx / d, uy = dy / d; let move = kind === "approach" ? Math.min(DASH.maxMove, d - (DASH.stopAt + hr)) : kind === "to" ? Math.min(DASH.maxMove, d) : DASH.retreat;
     if (kind !== "retreat" && move < DASH.minMove) { this.why = kind === "to" ? "That spot is too close to dash to." : "Already within reach."; return false; }
-    const s = kind === "retreat" ? -1 : 1, T0 = e.world.tile; let ok = 0; for (let L = 8; L <= move; L += 8) { if (!e.walkable(Math.floor((p.x + s * ux * L) / T0), Math.floor((p.y + s * uy * L) / T0))) break; ok = L; }
-    if (ok < DASH.minMove) { this.why = "Path blocked."; return false; }
+    const s = kind === "retreat" ? -1 : 1, T0 = e.world.tile; let ok = 0, cliff = false, pc = Math.floor(p.x / T0), pr = Math.floor(p.y / T0);
+    for (let L = 8; L <= move; L += 8) { const tc = Math.floor((p.x + s * ux * L) / T0), tr = Math.floor((p.y + s * uy * L) / T0); if (!e.walkable(tc, tr)) break; if ((tc !== pc || tr !== pr) && !e._canStep(pc, pr, tc, tr)) { cliff = true; break; } pc = tc; pr = tr; ok = L; }   // owner 21 Dec: a dash obeys the same water rule as walking - the river is entered over the path only; stopped at the boundary -> the cliff bubble
+    if (ok < DASH.minMove) { this.why = "Path blocked."; if (cliff) e._cliffBubble?.(); return false; }
     if ((h.qi ?? st.qiCap) < DASH.qi) { this.why = `Not enough Qi (${DASH.qi}).`; return false; }
     h.qi = (h.qi ?? st.qiCap) - DASH.qi; this.dashCd = DASH.cd; p.path = []; p.moving = false; p.dir = e.dirFrom(dx, dy);
-    this.dashTw = { x0: p.x, y0: p.y, x1: p.x + s * ux * ok, y1: p.y + s * uy * ok, t: 0, dur: DASH.dur }; this.fx.push({ kind: "dash", x: this.dashTw.x1, y: this.dashTw.y1, px: p.x, py: p.y, t: 0, col: "170,230,255" }); if (kind === "to") e.markers.push({ x: dest.x, y: dest.y, t: 0, plus: true }); e.kick?.(1.2); this._emit(); return true;
+    this.dashTw = { x0: p.x, y0: p.y, x1: p.x + s * ux * ok, y1: p.y + s * uy * ok, t: 0, dur: DASH.dur, cliff, kind, dx: ux * s, dy: uy * s }; this.fx.push({ kind: "dash", x: this.dashTw.x1, y: this.dashTw.y1, px: p.x, py: p.y, t: 0, col: "170,230,255" }); if (kind === "to") e.markers.push({ x: dest.x, y: dest.y, t: 0, plus: true }); e.kick?.(1.2); this._emit(); return true;
   }
   /** Pressure from the HUD button / auto: FIELD = every monster in range; village / town = ONE selected NPC (see the rules above).  Returns true when it was used. */
   pressure(manual) {

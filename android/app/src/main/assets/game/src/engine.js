@@ -127,8 +127,9 @@ export class GameEngine {
     if ((t === 4 || t === 7) && w.waterTypes?.includes(w.terrainAt(Math.floor(this.player.x / T), Math.floor(this.player.y / T)))) { this.player.dir = dirFromVec(p.x - this.player.x, p.y - this.player.y); this.say("Too deep"); return; }   // wading: the deep water is past the half-body line - cannot go there
     if (t === 4 || t === 7 || t === 5) return this.fishAt(c, r, t === 7 ? "pond" : "river");
     // 5. walk
-    const cliffTap = !!w.cliffTiles?.has(r * w.cols + c) && !this._wetAt(this.player.x, this.player.y);   // owner 21 Dec: blocked at a cliff edge -> a picture bubble ("no crossing over the cliff, use the path")
-    if (this.walkTo(c, r, cliffTap ? () => this._cliffBubble() : undefined) && cliffTap && !this.player.path.length) this._cliffBubble(p);
+    const ti = r * w.cols + c, cliffTap = !this._wetAt(this.player.x, this.player.y) && (!!w.cliffTiles?.has(ti) || !!w.cliffEdge?.has(ti) || (!!w.pathOnlyWater && !this.walkable(c, r)));   // owner 21 Dec: a tap on the cliff / bank boundary - the picture bubble only shows where the hero really stands at that boundary (see _cliffBubble), never at the path
+    let wc = c, wr = r; if (cliffTap && !this.walkable(c, r)) { const L = this._nearestLand(c, r); if (L) [wc, wr] = L; }   // a tap on the wall means "walk up to it" - over land, never into the ford behind it
+    if (this.walkTo(wc, wr, cliffTap ? () => this._cliffBubble() : undefined) && cliffTap && !this.player.path.length) this._cliffBubble(p);
     this.markers.push({ x: p.x, y: p.y, t: 0 });
   }
 
@@ -168,7 +169,16 @@ export class GameEngine {
     const a = w.waterTypes.includes(w.terrainAt(c, r)), b = w.waterTypes.includes(w.terrainAt(nc, nr)); if (a === b) return true;
     const land = a ? w.terrainAt(nc, nr) : w.terrainAt(c, r); return land === 9 || land === 8;
   }
-  _cliffBubble(at) { if (at) this.player.dir = dirFromVec(at.x - this.player.x, at.y - this.player.y); this.bubble = { icon: "nocliff", t0: this.time, dur: 2.8 }; }
+  /** nearest walkable DRY tile (not water) around a blocked cliff tile that the hero can really reach: closest to the target first, then closest to the hero */
+  _nearestLand(tc, tr) {
+    const p = this.player, T = this.world.tile, hc = Math.floor(p.x / T), hr = Math.floor(p.y / T), L = [];
+    for (let r = tr - 3; r <= tr + 3; r++) for (let c = tc - 3; c <= tc + 3; c++) if (this.walkable(c, r) && !this.world.waterTypes?.includes(this.world.terrainAt(c, r))) L.push([c, r, Math.hypot(c - tc, r - tr), Math.hypot(c - hc, r - hr)]);
+    L.sort((a, b) => a[2] - b[2] || a[3] - b[3]); for (const l of L.slice(0, 8)) if ((l[0] === hc && l[1] === hr) || this.findPath(p.x, p.y, l[0], l[1])) return [l[0], l[1]]; return null;
+  }
+  /** the hero stands on a cliff / bank boundary tile (zones.js cliffEdge: land touching water, not part of the path) */
+  _atCliffEdge() { const w = this.world, T = w.tile, p = this.player; return !!w.cliffEdge?.has(Math.floor(p.y / T) * w.cols + Math.floor(p.x / T)) && !this._wetAt(p.x, p.y); }
+  /** "no crossing over the cliff, use the path": ONLY at the boundary.  On the path (the way into the water) or anywhere else it stays silent.  Returns whether it was shown. */
+  _cliffBubble(at) { if (!this._atCliffEdge()) return false; if (at) this.player.dir = dirFromVec(at.x - this.player.x, at.y - this.player.y); this.bubble = { icon: "nocliff", t0: this.time, dur: 2.8 }; return true; }
   _wetAt(x, y) { const w = this.world, T = w.tile; return !!w.waterTypes?.includes(w.terrainAt(Math.floor(x / T), Math.floor(y / T))); }
   /** a storm turns the river into a torrent: nobody wades in (a hero already in the water may finish the crossing).  The walk stops at the path entrance and the hero shows a wave + red slash bubble */
   _stormBlocked(path) {
@@ -177,7 +187,7 @@ export class GameEngine {
     path.length = i; this.bubble = { icon: "noswim", t0: this.time, dur: 2.4 }; return true;
   }
   walkTo(c, r, then) {
-    const path = this.findPath(this.player.x, this.player.y, c, r); if (!path) { if (this.world.pathOnlyWater) this._cliffBubble(); else this.ui.toast("Can't walk there."); return false; }   // in a river zone 'no way' means water / cliff: only the path crosses
+    const path = this.findPath(this.player.x, this.player.y, c, r); if (!path) { if (!this.world.pathOnlyWater || !this._cliffBubble()) this.ui.toast("Can't walk there."); return false; }   // in a river zone 'no way' means water / cliff: only the path crosses
     const blocked = this._stormBlocked(path); this.player.path = path; this.player.then = blocked ? null : then || null; return true;
   }
   goTo(target, then) { this.pick = { x: target.x, y: target.y, hitR: 0, at: performance.now(), npc: target.npc || null }; const T = this.world.tile; if (!this.walkTo(Math.floor(target.x / T), Math.floor(target.y / T), then)) return; this.markers.push({ x: target.x, y: target.y, t: 0 }); }

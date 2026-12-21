@@ -16,7 +16,7 @@ window.MWPCallNative=async(n)=>n==='gameProfile'?{ok:true,profile:{playerId:'lab
     const file = path.join(assets, decodeURIComponent(u.pathname.replace(/^\/assets\//, ""))); if (!fs.existsSync(file)) return route.fulfill({ status: 404, body: "nf" });
     route.fulfill({ status: 200, contentType: TYPES[path.extname(file)] || "application/octet-stream", body: fs.readFileSync(file) });
   });
-  const page = await ctx.newPage(), errors = []; page.on("pageerror", (e) => errors.push("pageerror: " + e.message)); page.on("console", (m) => { if (m.type() === "error" || m.type() === "warning") errors.push(m.type() + ": " + m.text().slice(0, 400)); });
+  const page = await ctx.newPage(), errors = []; globalThis.__errs = errors; page.on("pageerror", (e) => errors.push("pageerror: " + e.message)); page.on("console", (m) => { if (m.type() === "error" || m.type() === "warning") errors.push(m.type() + ": " + m.text().slice(0, 400)); });
   await page.goto(ORIGIN + "/assets/_lab.html");
   let f; for (let i = 0; i < 60 && !(f = page.frames().find((x) => x.url().includes("/game/index.html"))); i++) await page.waitForTimeout(250);
   await f.waitForSelector(".gmm", { timeout: 90000 });
@@ -49,4 +49,4 @@ window.MWPCallNative=async(n)=>n==='gameProfile'?{ok:true,profile:{playerId:'lab
   if (scenario !== "still" && process.env.EVAL) console.log("eval", JSON.stringify(await f.evaluate(process.env.EVAL)));
   const bad = errors.filter((e) => !/GL Driver Message|favicon|404/i.test(e)); console.log("errors", JSON.stringify(bad.slice(0, 8)));
   await browser.close();
-})().catch((e) => { console.error("FAILED", e); process.exit(1); });
+})().catch((e) => { console.error("FAILED", e, JSON.stringify((globalThis.__errs || []).slice(0, 6))); process.exit(1); });

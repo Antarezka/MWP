@@ -114,13 +114,15 @@ void main(){
   if (sd < 0.) {
     float u = -sd, Hl = (19. + 11.*vn(wp*.017 + 5.))*cvis*clamp(face + .25, 0., 1.);
     // swash (owner 17 Dec, after the "Day 5 water" clip): the water climbs the bank / the cliff wall and falls back; reach and rhythm follow the current's speed in front of this bank.  It rushes up quickly and drains slowly.
-    float rise = comb, sph = fract(uFT*.3 - swAx*.011);   // the studio's two-wave swash (hang at the crest, slow drain); sph only seeds the foam breaks
+    // owner 21 Dec: a CLIFF WALL DOES NOT MOVE.  The wave no longer climbs it up and down (that read as the cliff breathing like a wave): the water stands at a steady foot line that only rises slowly with the
+    // rain level (uRise); the wave shows as foam flicker at the foot and spray specks above it - alpha only, never a moving edge.
+    float rise = comb, sph = floor(uTime*1.3);
     if (u < Hl) {
       vec3 cc = cliffCol(wp, u, Hl);
-      float hw = min(Hl*(.05 + .13*rise*(.4 + .6*sp0)), 2. + 4.*rise)*(1. + .25*(uFK - 1.));                                                                       // how high the water stands on the wall right now
-      cc = mix(cc, cc*.52 + vec3(0., .02, .04), step(u, hw));                                                              // wet, darker wall under the water
-      cc = mix(cc, uFoam, step(abs(u - hw), 1.2 + 1.1*swAdv)*step(.4, vn(vec2(floor(wp.x/2.), floor(sph*5.))))*.85*step(.05, rise));          // foam line on top of the wave (thicker while the wave is still advancing)
-      cc = mix(cc, uFoam, step(hw, u)*step(u, hw + 5.)*step(.93, h21(floor(wp/2.) + floor(uTime*8.)))*.8*rise);            // spray specks just above it
+      float hw = min(Hl*.08, 2.4) + clamp(uRise*.1, 0., 1.6);                                                                        // steady wet foot of the wall
+      cc = mix(cc, cc*.52 + vec3(0., .02, .04), step(u, hw));                                                                    // wet, darker wall under the water
+      cc = mix(cc, uFoam, step(abs(u - hw), 1.2)*step(.42, vn(vec2(floor(wp.x/2.), sph)))*(.45 + .4*rise)*step(.05, rise + .3));   // foam at the waterline: it flickers in place, it does not travel
+      cc = mix(cc, uFoam, step(hw, u)*step(u, hw + 4.)*step(.94, h21(floor(wp/2.) + floor(uTime*8.)))*.7*rise);                   // spray specks just above it
       fragColor = vec4(cc, 1.); return;
     }
     // raised ground with a hidden wall (owner 17 Dec): the camera sees the top of the ground and its crisp lip - nothing wet, no film, no sand.  The wall's foot shades the water on the other side.

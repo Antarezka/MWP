@@ -109,8 +109,15 @@ export function buildZoneWorld(areaId, sprites, o = {}) {
   const tdec = terraceDecals(terraces, tile, sprites, props); for (const [bc, br] of tdec.block) if (bc >= 0 && br >= 0 && bc < cols && br < rows) blocked[at(bc, br)] = 1;   // the cut-outs from the owner's reference are laid on the carved footprint (art/pathcliff.js); the stone is solid
   // a tree/rock removed from under the artwork must not leave an invisible wall behind
   for (const p of tdec.removed) if (p.blocking && p.c >= 0 && p.r >= 0 && p.c < cols && p.r < rows && ![T.WATER, T.POND, T.FOREST].includes(tt(p.c, p.r)) && !tdec.block.some(([c, r]) => c === p.c && r === p.r) && !props.some((q) => q.blocking && q.c === p.c && q.r === p.r)) blocked[at(p.c, p.r)] = 0;
+  // owner 21 Dec: the CLIFF / BANK BOUNDARY is a rule, not a few marked tiles: in a river zone every land tile that touches water and is not part of the path (ROAD / YARD) is a boundary, wherever it is on the map
+  // (inside the camera or far outside it).  The picture bubble "no crossing over the cliff, use the path" belongs to these tiles only - never to the path that leads into the water.
+  const cliffEdge = new Set(), wetTiles = [T.WATER, T.SHALLOW, T.POND];
+  if (water === "river") for (let r = 0; r < rows; r++) for (let c = 0; c < cols; c++) {
+    const t0 = tt(c, r); if (wetTiles.includes(t0) || t0 === 9 || t0 === 8) continue;
+    for (let dr = -1; dr <= 1; dr++) for (let dc = -1; dc <= 1; dc++) { if ((dc || dr) && c + dc >= 0 && r + dr >= 0 && c + dc < cols && r + dr < rows && wetTiles.includes(tt(c + dc, r + dr))) { cliffEdge.add(at(c, r)); dc = dr = 2; } }
+  }
   return {
-    areaId, zone, biome: bid, mood: B.mood, noMobs: !zone, cols, rows, tile, width: W, height: H, ground, tiles, blocked, props, decals: tdec.decals, wetPatches: tdec.wet, cliffTiles: new Set(tdec.block.filter(([bc, br]) => bc >= 0 && br >= 0 && bc < cols && br < rows).map(([bc, br]) => br * cols + bc)), pathOnlyWater: water === "river", home: null, claim: null, exits, entries, spawn: entries.s, fishSpots: [],
+    areaId, zone, biome: bid, cliffEdge, mood: B.mood, noMobs: !zone, cols, rows, tile, width: W, height: H, ground, tiles, blocked, props, decals: tdec.decals, wetPatches: tdec.wet, cliffTiles: new Set(tdec.block.filter(([bc, br]) => bc >= 0 && br >= 0 && bc < cols && br < rows).map(([bc, br]) => br * cols + bc)), pathOnlyWater: water === "river", home: null, claim: null, exits, entries, spawn: entries.s, fishSpots: [],
     terrainAt: (c, r) => tt(c, r), lilies, grass, waterTypes: [T.WATER, T.SHALLOW, T.POND],
     amb: { ...B.amb, tone: B.tone || null }, roadC,
   };
