@@ -33,7 +33,7 @@ window.MWPCallNative=async(n)=>n==='gameProfile'?{ok:true,profile:{playerId:'lab
   if (scenario === "still") {
     if (process.env.WEATHER) await f.evaluate((n) => window.__eng.weather.preset(n, true), process.env.WEATHER);
     const spots = (process.env.SPOTS || "16,24;16,27;8,38;24,27").split(";").map((s) => s.split(",").map(Number));
-    for (const [i, [c, r]] of spots.entries()) { await put(c, r); await step(40, 1 / 30); await grab(`still-${i}-${c}x${r}.jpg`); }
+    for (const [i, [c, r]] of spots.entries()) { await put(c, r); if (process.env.PUTEVAL) console.log("puteval", JSON.stringify(await f.evaluate(process.env.PUTEVAL))); await step(40, 1 / 30); await grab(`still-${i}-${c}x${r}.jpg`); }
     if (process.env.EVAL) console.log("eval", JSON.stringify(await f.evaluate(process.env.EVAL)));
     if (process.env.GLDUMP) { const u = await f.evaluate(() => { const e = window.__eng; e.draw(); return e.water.canvas.toDataURL("image/png"); }); fs.writeFileSync(path.join(out, "gl.png"), Buffer.from(u.split(",")[1], "base64")); }
   } else {

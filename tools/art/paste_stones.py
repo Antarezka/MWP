@@ -16,7 +16,9 @@ SPR = "android/app/src/main/assets/game/game-art/world/sprites/pathmouth.png"
 if "--sprite" in sys.argv: SPR = sys.argv[sys.argv.index("--sprite") + 1]
 IMG5 = os.path.join(HERE, "ref", "stones_owner_img5.png")
 M5 = np.array([[0.659455, -0.007763, 611.098], [-0.003834, 0.670224, 203.108]], np.float32)   # image-5 px -> sprite px (ECC fit)
-PIECE = [(66, 196), (150, 188), (300, 188), (410, 192), (436, 236), (440, 330), (432, 392), (390, 410), (250, 414), (140, 410), (96, 390), (84, 350), (76, 300), (66, 250)]   # image-5 px: the owner's red box without the hero's hair, inset so the piece dissolves into the real ground
+PIECE = [(66, 250), (66, 196), (104, 172), (126, 156), (150, 154), (188, 154), (203, 134), (218, 108), (240, 84), (270, 76), (300, 74), (360, 80), (382, 92), (402, 108), (430, 130), (462, 146), (484, 158), (486, 230), (486, 330), (476, 392), (432, 410), (390, 410), (250, 414), (140, 410), (96, 390), (84, 350), (76, 300)]
+# image-5 px.  21 Dec 08:20 the owner marked the soil BEHIND the stones (between them and the shore lip, and the mound's slope down to the path) in red and sent image 5 again: "replace the filling with this".  So the piece now
+# reaches up to ~9 px under the lip (the lip itself - the dark water-side outline - is drawn by the engine from the sprite's alpha, so it is never part of the piece), over the flat stone on the mound, and right to the picture's edge.
 FEATHER = 11.0      # sprite px (sigma) of the piece's edge: it dissolves into the sprite / the map's ground
 HF_W = 0.8          # strength of the reference's fine detail put back on the soft screenshot
 NEW_H, NEW_W = 520, 944   # the canvas grows downward and to the right: the completed stone bodies end below the reference picture's border and the piece's soft edge needs room (a clipped edge shows as a straight line)
@@ -43,6 +45,10 @@ P = np.array([M5 @ np.array([x, y, 1.0]) for x, y in PIECE], np.float32)
 m = np.zeros((h, w), np.uint8); cv2.fillPoly(m, [np.round(P * 16).astype(np.int32)], 255, lineType=cv2.LINE_AA, shift=4)
 core = cv2.erode(m, cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (int(FEATHER * 2.5) | 1,) * 2))
 cov = np.clip(cv2.GaussianBlur(core.astype(np.float32), (0, 0), FEATHER) / 255.0 * 1.25, 0, 1) * (m > 0)
+yy = np.arange(h, dtype=np.float32)[:, None] * np.ones((1, w), np.float32)
+solid_soft = cv2.GaussianBlur(cv2.erode((A0 > 0.97).astype(np.uint8), np.ones((5, 5), np.uint8)).astype(np.float32), (0, 0), 1.2)
+wl = np.clip((yy - 360.0) / 40.0, 0, 1)                      # above sprite y 360 (the reference's own soil) the piece may not grow the land; below it the completed stone bodies need the room
+cov = cov * (solid_soft * (1 - wl) + wl)
 # reference detail back on the soft screenshot: only where the (reference-derived) sprite is solid
 solid = cv2.erode((A0 > 0.97).astype(np.uint8), np.ones((5, 5), np.uint8)).astype(np.float32)
 hf = old - cv2.GaussianBlur(old, (0, 0), 1.6)

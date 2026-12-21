@@ -1,0 +1,2264 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="color-scheme" content="dark" />
+  <title>Three.js River Water Shader &amp; Depth Style Studio</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+  <style id="studio-critical-css">
+    :root {
+      color-scheme: dark;
+      --bg-main: #070b14;
+      --bg-panel: #0f172a;
+      --bg-card: #131c31;
+      --border: #1e293b;
+      --text-main: #e2e8f0;
+      --text-muted: #94a3b8;
+      --accent: #14b8a6;
+    }
+    * { box-sizing: border-box; }
+    html, body {
+      margin: 0;
+      padding: 0;
+      background: var(--bg-main);
+      color: var(--text-main);
+      font-family: Inter, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      min-height: 100vh;
+    }
+    .hidden { display: none !important; }
+    .pixelated { image-rendering: pixelated; image-rendering: crisp-edges; }
+    .studio-header {
+      background: rgba(11, 17, 32, 0.96);
+      border-bottom: 1px solid var(--border);
+      padding: 10px 14px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      position: sticky;
+      top: 0;
+      z-index: 40;
+    }
+    .studio-grid {
+      max-width: 1600px;
+      margin: 0 auto;
+      padding: 12px;
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 12px;
+    }
+    @media (min-width: 1024px) {
+      .studio-grid { grid-template-columns: 290px minmax(0, 1fr) 310px; align-items: start; }
+    }
+    .panel {
+      background: var(--bg-panel);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 12px;
+    }
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      padding: 7px 10px;
+      border-radius: 10px;
+      border: 1px solid #334155;
+      background: #1e293b;
+      color: #e2e8f0;
+      font-size: 11px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+    .btn:hover { background: #293548; border-color: #475569; }
+    .btn-primary { background: #0d9488; border-color: #14b8a6; color: #ffffff; }
+    .btn-primary:hover { background: #0f766e; }
+    .btn-indigo { background: #4f46e5; border-color: #6366f1; color: #ffffff; }
+    .btn-indigo:hover { background: #4338ca; }
+    .scene-variant-btn, .weather-variant-btn {
+      padding: 7px 8px;
+      border-radius: 10px;
+      border: 1px solid #334155;
+      background: #131c31;
+      color: #cbd5e1;
+      font-size: 11px;
+      font-weight: 600;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 5px;
+      text-align: center;
+    }
+    .scene-variant-btn[data-active="true"] {
+      background: rgba(20, 184, 166, 0.22);
+      border-color: #2dd4bf;
+      color: #99f6e4;
+    }
+    .weather-variant-btn[data-weather="normal"][data-active="true"] {
+      background: rgba(14, 165, 233, 0.22);
+      border-color: #38bdf8;
+      color: #bae6fd;
+    }
+    .weather-variant-btn[data-weather="rain"][data-active="true"] {
+      background: rgba(99, 102, 241, 0.24);
+      border-color: #818cf8;
+      color: #c7d2fe;
+    }
+    .weather-variant-btn[data-weather="storm"][data-active="true"] {
+      background: rgba(245, 158, 11, 0.24);
+      border-color: #fbbf24;
+      color: #fde68a;
+    }
+    .slider-row {
+      display: flex;
+      flex-direction: column;
+      gap: 3px;
+      margin-bottom: 9px;
+    }
+    .slider-row label {
+      display: flex;
+      justify-content: space-between;
+      font-size: 11px;
+      color: #cbd5e1;
+    }
+    .slider-row .val {
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      color: #5eead4;
+      font-weight: 600;
+    }
+    input[type="range"] {
+      width: 100%;
+      accent-color: #14b8a6;
+      cursor: pointer;
+    }
+    select, input[type="text"] {
+      width: 100%;
+      background: #0b1120;
+      border: 1px solid #334155;
+      color: #e2e8f0;
+      border-radius: 8px;
+      padding: 6px 8px;
+      font-size: 11px;
+    }
+    .style-item {
+      width: 100%;
+      text-align: left;
+      padding: 8px 10px;
+      border-radius: 10px;
+      border: 1px solid #1e293b;
+      background: #0b1120;
+      color: #cbd5e1;
+      cursor: pointer;
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+      margin-bottom: 6px;
+    }
+    .style-item:hover { border-color: #334155; background: #131c31; }
+    .style-item[data-active="true"] {
+      border-color: #14b8a6;
+      background: rgba(20, 184, 166, 0.14);
+      color: #ffffff;
+    }
+    .swatch-bar {
+      height: 5px;
+      width: 100%;
+      border-radius: 999px;
+    }
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      z-index: 80;
+      background: rgba(2, 6, 23, 0.82);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 14px;
+    }
+    .modal-box {
+      background: #0f172a;
+      border: 1px solid #334155;
+      border-radius: 16px;
+      width: 100%;
+      max-width: 920px;
+      max-height: 90vh;
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+    }
+    .export-tab {
+      padding: 6px 10px;
+      font-size: 11px;
+      font-weight: 600;
+      border-radius: 8px;
+      border: 1px solid #334155;
+      background: #1e293b;
+      color: #cbd5e1;
+      cursor: pointer;
+    }
+    .export-tab[data-active="true"] {
+      background: #0d9488;
+      border-color: #2dd4bf;
+      color: #ffffff;
+    }
+    #canvasStage {
+      position: relative;
+      width: 100%;
+      border-radius: 14px;
+      overflow: hidden;
+      border: 1px solid #334155;
+      background: #090d16;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      min-height: 360px;
+    }
+    #waterCanvas {
+      display: block;
+      width: 100%;
+      max-width: 440px;
+      height: auto;
+      aspect-ratio: 2 / 3;
+      image-rendering: pixelated;
+      image-rendering: crisp-edges;
+      cursor: crosshair;
+      touch-action: manipulation;
+    }
+  </style>
+</head>
+<body>
+  <!-- TOP HEADER -->
+  <header class="studio-header">
+    <div style="display:flex;align-items:center;gap:10px;">
+      <div style="width:12px;height:12px;border-radius:999px;background:#14b8a6;box-shadow:0 0 10px #14b8a6;"></div>
+      <div>
+        <div style="font-size:14px;font-weight:700;color:#fff;">2D Pixel River &amp; Ocean Water Studio</div>
+        <div style="font-size:10px;color:#94a3b8;">Top-Down Orthographic Depth, Shoreline Swash, Reflection &amp; Flow</div>
+      </div>
+      <span id="badgeStyleCount" style="font-size:10px;font-weight:700;padding:2px 8px;border-radius:999px;background:rgba(20,184,166,0.16);border:1px solid #14b8a6;color:#5eead4;">33 Styles</span>
+    </div>
+    <div style="display:flex;flex-wrap:wrap;gap:6px;align-items:center;">
+      <button id="btnTogglePlay" class="btn">Pause</button>
+      <button id="btnOpenExport" class="btn btn-indigo">Copy Code / Export A–E</button>
+    </div>
+  </header>
+
+  <!-- MAIN 3-COLUMN WORKSPACE -->
+  <main class="studio-grid">
+    <!-- CENTER/TOP ON MOBILE: LIVE CANVAS & SCENE/WEATHER SELECTORS -->
+    <section class="panel" style="order:1;">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;gap:8px;flex-wrap:wrap;">
+        <span style="font-size:10px;font-weight:700;letter-spacing:0.06em;color:#94a3b8;text-transform:uppercase;">Preview Variant (8 Scenes)</span>
+        <span id="activeSceneDesc" style="font-size:10px;color:#5eead4;">Sungai diagonal dengan batu &amp; refleksi</span>
+      </div>
+      <div style="display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;margin-bottom:10px;">
+        <button class="scene-variant-btn" data-variant="river" data-active="true">River</button>
+        <button class="scene-variant-btn" data-variant="lake" data-active="false">Lake</button>
+        <button class="scene-variant-btn" data-variant="fall_ground" data-active="false">Fall → Ground</button>
+        <button class="scene-variant-btn" data-variant="fall_sky" data-active="false">Fall → Sky</button>
+        <button class="scene-variant-btn" data-variant="ocean_ship" data-active="false">Kapal Laut</button>
+        <button class="scene-variant-btn" data-variant="ocean_beach" data-active="false">Bibir Pantai</button>
+        <button class="scene-variant-btn" data-variant="ocean_cliff" data-active="false">Dinding Cliff</button>
+        <button class="scene-variant-btn" data-variant="ocean_harbor" data-active="false">Pelabuhan</button>
+      </div>
+
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;gap:8px;">
+        <span style="font-size:10px;font-weight:700;letter-spacing:0.06em;color:#94a3b8;text-transform:uppercase;">Varian Cuaca</span>
+        <span id="activeWeatherLabel" style="font-size:10px;color:#7dd3fc;">Normal</span>
+      </div>
+      <div style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;margin-bottom:10px;">
+        <button class="weather-variant-btn" data-weather="normal" data-active="true">Normal</button>
+        <button class="weather-variant-btn" data-weather="rain" data-active="false">Hujan</button>
+        <button class="weather-variant-btn" data-weather="storm" data-active="false">Badai</button>
+      </div>
+
+      <!-- Active Preset Banner & Debug Selector -->
+      <div style="background:#0b1120;border:1px solid #1e293b;border-radius:10px;padding:8px 10px;margin-bottom:10px;display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:8px;">
+        <div>
+          <div style="display:flex;align-items:center;gap:6px;">
+            <span id="activeCat" style="font-size:9px;font-weight:700;padding:1px 6px;border-radius:4px;background:#1e293b;color:#5eead4;text-transform:uppercase;">STYLIZED</span>
+            <span id="activeTitle" style="font-size:12px;font-weight:700;color:#fff;">23. Sumi-e Ink Wash Scroll</span>
+          </div>
+          <div id="activeDesc" style="font-size:10px;color:#94a3b8;margin-top:2px;">Traditional ink-wash river with stepped tones and crisp white ripples.</div>
+        </div>
+        <div style="display:flex;gap:6px;align-items:center;">
+          <select id="selDebugView" style="width:auto;">
+            <option value="0">View: Final Composition</option>
+            <option value="1">Debug: Depth Buffer</option>
+            <option value="2">Debug: Flow Map</option>
+            <option value="3">Debug: Reflection Mask</option>
+            <option value="4">Debug: Underwater Bed</option>
+            <option value="5">Debug: Foam &amp; Ripples</option>
+            <option value="6">Debug: Qi / Curse / Mist</option>
+          </select>
+        </div>
+      </div>
+
+      <!-- LIVE PIXEL-ART WEBGL CANVAS -->
+      <div id="canvasStage">
+        <canvas id="waterCanvas" width="200" height="300"></canvas>
+      </div>
+
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-top:8px;font-size:10px;color:#94a3b8;flex-wrap:wrap;gap:6px;">
+        <span>Tap/klik air untuk riak konsentris interaktif</span>
+        <div style="display:flex;align-items:center;gap:6px;">
+          <span>Palette:</span>
+          <div id="activePaletteBar" class="swatch-bar" style="width:90px;"></div>
+          <span id="activeResBadge" style="font-family:monospace;color:#5eead4;">200×300px</span>
+        </div>
+      </div>
+    </section>
+
+    <!-- LEFT ON DESKTOP: ENVIRONMENT & 33 STYLE PRESETS -->
+    <aside class="panel" style="order:2;">
+      <div style="font-size:10px;font-weight:700;letter-spacing:0.06em;color:#94a3b8;text-transform:uppercase;margin-bottom:6px;">Environment Scene</div>
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-bottom:10px;">
+        <button id="btnBuiltinScene" class="btn btn-primary">Built-in Map</button>
+        <button id="btnUploadScene" class="btn">Upload Screenshot</button>
+        <input id="fileScreenshot" type="file" accept="image/*" class="hidden" />
+      </div>
+
+      <input id="inpSearch" type="text" placeholder="Filter styles (Sumi-e, Qi, Curse, Forest)..." style="margin-bottom:8px;" />
+      <div id="styleList" style="max-height:460px;overflow-y:auto;padding-right:2px;"></div>
+    </aside>
+
+    <!-- RIGHT ON DESKTOP: LIVE SHADER CONTROLS -->
+    <aside class="panel" style="order:3;max-height:760px;overflow-y:auto;">
+      <div style="font-size:10px;font-weight:700;letter-spacing:0.06em;color:#94a3b8;text-transform:uppercase;margin-bottom:8px;">Depth, Clarity &amp; Pixel Art</div>
+      <div class="slider-row"><label>Pixel Width <span id="valPixelWidth" class="val">200</span></label><input id="rngPixelWidth" type="range" min="140" max="360" step="20" value="200" /></div>
+      <div class="slider-row"><label>Depth Scale <span id="valDepthScale" class="val">1.35</span></label><input id="rngDepthScale" type="range" min="0.4" max="2.5" step="0.05" value="1.35" /></div>
+      <div class="slider-row"><label>Water Clarity <span id="valClarity" class="val">0.61</span></label><input id="rngClarity" type="range" min="0.0" max="1.0" step="0.01" value="0.61" /></div>
+      <div class="slider-row"><label>Toon Bands <span id="valToonBands" class="val">7</span></label><input id="rngToonBands" type="range" min="2" max="12" step="1" value="7" /></div>
+
+      <div style="font-size:10px;font-weight:700;letter-spacing:0.06em;color:#94a3b8;text-transform:uppercase;margin:10px 0 8px;">Flow, Reflection &amp; Foam</div>
+      <div class="slider-row"><label>Flow Speed <span id="valFlowSpeed" class="val">1.00</span></label><input id="rngFlowSpeed" type="range" min="0.0" max="2.5" step="0.05" value="1.00" /></div>
+      <div class="slider-row"><label>Streak Intensity <span id="valStreakInt" class="val">0.76</span></label><input id="rngStreakInt" type="range" min="0.0" max="1.5" step="0.01" value="0.76" /></div>
+      <div class="slider-row"><label>Reflection Strength <span id="valReflStr" class="val">0.66</span></label><input id="rngReflStr" type="range" min="0.0" max="1.0" step="0.01" value="0.66" /></div>
+      <div class="slider-row"><label>Reflection / Ripple Distort <span id="valReflDistort" class="val">0.34</span></label><input id="rngReflDistort" type="range" min="0.0" max="1.0" step="0.01" value="0.34" /></div>
+      <div class="slider-row"><label>Foam Intensity <span id="valFoamInt" class="val">1.00</span></label><input id="rngFoamInt" type="range" min="0.0" max="1.6" step="0.01" value="1.00" /></div>
+      <div class="slider-row"><label>Wake Length <span id="valWakeLen" class="val">0.44</span></label><input id="rngWakeLen" type="range" min="0.0" max="1.2" step="0.01" value="0.44" /></div>
+      <div class="slider-row"><label>Caustics Intensity <span id="valCaustics" class="val">0.26</span></label><input id="rngCaustics" type="range" min="0.0" max="1.2" step="0.01" value="0.26" /></div>
+
+      <div style="font-size:10px;font-weight:700;letter-spacing:0.06em;color:#94a3b8;text-transform:uppercase;margin:10px 0 8px;">Ocean Wave, Shoreline Swash &amp; Weather</div>
+      <div class="slider-row"><label>Ocean Wave Height <span id="valWaveHeight" class="val">0.55</span></label><input id="rngWaveHeight" type="range" min="0.0" max="1.5" step="0.05" value="0.55" /></div>
+      <div class="slider-row"><label>Ocean Wave Frequency <span id="valWaveFreq" class="val">1.00</span></label><input id="rngWaveFreq" type="range" min="0.3" max="2.5" step="0.05" value="1.00" /></div>
+      <div class="slider-row"><label>Shoreline Swash / Lap <span id="valSwashInt" class="val">0.82</span></label><input id="rngSwashInt" type="range" min="0.0" max="1.6" step="0.01" value="0.82" /></div>
+      <div class="slider-row"><label>Cliff / Wave Spray <span id="valSprayPower" class="val">0.75</span></label><input id="rngSprayPower" type="range" min="0.0" max="1.6" step="0.01" value="0.75" /></div>
+      <div class="slider-row"><label>Harbor Lantern Glow <span id="valLanternGlow" class="val">0.85</span></label><input id="rngLanternGlow" type="range" min="0.0" max="1.5" step="0.01" value="0.85" /></div>
+      <div class="slider-row"><label>Rain Intensity <span id="valRainInt" class="val">0.00</span></label><input id="rngRainInt" type="range" min="0.0" max="1.5" step="0.05" value="0.00" /></div>
+      <div class="slider-row"><label>Wind Strength <span id="valWindStr" class="val">0.20</span></label><input id="rngWindStr" type="range" min="0.0" max="1.8" step="0.05" value="0.20" /></div>
+      <div class="slider-row"><label>Lightning Flash <span id="valLightning" class="val">0.00</span></label><input id="rngLightning" type="range" min="0.0" max="1.5" step="0.05" value="0.00" /></div>
+
+      <div style="font-size:10px;font-weight:700;letter-spacing:0.06em;color:#94a3b8;text-transform:uppercase;margin:10px 0 8px;">Forest Test / Qi / Curse / Fall</div>
+      <div class="slider-row"><label>Silk Wave Ribbons <span id="valForestRibbon" class="val">0.00</span></label><input id="rngForestRibbon" type="range" min="0.0" max="1.5" step="0.05" value="0.00" /></div>
+      <div class="slider-row"><label>4-Pt Starlight Glints <span id="valStarlight" class="val">0.00</span></label><input id="rngStarlight" type="range" min="0.0" max="1.5" step="0.05" value="0.00" /></div>
+      <div class="slider-row"><label>Luminous Caustic Web <span id="valCausticWeb" class="val">0.00</span></label><input id="rngCausticWeb" type="range" min="0.0" max="1.5" step="0.05" value="0.00" /></div>
+      <div class="slider-row"><label>Qi Breathing Glow <span id="valQiGlow" class="val">0.00</span></label><input id="rngQiGlow" type="range" min="0.0" max="1.5" step="0.05" value="0.00" /></div>
+      <div class="slider-row"><label>Curse Aura &amp; Smoke <span id="valCurseSmoke" class="val">0.00</span></label><input id="rngCurseSmoke" type="range" min="0.0" max="1.5" step="0.05" value="0.00" /></div>
+      <div class="slider-row"><label>Waterfall Fall Speed <span id="valFallSpeed" class="val">1.00</span></label><input id="rngFallSpeed" type="range" min="0.2" max="2.5" step="0.05" value="1.00" /></div>
+      <div class="slider-row"><label>Mist / Cloud Density <span id="valMistDensity" class="val">0.85</span></label><input id="rngMistDensity" type="range" min="0.0" max="1.6" step="0.05" value="0.85" /></div>
+
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-top:8px;font-size:11px;color:#cbd5e1;">
+        <label style="display:flex;align-items:center;gap:6px;"><input id="chkReflect" type="checkbox" checked /> Reflections</label>
+        <label style="display:flex;align-items:center;gap:6px;"><input id="chkCaustics" type="checkbox" checked /> Caustics</label>
+        <label style="display:flex;align-items:center;gap:6px;"><input id="chkFoam" type="checkbox" checked /> Foam</label>
+        <label style="display:flex;align-items:center;gap:6px;"><input id="chkUnder" type="checkbox" checked /> Underwater</label>
+      </div>
+    </aside>
+  </main>
+
+  <!-- EXPORT & AUTO-DOWNLOAD MODAL (A–E) -->
+  <div id="exportModal" class="modal-backdrop hidden">
+    <div class="modal-box">
+      <div style="padding:12px 16px;border-bottom:1px solid #1e293b;display:flex;justify-content:space-between;align-items:center;">
+        <div>
+          <div style="font-size:13px;font-weight:700;color:#fff;">Export Package A–E &amp; Auto-Download Module</div>
+          <div id="exportMeta" style="font-size:10px;color:#94a3b8;">Ready</div>
+        </div>
+        <button id="btnCloseExport" class="btn">Close</button>
+      </div>
+      <div style="padding:10px 16px;border-bottom:1px solid #1e293b;display:flex;flex-wrap:wrap;gap:6px;">
+        <button class="export-tab" data-tab="json" data-active="true">A. Preset JSON</button>
+        <button class="export-tab" data-tab="uniforms" data-active="false">B. Three.js Uniforms</button>
+        <button class="export-tab" data-tab="shaders" data-active="false">C. GLSL Shaders</button>
+        <button class="export-tab" data-tab="textures" data-active="false">D. Texture Helpers</button>
+        <button class="export-tab" data-tab="prompt" data-active="false">E. Claude Prompt</button>
+      </div>
+      <div style="padding:12px 16px;flex:1;overflow:auto;">
+        <textarea id="exportTextarea" readonly style="width:100%;height:340px;background:#020617;border:1px solid #334155;border-radius:10px;padding:10px;color:#a7f3d0;font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:11px;line-height:1.45;"></textarea>
+      </div>
+      <div style="padding:12px 16px;border-top:1px solid #1e293b;display:flex;flex-wrap:wrap;gap:8px;justify-content:space-between;align-items:center;">
+        <div style="display:flex;flex-wrap:wrap;gap:6px;">
+          <button id="btnCopyTab" class="btn btn-primary">Copy Active Tab</button>
+          <button id="btnDownloadTab" class="btn">Download Tab</button>
+          <button id="btnDownloadFull" class="btn">Download Full A–E (.txt)</button>
+          <button id="btnDownloadModule" class="btn btn-indigo">Download Auto Module (.js)</button>
+        </div>
+        <span id="copyStatus" style="font-size:11px;color:#5eead4;"></span>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    // =========================================================================
+    // 1. PRESET LIBRARY (33 STYLES: 00–32)
+    // =========================================================================
+    const STYLES = [
+      { code: "00", name: "Reference Meadow Brook", cat: "Stylized", desc: "Balanced pixel-art brook matching the reference RPG river scene.", shallow: "#5eb5b0", mid: "#287d8a", deep: "#124256", foam: "#e8f6f2", depthScale: 1.25, clarity: 0.68, toonBands: 6, flowSpeed: 0.9, streakIntensity: 0.65, reflStrength: 0.62, reflDistort: 0.30, foamIntensity: 0.95, wakeLength: 0.50, caustics: 0.35 },
+      { code: "01", name: "Alpine Glacial Meltwater", cat: "Realistic", desc: "Icy crystal-clear mountain stream with stark pebble visibility.", shallow: "#8ce8f0", mid: "#299ec2", deep: "#0c4268", foam: "#f4fdff", depthScale: 1.10, clarity: 0.85, toonBands: 8, flowSpeed: 1.35, streakIntensity: 0.80, reflStrength: 0.70, reflDistort: 0.25, foamIntensity: 1.10, wakeLength: 0.55, caustics: 0.55 },
+      { code: "02", name: "Studio Ghibli Meadow Stream", cat: "Stylized", desc: "Hand-painted anime cel-shaded brook with crisp turquoise bands.", shallow: "#64d8cb", mid: "#259ba8", deep: "#105570", foam: "#f2fffc", depthScale: 1.15, clarity: 0.74, toonBands: 5, flowSpeed: 0.85, streakIntensity: 0.55, reflStrength: 0.65, reflDistort: 0.28, foamIntensity: 1.00, wakeLength: 0.45, caustics: 0.42 },
+      { code: "03", name: "Zelda Wind Waker Cel River", cat: "Stylized", desc: "Bold cel-shaded azure water with graphic swirling foam.", shallow: "#38c6f4", mid: "#0f78d1", deep: "#063b8a", foam: "#ffffff", depthScale: 1.20, clarity: 0.40, toonBands: 4, flowSpeed: 1.05, streakIntensity: 0.95, reflStrength: 0.38, reflDistort: 0.20, foamIntensity: 1.25, wakeLength: 0.60, caustics: 0.25 },
+      { code: "04", name: "Tropical Emerald Jungle", cat: "Biomes", desc: "Warm lush emerald lagoon water with dappled canopy caustics.", shallow: "#52d6a0", mid: "#178f75", deep: "#07423d", foam: "#dffcf0", depthScale: 1.30, clarity: 0.62, toonBands: 6, flowSpeed: 0.72, streakIntensity: 0.48, reflStrength: 0.68, reflDistort: 0.32, foamIntensity: 0.85, wakeLength: 0.40, caustics: 0.48 },
+      { code: "05", name: "Muddy Amazonian Silt", cat: "Biomes", desc: "Turbid amber-brown river with low underwater visibility.", shallow: "#9c8252", mid: "#6b5431", deep: "#382915", foam: "#dfd2b5", depthScale: 1.55, clarity: 0.22, toonBands: 6, flowSpeed: 0.95, streakIntensity: 0.60, reflStrength: 0.50, reflDistort: 0.35, foamIntensity: 0.78, wakeLength: 0.55, caustics: 0.12 },
+      { code: "06", name: "Bioluminescent Night", cat: "Fantasy", desc: "Midnight indigo current glowing with electric cyan plankton.", shallow: "#22f0ff", mid: "#1457b8", deep: "#081238", foam: "#9effff", depthScale: 1.40, clarity: 0.50, toonBands: 6, flowSpeed: 0.80, streakIntensity: 0.85, reflStrength: 0.60, reflDistort: 0.30, foamIntensity: 1.15, wakeLength: 0.65, caustics: 0.65 },
+      { code: "07", name: "Limestone Cenote", cat: "Biomes", desc: "Deep sapphire sinkhole water transitioning from bright mint.", shallow: "#6be8d4", mid: "#1c9eb5", deep: "#072e59", foam: "#ecfffc", depthScale: 1.45, clarity: 0.82, toonBands: 7, flowSpeed: 0.55, streakIntensity: 0.40, reflStrength: 0.75, reflDistort: 0.22, foamIntensity: 0.72, wakeLength: 0.35, caustics: 0.62 },
+      { code: "08", name: "Volcanic Magma Stream", cat: "Fantasy", desc: "Molten incandescent river with dark basalt crust bands.", shallow: "#ffcf4a", mid: "#e8501a", deep: "#3d0b07", foam: "#fff2b2", depthScale: 1.30, clarity: 0.18, toonBands: 5, flowSpeed: 0.60, streakIntensity: 0.90, reflStrength: 0.20, reflDistort: 0.40, foamIntensity: 1.15, wakeLength: 0.50, caustics: 0.70 },
+      { code: "09", name: "Autumn Amber Creek", cat: "Biomes", desc: "Crisp golden-tea forest creek tinted by fallen maple leaves.", shallow: "#b89f65", mid: "#6d613e", deep: "#2b2f24", foam: "#f5ebd3", depthScale: 1.25, clarity: 0.66, toonBands: 6, flowSpeed: 0.88, streakIntensity: 0.52, reflStrength: 0.72, reflDistort: 0.28, foamIntensity: 0.85, wakeLength: 0.42, caustics: 0.30 },
+      { code: "10", name: "Coral Atoll Lagoon", cat: "Biomes", desc: "Sun-bleached aquamarine shallows dropping into cobalt blue.", shallow: "#7cf5e6", mid: "#21b8cf", deep: "#0d5994", foam: "#f5ffff", depthScale: 1.20, clarity: 0.88, toonBands: 7, flowSpeed: 0.75, streakIntensity: 0.50, reflStrength: 0.65, reflDistort: 0.24, foamIntensity: 0.95, wakeLength: 0.40, caustics: 0.60 },
+      { code: "11", name: "Misty Bayou Swamp", cat: "Biomes", desc: "Mossy olive backwater with quiet mirror-like reflections.", shallow: "#728c5c", mid: "#3d5438", deep: "#182419", foam: "#d4e0c8", depthScale: 1.45, clarity: 0.35, toonBands: 6, flowSpeed: 0.35, streakIntensity: 0.32, reflStrength: 0.80, reflDistort: 0.18, foamIntensity: 0.55, wakeLength: 0.30, caustics: 0.15 },
+      { code: "12", name: "Arctic Fjord Ice-Blue", cat: "Realistic", desc: "Steel-blue polar water with sharp glassy wave facets.", shallow: "#9bd2e8", mid: "#3b7ca3", deep: "#122b45", foam: "#edf7fc", depthScale: 1.35, clarity: 0.58, toonBands: 7, flowSpeed: 1.15, streakIntensity: 0.70, reflStrength: 0.78, reflDistort: 0.26, foamIntensity: 1.05, wakeLength: 0.52, caustics: 0.28 },
+      { code: "13", name: "Sakura Spring Canal", cat: "Stylized", desc: "Soft rose-tinted shallow mirror reflecting cherry blossoms.", shallow: "#e6b8c8", mid: "#7ea8c2", deep: "#2e486e", foam: "#fff2f6", depthScale: 1.15, clarity: 0.70, toonBands: 6, flowSpeed: 0.68, streakIntensity: 0.45, reflStrength: 0.78, reflDistort: 0.24, foamIntensity: 0.82, wakeLength: 0.38, caustics: 0.36 },
+      { code: "14", name: "Moonlit Silver River", cat: "Realistic", desc: "High-contrast nocturnal slate water with silver moon glints.", shallow: "#7b93ab", mid: "#31455e", deep: "#0f1729", foam: "#dbe9f7", depthScale: 1.40, clarity: 0.42, toonBands: 7, flowSpeed: 0.82, streakIntensity: 0.68, reflStrength: 0.82, reflDistort: 0.28, foamIntensity: 0.90, wakeLength: 0.48, caustics: 0.22 },
+      { code: "15", name: "Deep Abyssal Trench", cat: "Realistic", desc: "Inky oceanic teal plummeting into near-black abyssal blue.", shallow: "#2f788a", mid: "#113d57", deep: "#030c1a", foam: "#c2dfe6", depthScale: 1.65, clarity: 0.30, toonBands: 8, flowSpeed: 1.00, streakIntensity: 0.62, reflStrength: 0.58, reflDistort: 0.34, foamIntensity: 0.95, wakeLength: 0.58, caustics: 0.14 },
+      { code: "16", name: "Game Boy DMG-01", cat: "Stylized", desc: "Authentic 4-shade olive monochrome retro pixel river.", shallow: "#9bbc0f", mid: "#8bac0f", deep: "#306230", foam: "#cadc9f", depthScale: 1.25, clarity: 0.45, toonBands: 4, flowSpeed: 0.80, streakIntensity: 0.72, reflStrength: 0.40, reflDistort: 0.20, foamIntensity: 1.05, wakeLength: 0.45, caustics: 0.25 },
+      { code: "17", name: "Sunset Gold Reflections", cat: "Realistic", desc: "Warm peach-gold sheen blending into deep violet depths.", shallow: "#f5b078", mid: "#8c4a6b", deep: "#211c3d", foam: "#ffebd6", depthScale: 1.30, clarity: 0.48, toonBands: 7, flowSpeed: 0.78, streakIntensity: 0.58, reflStrength: 0.80, reflDistort: 0.28, foamIntensity: 0.88, wakeLength: 0.45, caustics: 0.30 },
+      { code: "18", name: "Cyberpunk Neon Canal", cat: "Fantasy", desc: "Acid-magenta & electric-cyan urban canal with sharp glints.", shallow: "#ff5ec9", mid: "#3b2e9c", deep: "#0c0726", foam: "#7cf5ff", depthScale: 1.35, clarity: 0.32, toonBands: 6, flowSpeed: 1.10, streakIntensity: 0.92, reflStrength: 0.75, reflDistort: 0.36, foamIntensity: 1.15, wakeLength: 0.60, caustics: 0.45 },
+      { code: "19", name: "Sulfur Geothermal Pool", cat: "Biomes", desc: "Vivid chartreuse-yellow mineral spring with opaque edge foam.", shallow: "#d4e85c", mid: "#5ea870", deep: "#184f47", foam: "#fafce1", depthScale: 1.28, clarity: 0.45, toonBands: 6, flowSpeed: 0.55, streakIntensity: 0.44, reflStrength: 0.55, reflDistort: 0.30, foamIntensity: 1.10, wakeLength: 0.38, caustics: 0.34 },
+      { code: "20", name: "Blood Moon Crimson Tide", cat: "Fantasy", desc: "Eerie scarlet-burgundy river under an eclipse sky.", shallow: "#cc3b4c", mid: "#701627", deep: "#21050d", foam: "#f7c6cc", depthScale: 1.40, clarity: 0.30, toonBands: 6, flowSpeed: 0.85, streakIntensity: 0.70, reflStrength: 0.62, reflDistort: 0.32, foamIntensity: 0.95, wakeLength: 0.50, caustics: 0.20 },
+      { code: "21", name: "Jade Palace Koi Pond", cat: "Stylized", desc: "Serene celadon-jade garden water crafted for koi & lotus.", shallow: "#8ad4b8", mid: "#328575", deep: "#103b38", foam: "#ebf7f2", depthScale: 1.20, clarity: 0.78, toonBands: 6, flowSpeed: 0.45, streakIntensity: 0.35, reflStrength: 0.74, reflDistort: 0.22, foamIntensity: 0.65, wakeLength: 0.30, caustics: 0.44 },
+      { code: "22", name: "Stormy North Sea", cat: "Realistic", desc: "Heavy wind-whipped grey-green swells with dense whitecaps.", shallow: "#6d8c8f", mid: "#2e4d57", deep: "#0f2029", foam: "#e3ecef", depthScale: 1.50, clarity: 0.28, toonBands: 7, flowSpeed: 1.55, streakIntensity: 0.95, reflStrength: 0.52, reflDistort: 0.46, foamIntensity: 1.35, wakeLength: 0.68, caustics: 0.12 },
+      { code: "23", name: "Sumi-e Ink Wash Scroll", cat: "Stylized", desc: "Monochrome East Asian ink-wash river with stepped tonal depth and crisp ripples.", shallow: "#b8c2c7", mid: "#5c6970", deep: "#1d2429", foam: "#f2f0e8", depthScale: 1.35, clarity: 0.61, toonBands: 7, flowSpeed: 1.00, streakIntensity: 0.76, reflStrength: 0.66, reflDistort: 0.34, foamIntensity: 1.00, wakeLength: 0.44, caustics: 0.26, pixelWidth: 200 },
+      { code: "24", name: "Aether Crystal Brook", cat: "Fantasy", desc: "Opalescent lavender-aqua magic stream sparkling with mana.", shallow: "#c4b5fd", mid: "#4f46e5", deep: "#1e1b4b", foam: "#f5f3ff", depthScale: 1.25, clarity: 0.72, toonBands: 7, flowSpeed: 0.92, streakIntensity: 0.78, reflStrength: 0.68, reflDistort: 0.28, foamIntensity: 1.00, wakeLength: 0.46, caustics: 0.58 },
+      { code: "25", name: "Forest Test: Soft Mist & Moss", cat: "Stylized", desc: "Soft sage-teal forest stream with delicate silk shoreline ribbons.", shallow: "#75b3a7", mid: "#35706e", deep: "#183d42", foam: "#e8f2ee", depthScale: 1.25, clarity: 0.72, toonBands: 6, flowSpeed: 0.78, streakIntensity: 0.52, reflStrength: 0.66, reflDistort: 0.26, foamIntensity: 0.95, wakeLength: 0.48, caustics: 0.30, forestRibbon: 0.90, stoneRipples: 0.85 },
+      { code: "26", name: "Forest Test: Starlight Rapids", cat: "Stylized", desc: "High-contrast midnight-teal rapids with 4-point starlight glints & lace foam.", shallow: "#52a3ad", mid: "#1c5d73", deep: "#092638", foam: "#f5fcff", depthScale: 1.40, clarity: 0.58, toonBands: 7, flowSpeed: 1.20, streakIntensity: 0.88, reflStrength: 0.70, reflDistort: 0.32, foamIntensity: 1.20, wakeLength: 0.62, caustics: 0.34, forestRibbon: 0.95, starlight: 1.15, stoneRipples: 1.0 },
+      { code: "27", name: "Forest Test: Luminous Caustics", cat: "Stylized", desc: "Glowing Voronoi F2-F1 caustic web weaving across the riverbed.", shallow: "#6cc7bd", mid: "#226f7d", deep: "#0d3645", foam: "#effcfa", depthScale: 1.32, clarity: 0.78, toonBands: 7, flowSpeed: 0.88, streakIntensity: 0.60, reflStrength: 0.62, reflDistort: 0.28, foamIntensity: 1.00, wakeLength: 0.50, caustics: 0.45, forestRibbon: 0.80, causticWeb: 1.20, stoneRipples: 0.80 },
+      { code: "28", name: "Forest Test: Painterly Foam Lace", cat: "Stylized", desc: "Clean slate-teal river with double silky wave ribbons & rock lace.", shallow: "#6baeb0", mid: "#2c6d7a", deep: "#133b4a", foam: "#f4fbfa", depthScale: 1.30, clarity: 0.68, toonBands: 6, flowSpeed: 0.95, streakIntensity: 0.70, reflStrength: 0.68, reflDistort: 0.30, foamIntensity: 1.18, wakeLength: 0.54, caustics: 0.32, forestRibbon: 1.25, stoneRipples: 0.95 },
+      { code: "29", name: "Qi River: Sumi-e Scroll", cat: "Fantasy", desc: "Sumi-e ink-wash spirit river softly breathing jade-white Qi light.", shallow: "#b8d9d2", mid: "#4f6b6c", deep: "#1a2629", foam: "#effcf8", depthScale: 1.35, clarity: 0.64, toonBands: 7, flowSpeed: 0.92, streakIntensity: 0.76, reflStrength: 0.66, reflDistort: 0.34, foamIntensity: 1.00, wakeLength: 0.48, caustics: 0.32, qiGlow: 1.05, qiColor: "#d6fff6", pixelWidth: 200 },
+      { code: "30", name: "Qi River: Starlight Rapids", cat: "Fantasy", desc: "Starlight rapids infused with gently pulsing cyan-jade spiritual Qi.", shallow: "#5eead4", mid: "#15687a", deep: "#072636", foam: "#ecfffd", depthScale: 1.40, clarity: 0.62, toonBands: 7, flowSpeed: 1.18, streakIntensity: 0.86, reflStrength: 0.70, reflDistort: 0.32, foamIntensity: 1.18, wakeLength: 0.62, caustics: 0.42, forestRibbon: 0.90, starlight: 1.15, qiGlow: 1.15, qiColor: "#7df9ff" },
+      { code: "31", name: "Curse River: Sumi-e Scroll", cat: "Fantasy", desc: "Cursed ink-wash river exhaling dark light & thick drifting smoke.", shallow: "#5e5766", mid: "#2d2836", deep: "#0e0b14", foam: "#b8b0c4", depthScale: 1.45, clarity: 0.42, toonBands: 7, flowSpeed: 0.85, streakIntensity: 0.76, reflStrength: 0.60, reflDistort: 0.36, foamIntensity: 0.92, wakeLength: 0.50, caustics: 0.20, curseSmoke: 1.15, curseColor: "#3b2c4f", pixelWidth: 200 },
+      { code: "32", name: "Curse River: Starlight Rapids", cat: "Fantasy", desc: "Abyssal starlight rapids with violet-grey cursed glints & black smoke.", shallow: "#6d5f8f", mid: "#261d42", deep: "#080514", foam: "#d2c7eb", depthScale: 1.50, clarity: 0.38, toonBands: 7, flowSpeed: 1.15, streakIntensity: 0.88, reflStrength: 0.64, reflDistort: 0.36, foamIntensity: 1.12, wakeLength: 0.62, caustics: 0.26, forestRibbon: 0.88, starlight: 1.05, curseSmoke: 1.25, curseColor: "#a78bfa" }
+    ];
+
+    const SCENE_META = {
+      river: { mode: 0, desc: "Sungai diagonal dengan batu, ikan & refleksi" },
+      lake: { mode: 1, desc: "Danau tenang dengan dermaga kayu & pulau kecil" },
+      fall_ground: { mode: 2, desc: "Air terjun jatuh ke kolam bawah berbusa" },
+      fall_sky: { mode: 3, desc: "Air terjun ke langit menjadi embun/awan mengepul" },
+      ocean_ship: { mode: 4, desc: "Kapal layar membelah ombak & Kelvin V-wake" },
+      ocean_beach: { mode: 5, desc: "Ombak bergulung menyapu naik ke bibir pantai pasir" },
+      ocean_cliff: { mode: 6, desc: "Gelombang menghantam dinding karang & semburan spray" },
+      ocean_harbor: { mode: 7, desc: "Pelabuhan pasar, dermaga, lentera & perahu tambat" }
+    };
+
+    const WEATHER_PRESETS = {
+      normal: { label: "Normal", rainIntensity: 0.0, windStrength: 0.2, lightningIntensity: 0.0, waveHeight: 0.55 },
+      rain:   { label: "Hujan",  rainIntensity: 0.85, windStrength: 0.65, lightningIntensity: 0.0, waveHeight: 0.72 },
+      storm:  { label: "Badai",  rainIntensity: 1.25, windStrength: 1.45, lightningIntensity: 1.0, waveHeight: 1.18 }
+    };
+
+    // =========================================================================
+    // 2. APPLICATION STATE
+    // =========================================================================
+    const state = {
+      style: STYLES[23], // 23. Sumi-e Ink Wash Scroll
+      sceneVariant: "river",
+      weatherMode: "normal",
+      customImage: null,
+      playing: true,
+      time: 0,
+      pixelWidth: 200,
+      depthScale: 1.35,
+      clarity: 0.61,
+      toonBands: 7,
+      flowSpeed: 1.0,
+      streakIntensity: 0.76,
+      reflStrength: 0.66,
+      reflDistort: 0.34,
+      rippleDistortion: 0.34,
+      foamIntensity: 1.0,
+      foamDensity: 0.62,
+      wakeLength: 0.44,
+      caustics: 0.26,
+      waveHeight: 0.55,
+      waveFreq: 1.0,
+      swashIntensity: 0.82,
+      sprayPower: 0.75,
+      lanternGlow: 0.85,
+      rainIntensity: 0.0,
+      windStrength: 0.2,
+      lightningIntensity: 0.0,
+      forestRibbon: 0.0,
+      starlight: 0.0,
+      causticWeb: 0.0,
+      stoneRipples: 0.55,
+      qiGlow: 0.0,
+      curseSmoke: 0.0,
+      fallSpeed: 1.0,
+      mistDensity: 0.85,
+      sprayIntensity: 0.8,
+      showReflections: true,
+      showCaustics: true,
+      showFoam: true,
+      showUnderwater: true,
+      debugView: 0,
+      activeExportTab: "json",
+      ripples: [
+        new THREE.Vector4(0, 0, -10, 0),
+        new THREE.Vector4(0, 0, -10, 0),
+        new THREE.Vector4(0, 0, -10, 0),
+        new THREE.Vector4(0, 0, -10, 0),
+        new THREE.Vector4(0, 0, -10, 0),
+        new THREE.Vector4(0, 0, -10, 0)
+      ],
+      rippleCursor: 0
+    };
+
+    // =========================================================================
+    // 3. GLSL SHADERS (WEBGL 1 / ES 1.00 SAFE)
+    // =========================================================================
+    const RIVER_WATER_VERTEX_SHADER = `
+      varying vec2 vUv;
+      void main() {
+        vUv = uv;
+        gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
+      }
+    `;
+
+    const SKY_BACKDROP_FRAGMENT_SHADER = `
+      precision mediump float;
+      varying vec2 vUv;
+      uniform float uTime;
+      uniform vec2 uResolution;
+      uniform vec3 uShallowColor;
+      uniform vec3 uDeepColor;
+      uniform int uSceneMode;
+      uniform float uRainIntensity;
+      uniform float uLightningFlash;
+
+      float hash2(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453123); }
+
+      void main() {
+        vec2 px = floor(vUv * uResolution);
+        vec2 uv = (px + 0.5) / uResolution;
+        vec3 topCol = mix(uDeepColor * 0.65, vec3(0.10, 0.16, 0.28), 0.55);
+        vec3 botCol = mix(uShallowColor * 0.72, vec3(0.45, 0.62, 0.72), 0.45);
+        vec3 col = mix(botCol, topCol, smoothstep(0.0, 1.0, uv.y));
+        if (uSceneMode == 3) {
+          float s = step(0.992, hash2(px * 0.5)) * (0.5 + 0.5 * sin(uTime * 2.5 + px.x));
+          col += vec3(0.9, 0.96, 1.0) * s * smoothstep(0.2, 0.95, uv.y) * 0.75;
+        }
+        col = mix(col, vec3(0.18, 0.22, 0.28), clamp(uRainIntensity * 0.35, 0.0, 0.55));
+        col += vec3(0.82, 0.90, 1.0) * uLightningFlash * 0.75;
+        gl_FragColor = vec4(col, 1.0);
+      }
+    `;
+
+    const WEATHER_OVERLAY_FRAGMENT_SHADER = `
+      precision mediump float;
+      varying vec2 vUv;
+      uniform float uTime;
+      uniform vec2 uResolution;
+      uniform float uRainIntensity;
+      uniform float uWindStrength;
+      uniform float uLightningFlash;
+
+      float hash2(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453123); }
+
+      void main() {
+        vec2 px = floor(vUv * uResolution);
+        vec2 uv = (px + 0.5) / uResolution;
+        float alpha = 0.0;
+        vec3 col = vec3(0.82, 0.92, 1.0);
+
+        if (uRainIntensity > 0.02) {
+          float slope = 0.22 + uWindStrength * 0.26;
+          vec2 rUv = vec2(uv.x + uv.y * slope, uv.y * 0.35);
+          vec2 cell = floor(rUv * vec2(52.0, 18.0));
+          vec2 f = fract(rUv * vec2(52.0, 18.0));
+          float rnd = hash2(cell);
+          float speed = 2.6 + rnd * 1.6 + uRainIntensity * 0.8;
+          float dropY = fract(f.y + uTime * speed + rnd * 7.0);
+          float streak = step(abs(f.x - 0.5), 0.14) * smoothstep(0.0, 0.35, dropY) * (1.0 - smoothstep(0.55, 0.85, dropY));
+          float keep = step(1.0 - min(0.85, uRainIntensity * 0.42), rnd);
+          alpha = max(alpha, streak * keep * 0.48);
+        }
+
+        if (uLightningFlash > 0.01) {
+          col = mix(col, vec3(0.95, 0.98, 1.0), 0.8);
+          alpha = max(alpha, uLightningFlash * 0.32);
+        }
+
+        if (alpha <= 0.005) discard;
+        gl_FragColor = vec4(col, alpha);
+      }
+    `;
+
+    const RIVER_WATER_FRAGMENT_SHADER = `
+      precision mediump float;
+      varying vec2 vUv;
+
+      uniform sampler2D uDepthFlowMap;    // R=depth, G/B=flowXY (0.5 neutral), A=obstacleMask
+      uniform sampler2D uBedMap;          // Underwater riverbed/sand/rocks/plants
+      uniform sampler2D uTerrainMap;      // Flat shore/sand/ground beneath water so waves can lap over it
+      uniform sampler2D uShoreMap;        // R=signed elevation (0.5=shore), G=swash mobility, B=rock edge ring, A=land mask
+      uniform sampler2D uAboveWaterMap;   // Above-water vertical props/character/stones/trees/ship
+
+      uniform vec2 uResolution;
+      uniform float uTime;
+      uniform int uSceneMode;
+      uniform int uDebugView;
+
+      uniform vec3 uShallowColor;
+      uniform vec3 uMidColor;
+      uniform vec3 uDeepColor;
+      uniform vec3 uFoamColor;
+      uniform vec3 uQiColor;
+      uniform vec3 uCurseColor;
+
+      uniform float uDepthScale;
+      uniform float uClarity;
+      uniform float uToonBands;
+      uniform float uDitherEnabled;
+      uniform float uDitherStrength;
+
+      uniform float uFlowSpeed;
+      uniform vec2 uFlowGlobalDir;
+      uniform float uFlowTurbulence;
+      uniform float uStreakIntensity;
+      uniform float uEddyStrength;
+
+      uniform float uReflStrength;
+      uniform float uReflDistort;
+      uniform float uRippleDistortion;
+      uniform float uRippleFreq;
+      uniform float uRippleIntensity;
+
+      uniform float uFoamIntensity;
+      uniform float uFoamDensity;
+      uniform float uWakeLength;
+      uniform float uCaustics;
+      uniform float uCausticsSpeed;
+      uniform float uGlintIntensity;
+      uniform float uParticleDensity;
+      uniform float uUnderwaterVisibility;
+
+      uniform float uForestRibbon;
+      uniform float uStarlight;
+      uniform float uCausticWeb;
+      uniform float uStoneRipples;
+      uniform float uQiGlow;
+      uniform float uCurseSmoke;
+
+      uniform float uFallSpeed;
+      uniform float uMistDensity;
+      uniform float uSprayIntensity;
+
+      uniform float uWaveHeight;
+      uniform float uWaveFreq;
+      uniform float uSwashIntensity;
+      uniform float uSprayPower;
+      uniform float uShipWake;
+      uniform float uLanternGlow;
+      uniform float uRainIntensity;
+      uniform float uWindStrength;
+      uniform float uLightningFlash;
+
+      uniform float uShowReflections;
+      uniform float uShowCaustics;
+      uniform float uShowFoam;
+      uniform float uShowUnderwater;
+
+      uniform vec4 uRip0;
+      uniform vec4 uRip1;
+      uniform vec4 uRip2;
+      uniform vec4 uRip3;
+      uniform vec4 uRip4;
+      uniform vec4 uRip5;
+
+      float hash2(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453123); }
+
+      float noise2(vec2 p) {
+        vec2 i = floor(p);
+        vec2 f = fract(p);
+        f = f * f * (3.0 - 2.0 * f);
+        float a = hash2(i);
+        float b = hash2(i + vec2(1.0, 0.0));
+        float c = hash2(i + vec2(0.0, 1.0));
+        float d = hash2(i + vec2(1.0, 1.0));
+        return mix(mix(a, b, f.x), mix(c, d, f.x), f.y);
+      }
+
+      float fbm(vec2 p) {
+        float v = 0.0;
+        float a = 0.5;
+        for (int i = 0; i < 3; i++) {
+          v += a * noise2(p);
+          p *= 2.02;
+          a *= 0.5;
+        }
+        return v;
+      }
+
+      float bayer4(vec2 p) {
+        int x = int(mod(p.x, 4.0));
+        int y = int(mod(p.y, 4.0));
+        int idx = x + y * 4;
+        if (idx == 0) return 0.0/16.0;
+        if (idx == 1) return 8.0/16.0;
+        if (idx == 2) return 2.0/16.0;
+        if (idx == 3) return 10.0/16.0;
+        if (idx == 4) return 12.0/16.0;
+        if (idx == 5) return 4.0/16.0;
+        if (idx == 6) return 14.0/16.0;
+        if (idx == 7) return 6.0/16.0;
+        if (idx == 8) return 3.0/16.0;
+        if (idx == 9) return 11.0/16.0;
+        if (idx == 10) return 1.0/16.0;
+        if (idx == 11) return 9.0/16.0;
+        if (idx == 12) return 15.0/16.0;
+        if (idx == 13) return 7.0/16.0;
+        if (idx == 14) return 13.0/16.0;
+        return 5.0/16.0;
+      }
+
+      float causticWebPattern(vec2 p, float t) {
+        vec2 n = floor(p);
+        vec2 f = fract(p);
+        float f1 = 8.0;
+        float f2 = 8.0;
+        for (int j = -1; j <= 1; j++) {
+          for (int i = -1; i <= 1; i++) {
+            vec2 g = vec2(float(i), float(j));
+            vec2 o = vec2(hash2(n + g), hash2(n + g + 17.3));
+            o = 0.5 + 0.42 * sin(t + 6.2831 * o);
+            float d = length(g + o - f);
+            if (d < f1) { f2 = f1; f1 = d; }
+            else if (d < f2) { f2 = d; }
+          }
+        }
+        return smoothstep(0.16, 0.02, f2 - f1);
+      }
+
+      float evalRipple(vec2 uv, vec4 rip, float tNow) {
+        if (rip.w <= 0.001) return 0.0;
+        float age = tNow - rip.z;
+        if (age < 0.0 || age > 2.2) return 0.0;
+        vec2 aspectUv = (uv - rip.xy) * vec2(1.0, uResolution.y / uResolution.x);
+        float d = length(aspectUv);
+        float radius = age * 0.16;
+        float ring = 1.0 - smoothstep(0.0, 0.018, abs(d - radius));
+        float ring2 = 1.0 - smoothstep(0.0, 0.012, abs(d - max(0.0, radius - 0.032)));
+        float fade = (1.0 - age / 2.2) * rip.w;
+        return (ring + ring2 * 0.45) * fade;
+      }
+
+      // Asymmetric shoreline swash curve: fast rush up, brief hang at crest, slower drain back
+      float swashProfile(float phase) {
+        float p = fract(phase);
+        float rushUp = smoothstep(0.0, 0.28, p);
+        float drainBack = 1.0 - smoothstep(0.36, 0.96, p);
+        return rushUp * drainBack;
+      }
+
+      float swashAdvanceMask(float phase) {
+        float p = fract(phase);
+        return smoothstep(0.0, 0.08, p) * (1.0 - smoothstep(0.26, 0.40, p));
+      }
+
+      void main() {
+        vec2 px = floor(vUv * uResolution);
+        vec2 uv = (px + 0.5) / uResolution;
+        vec2 texel = 1.0 / uResolution;
+
+        vec4 df = texture2D(uDepthFlowMap, uv);
+        float rawDepth = df.r;
+        vec2 localFlow = (df.gb - 0.5) * 2.0;
+        float obsMask = df.a;
+
+        vec4 sh = texture2D(uShoreMap, uv);
+        float shoreElev = (sh.r - 0.5) * 2.0; // -1 deep water .. 0 nominal shore .. +1 dry land
+        float shoreMob  = sh.g;
+        float rockDist  = sh.b;
+        float isLandPx  = sh.a;
+
+        vec4 terrSample = texture2D(uTerrainMap, uv);
+
+        float gLen = length(uFlowGlobalDir);
+        vec2 flowDir = gLen > 0.05 ? normalize(localFlow + uFlowGlobalDir * 0.45 + vec2(0.0001)) : (length(localFlow) > 0.05 ? normalize(localFlow) : vec2(0.7, -0.3));
+        vec2 perpDir = vec2(-flowDir.y, flowDir.x);
+
+        float dither = uDitherEnabled > 0.5 ? (bayer4(px) - 0.5) * uDitherStrength : 0.0;
+        float bands = max(2.0, uToonBands);
+        float fTime = uTime * max(0.05, uFlowSpeed);
+        bool isFall = (uSceneMode == 2 || uSceneMode == 3) && uv.y > 0.24 && abs(uv.x - 0.5) < 0.16 && rawDepth > 0.35;
+        float isOcean = (uSceneMode >= 4) ? 1.0 : 0.0;
+
+        // -----------------------------------------------------------------
+        // DYNAMIC SHORELINE SURGE (RISE & FALL, RUN-UP & RECEDING BACKWASH)
+        // -----------------------------------------------------------------
+        float lapSpeed = 0.32 + uWindStrength * 0.18 + uWaveFreq * 0.08;
+        float runupAmp = (0.14 + uWaveHeight * 0.12 + uWindStrength * 0.08) * (0.35 + uSwashIntensity * 0.78);
+        float alongCoord = uv.x * 5.2;
+
+        if (uSceneMode == 0) {
+          lapSpeed = 0.28 + uFlowSpeed * 0.14 + uWindStrength * 0.18;
+          runupAmp = (0.15 + uWaveHeight * 0.11 + uWindStrength * 0.07) * (0.35 + uSwashIntensity * 0.75);
+          alongCoord = dot(uv * vec2(5.4, 5.4), normalize(vec2(0.88, -0.28))) - fTime * 0.35;
+        } else if (uSceneMode == 1) {
+          lapSpeed = 0.22 + uWindStrength * 0.22 + uWaveFreq * 0.06;
+          runupAmp = (0.13 + uWaveHeight * 0.11 + uWindStrength * 0.08) * (0.35 + uSwashIntensity * 0.75);
+          alongCoord = atan(uv.y - 0.42, uv.x - 0.5) * 2.2;
+        } else if (uSceneMode == 2) {
+          lapSpeed = 0.48 + uFallSpeed * 0.18 + uWindStrength * 0.15;
+          runupAmp = (0.16 + uSprayIntensity * 0.11 + uWindStrength * 0.06) * (0.35 + uSwashIntensity * 0.75);
+          alongCoord = length((uv - vec2(0.5, 0.18)) * vec2(1.0, 1.5)) * 4.5 + uv.x * 2.0;
+        } else if (uSceneMode == 5) {
+          lapSpeed = 0.34 + uWaveHeight * 0.14 + uWindStrength * 0.18;
+          runupAmp = (0.28 + uWaveHeight * 0.24 + uWindStrength * 0.14) * (0.35 + uSwashIntensity * 0.85);
+          alongCoord = uv.x * 6.5;
+        } else if (uSceneMode == 6) {
+          lapSpeed = 0.42 + uWaveHeight * 0.16 + uWindStrength * 0.22;
+          runupAmp = (0.24 + uWaveHeight * 0.22 + uWindStrength * 0.14) * (0.35 + uSwashIntensity * 0.85);
+          alongCoord = uv.y * 7.2;
+        } else if (uSceneMode == 7) {
+          lapSpeed = 0.36 + uWaveFreq * 0.08 + uWindStrength * 0.20;
+          runupAmp = (0.18 + uWaveHeight * 0.15 + uWindStrength * 0.10) * (0.35 + uSwashIntensity * 0.78);
+          alongCoord = uv.x * 6.8;
+        }
+
+        float nAlong = noise2(vec2(alongCoord * 1.45, uTime * 0.11));
+        float wavePhaseA = uTime * lapSpeed - alongCoord * 0.38 + nAlong * 0.78;
+        float wavePhaseB = uTime * (lapSpeed * 0.74) + alongCoord * 0.54 + 0.43 + noise2(vec2(alongCoord * 2.2 + 4.1, -uTime * 0.09)) * 0.62;
+        float surgeA = swashProfile(wavePhaseA);
+        float surgeB = swashProfile(wavePhaseB);
+        float combinedSurge = clamp(surgeA * 0.70 + surgeB * 0.44, 0.0, 1.0);
+        float isAdvancing = clamp(swashAdvanceMask(wavePhaseA) * 0.75 + swashAdvanceMask(wavePhaseB) * 0.35, 0.0, 1.0);
+        float wetEnv = max(combinedSurge, max(swashProfile(wavePhaseA - 0.18) * 0.82, swashProfile(wavePhaseB - 0.20) * 0.52));
+
+        float waterLevel = isFall ? 0.0 : (combinedSurge - 0.38) * runupAmp * shoreMob;
+        float wetLevel   = isFall ? 0.0 : (wetEnv - 0.30) * runupAmp * shoreMob;
+        float dynDepth   = (rawDepth > 0.015 && shoreMob < 0.01) ? max(rawDepth, 0.02) : (waterLevel - shoreElev);
+
+        if (dynDepth <= 0.0) {
+          float wetDelta = wetLevel - shoreElev;
+          bool inWetZone = !isFall && shoreMob > 0.04 && terrSample.a > 0.15 && wetDelta > 0.0;
+
+          if (uDebugView == 1) {
+            if (inWetZone) { gl_FragColor = vec4(0.12, 0.28, 0.36, 1.0); return; }
+            gl_FragColor = vec4(0.05, 0.06, 0.09, 1.0);
+            return;
+          }
+          if (uDebugView == 2) { gl_FragColor = vec4(0.1, 0.1, 0.12, 1.0); return; }
+          if (uDebugView == 3) {
+            float am = texture2D(uAboveWaterMap, uv).a;
+            gl_FragColor = vec4(vec3(am * 0.4), 1.0);
+            return;
+          }
+          if (uDebugView == 4) {
+            gl_FragColor = vec4(terrSample.a > 0.15 ? terrSample.rgb : vec3(0.05, 0.06, 0.09), 1.0);
+            return;
+          }
+
+          if (inWetZone) {
+            float wetStr = smoothstep(0.0, 0.055, wetDelta) * smoothstep(0.04, 0.35, shoreMob);
+            float rainDamp = clamp(uRainIntensity * 0.22, 0.0, 0.25);
+            vec3 wetCol = terrSample.rgb * mix(1.0, 0.56, clamp(wetStr * 0.90 + rainDamp, 0.0, 0.85));
+            float dampGlint = step(0.92, noise2(uv * vec2(34.0, 46.0) + vec2(uTime * 0.25, -uTime * 0.18))) * uGlintIntensity;
+            wetCol += vec3(0.75, 0.88, 0.92) * dampGlint * wetStr * 0.38;
+
+            float lacyN = noise2(uv * vec2(30.0, 42.0) + vec2(0.2 * uTime, -0.35 * uTime));
+            float highMark = (1.0 - smoothstep(0.0, 0.022, abs(wetDelta - 0.010))) * smoothstep(0.28, 0.68, lacyN);
+            float trailingSpeck = smoothstep(0.58, 0.86, lacyN) * (1.0 - smoothstep(0.0, 0.075, wetDelta)) * (1.0 - isAdvancing * 0.55) * 0.65;
+            float backFoam = clamp((highMark * 0.95 + trailingSpeck) * uFoamIntensity * uShowFoam * (0.45 + uSwashIntensity * 0.55), 0.0, 1.0);
+            float bFoamMask = smoothstep(0.32, 0.68, backFoam + dither * 0.25);
+
+            if (uDebugView == 5) { gl_FragColor = vec4(vec3(backFoam), 1.0); return; }
+            if (uDebugView == 6) { gl_FragColor = vec4(0.0, 0.0, 0.0, 1.0); return; }
+
+            wetCol = mix(wetCol, uFoamColor, bFoamMask * 0.85);
+            gl_FragColor = vec4(wetCol, clamp(max(wetStr * 0.92, bFoamMask * 0.92), 0.0, 1.0));
+            return;
+          }
+          discard;
+        }
+
+        float activeDepth = rawDepth > 0.015
+          ? clamp(rawDepth + waterLevel * 0.55 * shoreMob, 0.005, 1.0)
+          : clamp(dynDepth * 2.2, 0.005, 0.48);
+        float effDepth = clamp(activeDepth * uDepthScale, 0.0, 1.0);
+
+        vec2 advDir = isFall ? vec2(0.0, -uFallSpeed * 1.4) : flowDir;
+        vec2 flowUv = uv * vec2(7.0, 10.5) - advDir * fTime * 0.65;
+
+        float turb = fbm(flowUv * (1.2 + uFlowTurbulence * 0.9));
+        float eddyMask = smoothstep(0.08, 0.72, max(obsMask, rockDist * 0.85)) * uEddyStrength;
+        float eddyWave = sin(uv.x * 48.0 - fTime * 5.0 + turb * 6.0) * eddyMask;
+
+        float swell = 0.0;
+        if (isOcean > 0.5) {
+          float wFreq = 14.0 * uWaveFreq;
+          float wavePhaseDir = uv.y * wFreq + uTime * (1.8 + uWindStrength);
+          if (uSceneMode == 5) {
+            wavePhaseDir = uv.y * wFreq - uTime * (1.7 + uWindStrength * 0.9) + sin(uv.x * 8.0) * 0.55;
+          } else if (uSceneMode == 6) {
+            wavePhaseDir = uv.x * wFreq + uTime * (2.2 + uWindStrength * 1.0) + sin(uv.y * 7.5) * 0.5;
+          } else if (uSceneMode == 7) {
+            wavePhaseDir = uv.y * (wFreq * 0.85) - uTime * (1.35 + uWindStrength * 0.75) + sin(uv.x * 10.0 + uTime * 0.5) * 0.45;
+          }
+          swell = sin(wavePhaseDir) * 0.5 + 0.5;
+          swell = mix(swell, fbm(vec2(uv.x * 8.0 - advDir.x * uTime * 0.8, uv.y * 11.0 - advDir.y * uTime * 0.8)), 0.36);
+          swell *= (0.42 + uWaveHeight * 0.72);
+        }
+
+        float clickRip = 0.0;
+        clickRip += evalRipple(uv, uRip0, uTime);
+        clickRip += evalRipple(uv, uRip1, uTime);
+        clickRip += evalRipple(uv, uRip2, uTime);
+        clickRip += evalRipple(uv, uRip3, uTime);
+        clickRip += evalRipple(uv, uRip4, uTime);
+        clickRip += evalRipple(uv, uRip5, uTime);
+
+        float rainRings = 0.0;
+        if (uRainIntensity > 0.05 && !isFall) {
+          vec2 rGrid = floor(uv * vec2(14.0, 21.0));
+          vec2 rLoc = fract(uv * vec2(14.0, 21.0)) - 0.5;
+          float rSeed = hash2(rGrid);
+          if (rSeed > (1.0 - uRainIntensity * 0.48)) {
+            float cyc = fract(uTime * 1.55 + rSeed * 19.0);
+            float rd = length(rLoc);
+            float rad = cyc * 0.45;
+            rainRings = (1.0 - smoothstep(0.0, 0.09, abs(rd - rad))) * (1.0 - cyc) * min(1.0, uRainIntensity);
+          }
+        }
+
+        float distAmt = (uReflDistort + uRippleDistortion) * 0.5;
+        vec2 warp = vec2(
+          sin(uv.y * 38.0 * uRippleFreq - fTime * 3.8 + turb * 5.0) * 0.008,
+          cos(uv.x * 26.0 * uRippleFreq + fTime * 2.4 + eddyWave * 2.5) * 0.005
+        ) * distAmt * (0.7 + uRippleIntensity * 0.7 + isOcean * uWaveHeight * 0.5);
+        warp += advDir * (clickRip * 0.009 + rainRings * 0.006);
+
+        vec2 bedUv = clamp(uv + warp * 0.55, vec2(0.0), vec2(1.0));
+        vec3 origBedCol = texture2D(uBedMap, bedUv).rgb;
+        vec4 terrBed = texture2D(uTerrainMap, clamp(uv + warp * 0.32, vec2(0.0), vec2(1.0)));
+        float useTerrBed = clamp(isLandPx * 0.95 + smoothstep(0.30, 0.02, activeDepth) * terrBed.a * 0.85, 0.0, 1.0);
+        vec3 bedCol = mix(origBedCol, terrBed.rgb * 0.68, terrBed.a > 0.2 ? useTerrBed : 0.0);
+        float bedVis = clamp((1.0 - effDepth * (1.15 - uClarity * 0.75)) * uUnderwaterVisibility * uShowUnderwater, 0.0, 1.0);
+        if (isLandPx > 0.5 && shoreMob > 0.05) {
+          bedVis = max(bedVis, clamp((1.0 - smoothstep(0.0, 0.16, dynDepth)) * (0.58 + uClarity * 0.32), 0.0, 0.88));
+        }
+
+        float particles = 0.0;
+        if (uParticleDensity > 0.02 && uShowUnderwater > 0.5) {
+          float pn = hash2(floor((uv + vec2(-advDir.x * fTime * 0.05, -advDir.y * fTime * 0.05)) * uResolution * 0.5));
+          if (pn > (1.0 - uParticleDensity * 0.025)) {
+            particles = 0.25 * (1.0 - effDepth * 0.5);
+          }
+        }
+
+        float steppedDepth = floor(clamp(effDepth + dither / bands, 0.0, 0.999) * bands) / max(1.0, bands - 1.0);
+        vec3 waterCol = steppedDepth < 0.5
+          ? mix(uShallowColor, uMidColor, steppedDepth * 2.0)
+          : mix(uMidColor, uDeepColor, (steppedDepth - 0.5) * 2.0);
+
+        if (isOcean > 0.5) {
+          float wBand = floor(clamp(swell + dither * 0.3, 0.0, 1.0) * 5.0) / 4.0;
+          waterCol = mix(waterCol * 0.88, mix(uShallowColor, uFoamColor, 0.25), wBand * 0.32);
+        }
+
+        waterCol = mix(waterCol, bedCol, bedVis * (1.0 - step(0.95, effDepth) * 0.25));
+        waterCol += vec3(0.75, 0.86, 0.9) * particles;
+
+        float streakCoord = dot(uv * vec2(10.0, 14.0), perpDir) * 3.2;
+        float streakAlong = dot(uv * vec2(10.0, 14.0), advDir) * 0.7 - fTime * (1.1 + isOcean * 0.5);
+        float streakNoise = noise2(vec2(streakCoord + turb * 1.4, streakAlong));
+        float flowStreak = smoothstep(0.68, 0.92, streakNoise) * uStreakIntensity * (isFall ? 1.4 : 0.42);
+        if (isFall) {
+          float fallLine = smoothstep(0.42, 0.78, noise2(vec2(uv.x * 58.0, uv.y * 8.0 + uTime * uFallSpeed * 7.5)));
+          flowStreak = max(flowStreak, fallLine * 0.95);
+        }
+        waterCol = mix(waterCol, mix(uShallowColor, uFoamColor, 0.68), clamp(flowStreak * 0.52, 0.0, 0.72));
+
+        float causticVal = 0.0;
+        if (uShowCaustics > 0.5) {
+          float cT = uTime * uCausticsSpeed;
+          float c1 = noise2(uv * vec2(18.0, 26.0) + advDir * cT * 0.7 + warp * 8.0);
+          float c2 = noise2(uv * vec2(21.0, 29.0) - advDir * cT * 0.5 + vec2(3.4, 7.1));
+          causticVal = smoothstep(0.66, 0.88, c1 * 0.55 + c2 * 0.55) * uCaustics * (1.0 - effDepth * 0.55);
+          if (uCausticWeb > 0.02) {
+            float web = causticWebPattern(uv * vec2(11.0, 16.0) - advDir * cT * 0.25 + warp * 4.0, cT * 1.1);
+            causticVal = max(causticVal, web * uCausticWeb * (0.45 + 0.55 * (1.0 - effDepth * 0.5)));
+          }
+          waterCol = mix(waterCol, mix(uShallowColor, vec3(1.0), 0.72), clamp(causticVal * 0.65, 0.0, 0.8));
+        }
+
+        // Above-Water Environmental Reflections (mirrored vertically from uAboveWaterMap)
+        vec3 reflColor = vec3(0.0);
+        float reflAlpha = 0.0;
+        if (uShowReflections > 0.5 && uReflStrength > 0.01 && !isFall) {
+          for (int k = 1; k <= 16; k++) {
+            float stepPx = float(k) * 2.0;
+            float waveShift = sin(uv.y * 55.0 - fTime * 4.2 + float(k) * 0.7) * distAmt * 3.5;
+            vec2 sampleUv = uv + vec2(waveShift * texel.x, stepPx * texel.y);
+            if (sampleUv.y <= 0.99 && sampleUv.x >= 0.01 && sampleUv.x <= 0.99) {
+              vec4 ab = texture2D(uAboveWaterMap, sampleUv);
+              if (ab.a > 0.65) {
+                float fade = (1.0 - float(k) / 17.0) * 0.85;
+                reflColor = ab.rgb;
+                reflAlpha = fade * uReflStrength * (0.55 + effDepth * 0.45);
+                break;
+              }
+            }
+          }
+          reflColor = mix(reflColor, waterCol, 0.28);
+          waterCol = mix(waterCol, reflColor, clamp(reflAlpha, 0.0, 0.78));
+        }
+
+        if (uSceneMode == 7 && uLanternGlow > 0.01 && uv.y < 0.7) {
+          float shim = 0.75 + 0.25 * sin(uv.y * 75.0 - uTime * 5.0);
+          float l0 = exp(-abs(uv.x - 0.16) * 26.0) * smoothstep(0.08, 0.62, uv.y) * shim;
+          float l1 = exp(-abs(uv.x - 0.39) * 26.0) * smoothstep(0.12, 0.62, uv.y) * shim;
+          float l2 = exp(-abs(uv.x - 0.63) * 26.0) * smoothstep(0.10, 0.62, uv.y) * shim;
+          float l3 = exp(-abs(uv.x - 0.84) * 26.0) * smoothstep(0.14, 0.62, uv.y) * shim;
+          waterCol += vec3(1.0, 0.72, 0.28) * clamp((l0 + l1 + l2 + l3) * uLanternGlow * 0.65, 0.0, 1.1);
+        }
+
+        // Dynamic Animated Foam, Swash Lips, Rock Collars & Silk Ribbons
+        float foamVal = 0.0;
+        if (uShowFoam > 0.5) {
+          float foamNoise = noise2(uv * vec2(28.0, 38.0) - advDir * fTime * 1.15);
+          float foamLace  = noise2(uv * vec2(44.0, 56.0) + vec2(fTime * 0.55, -fTime * 0.85));
+
+          float lipWidth = (0.022 + isAdvancing * 0.028) * (0.65 + uFoamDensity * 0.45);
+          float leadingLip = !isFall && shoreMob > 0.04
+            ? (1.0 - smoothstep(0.0, lipWidth, dynDepth)) * (0.65 + 0.35 * smoothstep(0.20, 0.65, foamLace)) * (0.55 + isAdvancing * 0.65)
+            : 0.0;
+
+          float shoreBand = !isFall && shoreMob > 0.04
+            ? (1.0 - smoothstep(0.0, 0.14 + uFoamDensity * 0.08, dynDepth))
+            : 0.0;
+          float shoreFoam = max(leadingLip, shoreBand * smoothstep(0.38, 0.74, foamNoise * 0.65 + foamLace * 0.55));
+
+          float wakeNoise = noise2(uv * vec2(22.0, 30.0) - advDir * fTime * 1.85);
+          float rockBreath = 0.5 + 0.5 * sin(uTime * (2.5 + uWindStrength * 1.4) + uv.x * 16.0 - uv.y * 12.0);
+          float rProx = max(rockDist, obsMask * 0.88);
+          float rEdge = rProx + (rockBreath - 0.5) * 0.22 * (0.55 + uSwashIntensity * 0.65);
+          float rockFoam = smoothstep(0.52, 0.90, rEdge) * (0.48 + 0.52 * wakeNoise) * (0.65 + uWakeLength * 0.5);
+
+          float rockMeniscus = smoothstep(0.32, 0.62, rEdge) * (1.0 - smoothstep(0.68, 0.95, rEdge)) * step(0.05, rProx);
+          waterCol *= (1.0 - rockMeniscus * 0.16);
+
+          float ringEdge = smoothstep(0.08, 0.42, rProx) * (1.0 - smoothstep(0.72, 0.98, rProx));
+          float ringPulse = smoothstep(0.58, 0.92, sin(rProx * 28.0 - fTime * 4.4));
+          float stoneRing = ringEdge * ringPulse * uStoneRipples;
+
+          float silkRibbon = 0.0;
+          if (uForestRibbon > 0.02 && !isFall) {
+            float r1 = 1.0 - smoothstep(0.0, 0.015, abs(dynDepth - (0.048 + 0.016 * sin(uv.x * 22.0 - fTime * 2.2))));
+            float r2 = 1.0 - smoothstep(0.0, 0.012, abs(dynDepth - (0.112 + 0.018 * cos(uv.x * 17.0 + fTime * 1.7))));
+            silkRibbon = (r1 + r2 * 0.72) * uForestRibbon * 0.85 * step(0.04, shoreMob);
+          }
+
+          float oceanFoam = 0.0;
+          if (uSceneMode == 5) {
+            float surfCoord = uv.y * (10.5 * uWaveFreq) - uTime * (0.52 + uWaveHeight * 0.24 + uWindStrength * 0.22) + noise2(vec2(uv.x * 6.5, uTime * 0.14)) * 1.15;
+            float rollerBand = smoothstep(0.64, 0.94, sin(surfCoord * 6.28318)) * smoothstep(0.45, 0.0, abs(shoreElev + 0.28));
+            oceanFoam = rollerBand * (0.48 + 0.52 * foamLace) * uSwashIntensity;
+          }
+          if (uSceneMode == 6) {
+            float cliffWave = sin(uv.x * (16.0 * uWaveFreq) + uTime * (2.6 + uWindStrength * 1.1) + noise2(vec2(0.0, uv.y * 8.0)) * 1.4);
+            float crashBurst = pow(max(0.0001, cliffWave * 0.5 + 0.5), 2.5) * smoothstep(0.46, 0.02, abs(shoreElev + 0.06));
+            oceanFoam = max(oceanFoam, crashBurst * (0.65 + 0.35 * foamLace) * uSprayPower * 1.3);
+          }
+          if (uSceneMode == 4) {
+            float dy = 0.52 - uv.y;
+            if (dy > 0.0 && dy < 0.42) {
+              float halfW = dy * 0.38;
+              float distArm = abs(abs(uv.x - 0.5) - halfW);
+              float wakeArm = (1.0 - smoothstep(0.0, 0.024 + dy * 0.03, distArm)) * (1.0 - dy / 0.42);
+              oceanFoam = max(oceanFoam, wakeArm * uShipWake * 1.15);
+            }
+          }
+          if (isOcean > 0.5) {
+            float cap = smoothstep(0.66 - uWindStrength * 0.14, 0.88, swell + turb * 0.25);
+            oceanFoam = max(oceanFoam, cap * (0.35 + uWindStrength * 0.42));
+          }
+          if (uSceneMode == 2 && uv.y < 0.34 && uv.y > 0.16) {
+            float dPlunge = length((uv - vec2(0.5, 0.27)) * vec2(1.0, 1.8));
+            float boil = (1.0 - smoothstep(0.04, 0.20, dPlunge)) * (0.65 + 0.35 * noise2(uv * 32.0 + uTime * 3.2));
+            oceanFoam = max(oceanFoam, boil * (0.8 + uSprayIntensity * 0.55));
+          }
+
+          foamVal = (shoreFoam * 0.92 + rockFoam * 0.78 + stoneRing * 0.65 + silkRibbon + oceanFoam + clickRip * 0.72 + rainRings * 0.55) * uFoamIntensity;
+          foamVal = clamp(foamVal, 0.0, 1.38);
+          float foamMask = smoothstep(0.28, 0.72, foamVal + dither * 0.22);
+          waterCol = mix(waterCol, uFoamColor, clamp(foamMask * 0.92, 0.0, 0.96));
+        }
+
+        // 4-Point Starlight Glints (Forest Test #26 / #30 / #32)
+        if (uStarlight > 0.02 && !isFall) {
+          vec2 gCell = floor(uv * vec2(26.0, 38.0));
+          vec2 gLoc = fract(uv * vec2(26.0, 38.0)) - 0.5;
+          float rnd = hash2(gCell);
+          if (rnd > 0.91) {
+            float pulse = pow(max(0.0001, sin(uTime * 3.6 + rnd * 25.0) * 0.5 + 0.5), 4.0);
+            float crossH = step(abs(gLoc.y), 0.11) * (1.0 - smoothstep(0.0, 0.45, abs(gLoc.x)));
+            float crossV = step(abs(gLoc.x), 0.11) * (1.0 - smoothstep(0.0, 0.45, abs(gLoc.y)));
+            waterCol += mix(vec3(1.0), uFoamColor, 0.5) * max(crossH, crossV) * pulse * uStarlight * 1.1;
+          }
+        }
+
+        // Qi Breathing Inner Glow (#29 / #30) & Curse Black-Light Smoke (#31 / #32)
+        float qiPulseMask = 0.0;
+        if (uQiGlow > 0.02) {
+          float breath = 0.55 + 0.45 * sin(uTime * 1.65);
+          qiPulseMask = smoothstep(0.15, 0.85, effDepth) * breath * uQiGlow * (0.6 + 0.4 * turb);
+          waterCol += uQiColor * qiPulseMask * 0.55;
+        }
+        float curseMask = 0.0;
+        if (uCurseSmoke > 0.02) {
+          float smokeN = fbm(uv * vec2(6.5, 9.0) + vec2(0.0, -uTime * 0.65));
+          curseMask = smoothstep(0.32, 0.82, smokeN) * uCurseSmoke;
+          waterCol = mix(waterCol, mix(vec3(0.03, 0.02, 0.06), uCurseColor, 0.35), clamp(curseMask * 0.68, 0.0, 0.85));
+        }
+
+        // Fall -> Sky mist cloud bank
+        float mistMask = 0.0;
+        if (uSceneMode == 3 && uv.y < 0.36) {
+          float mNoise = fbm(uv * vec2(7.0, 10.0) + vec2(sin(uTime * 0.4) * 0.5, -uTime * 0.35));
+          mistMask = smoothstep(0.36, 0.02, uv.y) * smoothstep(0.2, 0.8, mNoise) * uMistDensity;
+          vec3 mistCol = uCurseSmoke > 0.2 ? mix(vec3(0.12, 0.10, 0.18), uCurseColor, 0.35) : (uQiGlow > 0.2 ? uQiColor : uFoamColor);
+          waterCol = mix(waterCol, mistCol, clamp(mistMask * 0.9, 0.0, 0.95));
+        }
+
+        waterCol += vec3(0.85, 0.92, 1.0) * uLightningFlash * 0.45;
+
+        float finalAlpha = isFall ? smoothstep(0.01, 0.08, rawDepth) : smoothstep(0.0, 0.022, dynDepth);
+        if (rawDepth > 0.08 && shoreMob < 0.05) {
+          finalAlpha = 1.0;
+        }
+        if (uSceneMode == 3 && uv.y < 0.12) {
+          finalAlpha *= smoothstep(0.0, 0.12, uv.y) * (0.45 + mistMask * 0.55);
+        }
+
+        if (uDebugView == 1) { gl_FragColor = vec4(vec3(activeDepth), 1.0); return; }
+        if (uDebugView == 2) { gl_FragColor = vec4(localFlow * 0.5 + 0.5, max(obsMask, rockDist), 1.0); return; }
+        if (uDebugView == 3) { gl_FragColor = vec4(reflColor * reflAlpha + vec3(0.0, reflAlpha * 0.4, reflAlpha * 0.6), 1.0); return; }
+        if (uDebugView == 4) { gl_FragColor = vec4(bedCol, 1.0); return; }
+        if (uDebugView == 5) { gl_FragColor = vec4(vec3(clamp(foamVal, 0.0, 1.0)), 1.0); return; }
+        if (uDebugView == 6) { gl_FragColor = vec4(qiPulseMask * uQiColor + curseMask * uCurseColor + vec3(mistMask * 0.6), 1.0); return; }
+
+        gl_FragColor = vec4(waterCol, finalAlpha);
+      }
+    `;
+
+    // =========================================================================
+    // 4. DETERMINISTIC NOISE & PIXEL-ART SPRITE HELPERS
+    // =========================================================================
+    function clamp01(v) { return Math.max(0, Math.min(1, v)); }
+    function hash2D(x, y) {
+      const s = Math.sin(x * 127.1 + y * 311.7) * 43758.5453123;
+      return s - Math.floor(s);
+    }
+    function valueNoise2D(x, y) {
+      const ix = Math.floor(x), iy = Math.floor(y);
+      const fx = x - ix, fy = y - iy;
+      const ux = fx * fx * (3 - 2 * fx), uy = fy * fy * (3 - 2 * fy);
+      const a = hash2D(ix, iy), b = hash2D(ix + 1, iy);
+      const c = hash2D(ix, iy + 1), d = hash2D(ix + 1, iy + 1);
+      return a + (b - a) * ux + (c - a) * uy + (a - b - c + d) * ux * uy;
+    }
+
+    function drawPixelRock(ctx, cx, cy, rx, ry, base, shade, hi) {
+      const x0 = Math.round(cx), y0 = Math.round(cy);
+      ctx.fillStyle = "#1b1922";
+      ctx.beginPath(); ctx.ellipse(x0, y0, rx + 1, ry + 1, 0, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = shade;
+      ctx.beginPath(); ctx.ellipse(x0, y0, rx, ry, 0, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = base;
+      ctx.beginPath(); ctx.ellipse(x0, y0 - ry * 0.18, rx * 0.88, ry * 0.78, 0, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = hi;
+      ctx.beginPath(); ctx.ellipse(x0 - rx * 0.2, y0 - ry * 0.35, rx * 0.45, ry * 0.32, 0, 0, Math.PI * 2); ctx.fill();
+    }
+
+    function drawOakTree(ctx, cx, cy, dark, mid, hi) {
+      const x0 = Math.round(cx), y0 = Math.round(cy);
+      ctx.fillStyle = "#4d3524"; ctx.fillRect(x0 - 4, y0, 8, 16);
+      ctx.fillStyle = dark;
+      ctx.beginPath(); ctx.ellipse(x0, y0 - 8, 22, 18, 0, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = mid;
+      ctx.beginPath(); ctx.ellipse(x0 - 4, y0 - 13, 18, 14, 0, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = hi;
+      ctx.beginPath(); ctx.ellipse(x0 - 8, y0 - 18, 10, 7, 0, 0, Math.PI * 2); ctx.fill();
+    }
+
+    function drawChibiHero(ctx, cx, cy, scale = 1) {
+      ctx.save();
+      ctx.translate(Math.round(cx), Math.round(cy));
+      ctx.scale(scale, scale);
+      const px = (x, y, w, h, c) => { ctx.fillStyle = c; ctx.fillRect(x, y, w, h); };
+      // Back hair & outline
+      px(-8, -19, 16, 17, "#1b1926");
+      px(-7, -18, 14, 15, "#e8edf7");
+      px(-6, -17, 12, 5, "#ffffff");
+      // Face
+      px(-5, -11, 10, 7, "#f5d4c8");
+      px(-3, -9, 2, 3, "#323654");
+      px(2, -9, 2, 3, "#323654");
+      // Burgundy haori & dark hakama
+      px(-7, -4, 14, 14, "#1b1926");
+      px(-6, -3, 12, 8, "#612334");
+      px(-2, -3, 4, 8, "#252730");
+      px(-5, 5, 10, 5, "#383b47");
+      // Feet
+      px(-4, 10, 3, 2, "#f5d4c8");
+      px(1, 10, 3, 2, "#f5d4c8");
+      ctx.restore();
+    }
+
+    function createShipSpriteCanvas() {
+      const c = document.createElement("canvas");
+      c.width = 48; c.height = 72;
+      const ctx = c.getContext("2d");
+      ctx.imageSmoothingEnabled = false;
+      ctx.fillStyle = "#1f1814"; ctx.beginPath(); ctx.ellipse(24, 38, 14, 26, 0, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = "#6e472c"; ctx.beginPath(); ctx.ellipse(24, 38, 12, 24, 0, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = "#946442"; ctx.fillRect(16, 20, 16, 36);
+      ctx.fillStyle = "#f2eee1"; ctx.fillRect(10, 30, 28, 8);
+      ctx.fillStyle = "#d9d2bd"; ctx.fillRect(10, 36, 28, 3);
+      ctx.fillStyle = "#dc2626"; ctx.fillRect(23, 14, 9, 4);
+      return c;
+    }
+
+    // =========================================================================
+    // 5. SCENE TEXTURE BUNDLE (OPEN-GL BOTTOM-UP ALIGNED 1:1)
+    // =========================================================================
+    function createSceneTextureBundle(w, h, variant, customImage) {
+      const dfData = new Uint8Array(w * h * 4);
+      const shoreData = new Uint8Array(w * h * 4);
+
+      const bedCanvas = document.createElement("canvas");
+      bedCanvas.width = w; bedCanvas.height = h;
+      const bCtx = bedCanvas.getContext("2d");
+      bCtx.imageSmoothingEnabled = false;
+
+      const terrainCanvas = document.createElement("canvas");
+      terrainCanvas.width = w; terrainCanvas.height = h;
+      const tCtx = terrainCanvas.getContext("2d");
+      tCtx.imageSmoothingEnabled = false;
+      tCtx.clearRect(0, 0, w, h);
+
+      const aboveCanvas = document.createElement("canvas");
+      aboveCanvas.width = w; aboveCanvas.height = h;
+      const aCtx = aboveCanvas.getContext("2d");
+      aCtx.imageSmoothingEnabled = false;
+      aCtx.clearRect(0, 0, w, h);
+
+      const setDF = (x, y, depth, fx, fy, obs) => {
+        const glY = h - 1 - y;
+        const idx = (glY * w + x) * 4;
+        dfData[idx] = Math.round(clamp01(depth) * 255);
+        dfData[idx + 1] = Math.round(clamp01(fx * 0.5 + 0.5) * 255);
+        dfData[idx + 2] = Math.round(clamp01(fy * 0.5 + 0.5) * 255);
+        dfData[idx + 3] = Math.round(clamp01(obs) * 255);
+      };
+
+      const setShore = (x, y, elev, mob, rockDist, isLand) => {
+        const glY = h - 1 - y;
+        const idx = (glY * w + x) * 4;
+        shoreData[idx] = Math.round(clamp01(elev * 0.5 + 0.5) * 255);
+        shoreData[idx + 1] = Math.round(clamp01(mob) * 255);
+        shoreData[idx + 2] = Math.round(clamp01(rockDist) * 255);
+        shoreData[idx + 3] = Math.round(clamp01(isLand) * 255);
+      };
+
+      bCtx.fillStyle = "#586058";
+      bCtx.fillRect(0, 0, w, h);
+      for (let i = 0; i < Math.round(w * h * 0.02); i++) {
+        const rx = Math.floor(hash2D(i * 1.7, 3.1) * w);
+        const ry = Math.floor(hash2D(i * 2.3, 9.7) * h);
+        const sz = 1 + Math.floor(hash2D(i, 11.1) * 3);
+        const tint = hash2D(i, 5.5);
+        bCtx.fillStyle = tint > 0.66 ? "#8e8c76" : tint > 0.33 ? "#5f6659" : "#3a4542";
+        bCtx.fillRect(rx, ry, sz + 1, sz);
+      }
+
+      if (customImage) {
+        const tmpC = document.createElement("canvas");
+        tmpC.width = w; tmpC.height = h;
+        const tmpCtx = tmpC.getContext("2d", { willReadFrequently: true });
+        tmpCtx.drawImage(customImage, 0, 0, w, h);
+        const imgD = tmpCtx.getImageData(0, 0, w, h);
+        const pxData = imgD.data;
+        const waterMask = new Uint8Array(w * h);
+
+        for (let y = 0; y < h; y++) {
+          for (let x = 0; x < w; x++) {
+            const pIdx = (y * w + x) * 4;
+            const r = pxData[pIdx] / 255, g = pxData[pIdx + 1] / 255, b = pxData[pIdx + 2] / 255;
+            const isBlueTeal = (b > r + 0.05 && g > r - 0.03) || (g > r + 0.09 && b > r + 0.04);
+            const isDeepWater = (r + g + b) < 0.72 && b >= r;
+            if (isBlueTeal || isDeepWater) waterMask[y * w + x] = 1;
+          }
+        }
+
+        const outTerrain = tCtx.createImageData(w, h);
+        const outAbove = aCtx.createImageData(w, h);
+        for (let y = 0; y < h; y++) {
+          for (let x = 0; x < w; x++) {
+            const i = y * w + x;
+            const pIdx = i * 4;
+            if (waterMask[i] === 0) {
+              outTerrain.data[pIdx] = pxData[pIdx];
+              outTerrain.data[pIdx + 1] = pxData[pIdx + 1];
+              outTerrain.data[pIdx + 2] = pxData[pIdx + 2];
+              outTerrain.data[pIdx + 3] = 255;
+              let minDW = 10;
+              for (let dy = -5; dy <= 5; dy++) {
+                for (let dx = -5; dx <= 5; dx++) {
+                  const nx = x + dx, ny = y + dy;
+                  if (nx >= 0 && nx < w && ny >= 0 && ny < h && waterMask[ny * w + nx] === 1) {
+                    const dd = Math.sqrt(dx * dx + dy * dy);
+                    if (dd < minDW) minDW = dd;
+                  }
+                }
+              }
+              if (minDW > 2.2) {
+                outAbove.data[pIdx] = pxData[pIdx];
+                outAbove.data[pIdx + 1] = pxData[pIdx + 1];
+                outAbove.data[pIdx + 2] = pxData[pIdx + 2];
+                outAbove.data[pIdx + 3] = 255;
+              }
+              setDF(x, y, 0.0, 0.0, 0.0, 0.0);
+              setShore(x, y, clamp01(minDW / 6.0), minDW <= 4.5 ? 0.58 : 0.0, minDW <= 2.5 ? 0.5 : 0.0, 1.0);
+            } else {
+              let minD = 12;
+              for (let dy = -6; dy <= 6; dy += 2) {
+                for (let dx = -6; dx <= 6; dx += 2) {
+                  const nx = x + dx, ny = y + dy;
+                  if (nx >= 0 && nx < w && ny >= 0 && ny < h && waterMask[ny * w + nx] === 0) {
+                    const dd = Math.sqrt(dx * dx + dy * dy);
+                    if (dd < minD) minD = dd;
+                  }
+                }
+              }
+              const d = clamp01(0.16 + (minD / 8) * 0.80);
+              const obs = minD < 4 ? (1.0 - minD / 4) * 0.9 : 0.0;
+              setDF(x, y, d, 0.85, -0.35, obs);
+              setShore(x, y, -clamp01(minD / 7.5), 0.72, obs, 0.0);
+            }
+          }
+        }
+        tCtx.putImageData(outTerrain, 0, 0);
+        aCtx.putImageData(outAbove, 0, 0);
+      } else if (variant === "river") {
+        const stones = [
+          { x: w * 0.22, y: h * 0.56, rx: w * 0.09, ry: h * 0.042 },
+          { x: w * 0.50, y: h * 0.57, rx: w * 0.055, ry: h * 0.025 },
+          { x: w * 0.67, y: h * 0.72, rx: w * 0.036, ry: h * 0.020 },
+          { x: w * 0.86, y: h * 0.79, rx: w * 0.048, ry: h * 0.026 }
+        ];
+        for (let y = 0; y < h; y++) {
+          const ny = y / h;
+          for (let x = 0; x < w; x++) {
+            const nx = x / w;
+            const n = valueNoise2D(nx * 7.5, ny * 8.5) * 0.06;
+            const center = 0.62 + (nx - 0.5) * 0.26 + Math.sin(nx * 5.2) * 0.05 + n;
+            const halfW = 0.175 + Math.sin(nx * 3.8 + 1.0) * 0.025;
+            const dist = Math.abs(ny - center) / halfW;
+            const isWater = dist < 1.0;
+            const elev = Math.max(-1.0, Math.min(1.0, (dist - 1.0) * 1.45));
+            const mob = dist < 1.28 ? 0.95 : 0.0;
+
+            if (dist >= 0.82) {
+              const isSand = dist < 1.18;
+              const isPath = Math.abs(nx - (0.36 + ny * 0.16)) < 0.11 && ny < center;
+              const grain = hash2D(x * 0.7, y * 0.7);
+              tCtx.fillStyle = isSand ? (grain > 0.5 ? "#c2aa7c" : "#ad9468") : isPath ? (grain > 0.5 ? "#9c7b59" : "#8c6d4f") : (grain > 0.6 ? "#7d8b4f" : grain > 0.25 ? "#697642" : "#566335");
+              tCtx.fillRect(x, y, 1, 1);
+            }
+
+            if (!isWater) {
+              setDF(x, y, 0.0, 0.0, 0.0, 0.0);
+              setShore(x, y, elev, mob, 0.0, 1.0);
+            } else {
+              const depth = clamp01(Math.pow(1.0 - dist, 0.65));
+              let fx = 0.88, fy = -0.28, obs = 0.0, rDist = 0.0;
+              for (const s of stones) {
+                const dx = (x - s.x) / (s.rx * 1.15);
+                const dy = (y - s.y) / (s.ry * 1.15);
+                const sd = Math.sqrt(dx * dx + dy * dy);
+                if (sd < 2.2) rDist = Math.max(rDist, clamp01(1.0 - Math.max(0.0, sd - 0.85) / 1.35));
+                if (sd < 1.95) {
+                  obs = Math.max(obs, clamp01(1.0 - Math.max(0.0, sd - 0.65) / 1.3));
+                  if (dx > 0.1) fx += 0.25;
+                  fy += (dy > 0 ? 0.45 : -0.45) * (1.0 - sd / 1.95);
+                }
+              }
+              setDF(x, y, depth, fx, fy, obs);
+              setShore(x, y, elev, mob, rDist, 0.0);
+            }
+          }
+        }
+        stones.forEach((s) => drawPixelRock(aCtx, s.x, s.y, s.rx, s.ry, "#877f70", "#59534b", "#b5ab98"));
+        drawOakTree(aCtx, w * 0.72, h * 0.34, "#4b5932", "#788547", "#a6ad61");
+        drawPixelRock(aCtx, w * 0.78, h * 0.43, w * 0.09, h * 0.04, "#7a7368", "#4d4942", "#aba294");
+        drawChibiHero(aCtx, w * 0.49, h * 0.405, (w / 200) * 1.15);
+      } else if (variant === "lake") {
+        const islet = { x: w * 0.32, y: h * 0.64, rx: w * 0.12, ry: h * 0.06 };
+        const px = Math.floor(w * 0.44), py = Math.floor(h * 0.16), pw = Math.floor(w * 0.12), ph = Math.floor(h * 0.22);
+        for (let y = 0; y < h; y++) {
+          const ny = y / h;
+          for (let x = 0; x < w; x++) {
+            const nx = x / w;
+            const n = valueNoise2D(nx * 6.0, ny * 6.0) * 0.05;
+            const r = Math.hypot((nx - 0.5) / 0.44, (ny - 0.58) / 0.36) + n;
+            const isWater = r < 1.0;
+            const elev = Math.max(-1.0, Math.min(1.0, (r - 1.0) * 1.8));
+            const mob = r < 1.24 ? 0.92 : 0.0;
+            if (r >= 0.84) {
+              const g = hash2D(x * 0.8, y * 0.8);
+              tCtx.fillStyle = r < 1.13 ? (g > 0.5 ? "#c9b385" : "#b0996c") : (g > 0.55 ? "#697d45" : "#516134");
+              tCtx.fillRect(x, y, 1, 1);
+            }
+            if (!isWater) {
+              setDF(x, y, 0.0, 0.0, 0.0, 0.0);
+              setShore(x, y, elev, mob, 0.0, 1.0);
+            } else {
+              const id = Math.hypot((x - islet.x) / (islet.rx * 1.12), (y - islet.y) / (islet.ry * 1.12));
+              let rDist = id < 2.1 ? clamp01(1.0 - Math.max(0.0, id - 0.85) / 1.25) : 0.0;
+              if (y >= py && y <= py + ph + 8) {
+                const pd = Math.max(0, Math.max(px - x, x - (px + pw)));
+                if (pd < 8) rDist = Math.max(rDist, 1.0 - pd / 8);
+              }
+              const obs = id < 1.8 ? clamp01(1.0 - Math.max(0.0, id - 0.55) / 1.25) : 0.0;
+              setDF(x, y, clamp01((1.0 - r) * 1.25), -(ny - 0.58) * 1.4, (nx - 0.5) * 1.4, obs);
+              setShore(x, y, elev, mob, rDist, 0.0);
+            }
+          }
+        }
+        aCtx.fillStyle = "#3b2618"; aCtx.fillRect(px - 1, py, pw + 2, ph + 1);
+        aCtx.fillStyle = "#85593a"; aCtx.fillRect(px, py, pw, ph);
+        aCtx.fillStyle = "#5c3b24"; for (let yy = py; yy < py + ph; yy += 4) aCtx.fillRect(px, yy, pw, 1);
+        drawPixelRock(aCtx, islet.x, islet.y, islet.rx, islet.ry, "#6d854b", "#465930", "#95ad6b");
+        drawOakTree(aCtx, w * 0.18, h * 0.24, "#4b5932", "#788547", "#a6ad61");
+        drawOakTree(aCtx, w * 0.82, h * 0.28, "#4b5932", "#788547", "#a6ad61");
+        drawChibiHero(aCtx, w * 0.5, h * 0.36, (w / 200) * 1.1);
+      } else if (variant === "fall_ground") {
+        const pRocks = [
+          { x: w * 0.24, y: h * 0.84, rx: w * 0.075, ry: h * 0.036 },
+          { x: w * 0.76, y: h * 0.82, rx: w * 0.08, ry: h * 0.04 }
+        ];
+        for (let y = 0; y < h; y++) {
+          for (let x = 0; x < w; x++) {
+            const nx = x / w, ny = y / h;
+            const inTopStream = ny <= 0.22 && Math.abs(nx - 0.5) < 0.14;
+            const inCascade = ny > 0.22 && ny <= 0.69 && Math.abs(nx - 0.5) < 0.135;
+            const pDist = Math.hypot((nx - 0.5) / 0.48, (ny - 0.82) / 0.2);
+            const inPool = ny > 0.66 && pDist < 1.0;
+
+            if (inTopStream || inCascade) {
+              setDF(x, y, 0.72, 0.0, -1.0, inCascade ? 0.18 : 0.0);
+              setShore(x, y, inCascade ? -0.8 : Math.max(-1.0, (Math.abs(nx - 0.5) - 0.14) * 5.0), inCascade ? 0.0 : 0.55, 0.0, 0.0);
+            } else if (inPool) {
+              const obs = (Math.abs(nx - 0.5) < 0.18 && ny < 0.76) ? 0.85 : 0.0;
+              let rDist = 0.0;
+              for (const pr of pRocks) {
+                const sd = Math.hypot((x - pr.x) / (pr.rx * 1.15), (y - pr.y) / (pr.ry * 1.15));
+                if (sd < 2.2) rDist = Math.max(rDist, clamp01(1.0 - Math.max(0.0, sd - 0.8) / 1.4));
+              }
+              if (pDist >= 0.82) {
+                const g = hash2D(x * 0.9, y * 0.9);
+                tCtx.fillStyle = g > 0.5 ? "#7a8552" : "#5e693c";
+                tCtx.fillRect(x, y, 1, 1);
+              }
+              setDF(x, y, clamp01(1.0 - pDist * 0.85), (nx - 0.5) * 1.2, -0.8, obs);
+              setShore(x, y, Math.max(-1.0, (pDist - 1.0) * 1.6), 0.90, rDist, 0.0);
+            } else {
+              const g = hash2D(x * 0.9, y * 0.9);
+              if (ny > 0.21 && ny < 0.69) {
+                const band = Math.floor(ny * 20) % 2 === 0;
+                aCtx.fillStyle = band ? (g > 0.5 ? "#57524a" : "#4a453e") : (g > 0.5 ? "#69635a" : "#423d37");
+                aCtx.fillRect(x, y, 1, 1);
+                setShore(x, y, 1.0, 0.0, 0.0, 1.0);
+              } else {
+                tCtx.fillStyle = g > 0.5 ? "#6e7d47" : "#5a6839";
+                tCtx.fillRect(x, y, 1, 1);
+                const mob = ny > 0.66 ? (pDist < 1.25 ? 0.90 : 0.0) : (Math.abs(nx - 0.5) < 0.22 ? 0.65 : 0.0);
+                const e = ny > 0.66 ? Math.min(1.0, (pDist - 1.0) * 1.6) : Math.min(1.0, (Math.abs(nx - 0.5) - 0.14) * 5.0);
+                setShore(x, y, e, mob, 0.0, 1.0);
+              }
+              setDF(x, y, 0.0, 0.0, 0.0, 0.0);
+            }
+          }
+        }
+        pRocks.forEach((pr) => drawPixelRock(aCtx, pr.x, pr.y, pr.rx, pr.ry, "#78736a", "#4a4640", "#a69e90"));
+        drawOakTree(aCtx, w * 0.18, h * 0.16, "#4b5932", "#788547", "#a6ad61");
+        drawOakTree(aCtx, w * 0.84, h * 0.18, "#4b5932", "#788547", "#a6ad61");
+      } else if (variant === "fall_sky") {
+        for (let y = 0; y < h; y++) {
+          for (let x = 0; x < w; x++) {
+            const nx = x / w, ny = y / h;
+            const inTopStream = ny >= 0.06 && ny <= 0.30 && Math.abs(nx - 0.5) < 0.14;
+            const inCascade = ny > 0.30 && ny <= 0.98 && Math.abs(nx - 0.5) < (0.14 + Math.max(0, ny - 0.55) * 0.55);
+            const inMistBase = ny > 0.62;
+            const onIslandTop = Math.hypot((nx - 0.5) / 0.44, (ny - 0.22) / 0.16) < 1.0 && !inTopStream;
+            const onIslandRock = ny >= 0.26 && ny < 0.44 && Math.abs(nx - 0.5) < (0.42 - (ny - 0.26) * 1.4) && !inCascade;
+
+            if (inTopStream || inCascade || inMistBase) {
+              const d = inMistBase ? clamp01(1.0 - (ny - 0.62) / 0.42) * 0.65 + 0.2 : 0.78;
+              setDF(x, y, d, 0.0, -1.0, inCascade && ny > 0.55 ? 0.35 : 0.0);
+              setShore(x, y, -d, 0.0, 0.0, 0.0);
+            } else if (onIslandTop) {
+              const g = hash2D(x * 0.8, y * 0.8);
+              tCtx.fillStyle = g > 0.5 ? "#7a8c4e" : "#5e6e3c";
+              tCtx.fillRect(x, y, 1, 1);
+              setDF(x, y, 0.0, 0.0, 0.0, 0.0);
+              setShore(x, y, Math.min(1.0, Math.abs(nx - 0.5) * 3.0), Math.abs(nx - 0.5) < 0.22 && ny < 0.30 ? 0.65 : 0.0, 0.0, 1.0);
+            } else if (onIslandRock) {
+              const g = hash2D(x * 0.9, y * 0.9);
+              aCtx.fillStyle = g > 0.5 ? "#6b655c" : "#4a453e";
+              aCtx.fillRect(x, y, 1, 1);
+              setDF(x, y, 0.0, 0.0, 0.0, 0.0);
+              setShore(x, y, 1.0, 0.0, 0.0, 1.0);
+            } else {
+              setDF(x, y, 0.0, 0.0, 0.0, 0.0);
+              setShore(x, y, 1.0, 0.0, 0.0, 0.0);
+            }
+          }
+        }
+        drawOakTree(aCtx, w * 0.24, h * 0.18, "#4b5932", "#788547", "#a6ad61");
+        drawChibiHero(aCtx, w * 0.72, h * 0.22, (w / 200) * 1.05);
+      } else if (variant === "ocean_ship") {
+        for (let y = 0; y < h; y++) {
+          for (let x = 0; x < w; x++) {
+            setDF(x, y, clamp01(0.55 + Math.sin((x / w) * 4.0) * 0.12 + (y / h) * 0.3), 0.15, -0.95, 0.0);
+            setShore(x, y, -1.0, 0.0, 0.0, 0.0);
+          }
+        }
+      } else if (variant === "ocean_beach") {
+        for (let y = 0; y < h; y++) {
+          const ny = y / h;
+          for (let x = 0; x < w; x++) {
+            const nx = x / w;
+            const shore = 0.36 + Math.sin(nx * 4.6) * 0.045 + valueNoise2D(nx * 6, ny * 6) * 0.03;
+            const elev = Math.max(-1.0, Math.min(1.0, (shore - ny) / 0.22));
+            const mob = ny < shore + 0.22 ? 1.0 : 0.0;
+            if (ny < shore + 0.16) {
+              const g = hash2D(x * 0.7, y * 0.7);
+              tCtx.fillStyle = ny > shore - 0.04 ? (g > 0.5 ? "#bd9e6e" : "#a88b5d") : (g > 0.5 ? "#e3c98d" : "#d4b777");
+              tCtx.fillRect(x, y, 1, 1);
+            }
+            if (ny < shore) {
+              setDF(x, y, 0.0, 0.0, 0.0, 0.0);
+              setShore(x, y, elev, mob, 0.0, 1.0);
+            } else {
+              setDF(x, y, clamp01((ny - shore) / 0.55), 0.0, 0.9, 0.0);
+              setShore(x, y, elev, mob, 0.0, 0.0);
+            }
+          }
+        }
+        drawOakTree(aCtx, w * 0.2, h * 0.16, "#3b7537", "#5aa14a", "#8cc963");
+        drawOakTree(aCtx, w * 0.8, h * 0.13, "#3b7537", "#5aa14a", "#8cc963");
+        drawChibiHero(aCtx, w * 0.48, h * 0.23, (w / 200) * 1.1);
+      } else if (variant === "ocean_cliff") {
+        for (let y = 0; y < h; y++) {
+          const ny = y / h;
+          for (let x = 0; x < w; x++) {
+            const nx = x / w;
+            const edge = 0.33 + Math.sin(ny * 7.0) * 0.03 + valueNoise2D(nx * 8, ny * 8) * 0.04;
+            const elev = Math.max(-1.0, Math.min(1.0, (edge - nx) / 0.16));
+            const mob = (nx < edge + 0.12 && nx > edge - 0.10) ? 0.68 : 0.0;
+            if (nx < edge + 0.07) {
+              const g = hash2D(x * 0.85, y * 0.85);
+              const layer = nx < edge - 0.09 ? "#6b7d45" : (g > 0.5 ? "#696157" : "#4a433b");
+              tCtx.fillStyle = layer; tCtx.fillRect(x, y, 1, 1);
+              if (nx < edge - 0.09) { aCtx.fillStyle = layer; aCtx.fillRect(x, y, 1, 1); }
+            }
+            if (nx < edge) {
+              setDF(x, y, 0.0, 0.0, 0.0, 0.0);
+              setShore(x, y, elev, mob, 0.0, 1.0);
+            } else {
+              const obs = (nx - edge) < 0.09 ? clamp01(1.0 - (nx - edge) / 0.09) : 0.0;
+              setDF(x, y, clamp01(0.28 + (nx - edge) * 1.3), -0.85, -0.2, obs);
+              setShore(x, y, elev, mob, obs, 0.0);
+            }
+          }
+        }
+        drawOakTree(aCtx, w * 0.13, h * 0.25, "#4b5932", "#788547", "#a6ad61");
+        drawChibiHero(aCtx, w * 0.19, h * 0.52, (w / 200) * 1.1);
+      } else if (variant === "ocean_harbor") {
+        for (let y = 0; y < h; y++) {
+          const ny = y / h;
+          for (let x = 0; x < w; x++) {
+            const nx = x / w;
+            const quayEdge = 0.36;
+            const onPier = (Math.abs(nx - 0.28) < 0.06 || Math.abs(nx - 0.72) < 0.06) && ny >= quayEdge && ny < 0.62;
+            const elev = Math.max(-1.0, Math.min(1.0, (quayEdge - ny) / 0.14));
+            const mob = (ny > 0.29 && ny < 0.45) ? 0.64 : 0.0;
+            if (ny < 0.41) {
+              if (ny < 0.32) {
+                const tile = (Math.floor(x / 8) + Math.floor(y / 8)) % 2 === 0;
+                const hVal = hash2D(Math.floor(x / 8), Math.floor(y / 8));
+                tCtx.fillStyle = tile ? (hVal > 0.5 ? "#878177" : "#787269") : "#6b655c";
+              } else {
+                tCtx.fillStyle = (Math.floor(y) % 4 === 0 || Math.floor(x) % 8 === 0) ? "#3b3833" : "#59544d";
+              }
+              tCtx.fillRect(x, y, 1, 1);
+            }
+            if (onPier) {
+              aCtx.fillStyle = (Math.floor(y) % 4 === 0) ? "#4a301e" : "#805435";
+              aCtx.fillRect(x, y, 1, 1);
+            }
+            if (ny < quayEdge || onPier) {
+              setDF(x, y, 0.0, 0.0, 0.0, 0.0);
+              setShore(x, y, onPier ? 1.0 : elev, onPier ? 0.0 : mob, 0.0, 1.0);
+            } else {
+              let rDist = 0.0;
+              if (ny < 0.65) {
+                const pd = Math.min(Math.max(0, Math.abs(nx - 0.28) - 0.06), Math.max(0, Math.abs(nx - 0.72) - 0.06));
+                if (pd < 0.045) rDist = 1.0 - pd / 0.045;
+              }
+              setDF(x, y, clamp01(0.24 + (ny - quayEdge) * 1.15), 0.2, -0.3, 0.0);
+              setShore(x, y, elev, mob, rDist, 0.0);
+            }
+          }
+        }
+        [[0.10, "#dc2626"], [0.35, "#2563eb"], [0.58, "#059669"], [0.78, "#d97706"]].forEach(([sx, col]) => {
+          const x0 = Math.floor(w * sx), y0 = Math.floor(h * 0.14), sw = Math.floor(w * 0.14), sh = Math.floor(h * 0.11);
+          aCtx.fillStyle = "#1f1916"; aCtx.fillRect(x0 - 1, y0 - 1, sw + 2, sh + 2);
+          for (let i = 0; i < sw; i += 4) {
+            aCtx.fillStyle = (Math.floor(i / 4) % 2 === 0) ? col : "#fef3c7";
+            aCtx.fillRect(x0 + i, y0, 4, sh);
+          }
+        });
+        [0.16, 0.39, 0.63, 0.84].forEach((lx) => {
+          const cx = Math.floor(w * lx), cy = Math.floor(h * 0.31);
+          aCtx.fillStyle = "#ffdd78"; aCtx.fillRect(cx - 2, cy - 2, 4, 4);
+          aCtx.fillStyle = "#fff8d6"; aCtx.fillRect(cx - 1, cy - 1, 2, 2);
+        });
+        drawChibiHero(aCtx, w * 0.5, h * 0.29, (w / 200) * 1.1);
+      }
+
+      const depthFlowTex = new THREE.DataTexture(dfData, w, h, THREE.RGBAFormat);
+      depthFlowTex.flipY = false;
+      depthFlowTex.minFilter = depthFlowTex.magFilter = THREE.NearestFilter;
+      depthFlowTex.generateMipmaps = false; depthFlowTex.needsUpdate = true;
+
+      const shoreTex = new THREE.DataTexture(shoreData, w, h, THREE.RGBAFormat);
+      shoreTex.flipY = false;
+      shoreTex.minFilter = shoreTex.magFilter = THREE.NearestFilter;
+      shoreTex.generateMipmaps = false; shoreTex.needsUpdate = true;
+
+      const mkCanvasTex = (c) => {
+        const t = new THREE.CanvasTexture(c);
+        t.flipY = true;
+        t.minFilter = t.magFilter = THREE.NearestFilter;
+        t.generateMipmaps = false; t.needsUpdate = true;
+        return t;
+      };
+
+      return {
+        depthFlowTex, shoreTex,
+        bedTex: mkCanvasTex(bedCanvas),
+        terrainTex: mkCanvasTex(terrainCanvas),
+        aboveTex: mkCanvasTex(aboveCanvas)
+      };
+    }
+
+    // =========================================================================
+    // 6. THREE.JS PIPELINE
+    // =========================================================================
+    const canvasEl = document.getElementById("waterCanvas");
+    const renderer = new THREE.WebGLRenderer({ canvas: canvasEl, antialias: false, alpha: true, preserveDrawingBuffer: true });
+    renderer.setClearColor(0x090d16, 1);
+
+    const mainScene = new THREE.Scene();
+    const mainCamera = new THREE.OrthographicCamera(-1, 1, 1, -1, -10, 10);
+    const quad = new THREE.PlaneGeometry(2, 2);
+
+    const skyUniforms = {
+      uTime: { value: 0 },
+      uResolution: { value: new THREE.Vector2(200, 300) },
+      uShallowColor: { value: new THREE.Color(state.style.shallow) },
+      uDeepColor: { value: new THREE.Color(state.style.deep) },
+      uSceneMode: { value: 0 },
+      uRainIntensity: { value: 0 },
+      uLightningFlash: { value: 0 }
+    };
+
+    const weatherUniforms = {
+      uTime: { value: 0 },
+      uResolution: { value: new THREE.Vector2(200, 300) },
+      uRainIntensity: { value: 0 },
+      uWindStrength: { value: 0.2 },
+      uLightningFlash: { value: 0 }
+    };
+
+    const waterUniforms = {
+      uDepthFlowMap: { value: null },
+      uBedMap: { value: null },
+      uTerrainMap: { value: null },
+      uShoreMap: { value: null },
+      uAboveWaterMap: { value: null },
+      uResolution: { value: new THREE.Vector2(200, 300) },
+      uTime: { value: 0 },
+      uSceneMode: { value: 0 },
+      uDebugView: { value: 0 },
+      uShallowColor: { value: new THREE.Color(state.style.shallow) },
+      uMidColor: { value: new THREE.Color(state.style.mid) },
+      uDeepColor: { value: new THREE.Color(state.style.deep) },
+      uFoamColor: { value: new THREE.Color(state.style.foam) },
+      uQiColor: { value: new THREE.Color("#7df9ff") },
+      uCurseColor: { value: new THREE.Color("#a78bfa") },
+      uDepthScale: { value: state.depthScale },
+      uClarity: { value: state.clarity },
+      uToonBands: { value: state.toonBands },
+      uDitherEnabled: { value: 1.0 },
+      uDitherStrength: { value: 0.35 },
+      uFlowSpeed: { value: state.flowSpeed },
+      uFlowGlobalDir: { value: new THREE.Vector2(0.8, -0.3) },
+      uFlowTurbulence: { value: 0.55 },
+      uStreakIntensity: { value: state.streakIntensity },
+      uEddyStrength: { value: 0.55 },
+      uReflStrength: { value: state.reflStrength },
+      uReflDistort: { value: state.reflDistort },
+      uRippleDistortion: { value: state.rippleDistortion },
+      uRippleFreq: { value: 1.0 },
+      uRippleIntensity: { value: 0.75 },
+      uFoamIntensity: { value: state.foamIntensity },
+      uFoamDensity: { value: state.foamDensity },
+      uWakeLength: { value: state.wakeLength },
+      uCaustics: { value: state.caustics },
+      uCausticsSpeed: { value: 1.0 },
+      uGlintIntensity: { value: 0.65 },
+      uParticleDensity: { value: 0.45 },
+      uUnderwaterVisibility: { value: 0.85 },
+      uForestRibbon: { value: 0.0 },
+      uStarlight: { value: 0.0 },
+      uCausticWeb: { value: 0.0 },
+      uStoneRipples: { value: 0.55 },
+      uQiGlow: { value: 0.0 },
+      uCurseSmoke: { value: 0.0 },
+      uFallSpeed: { value: 1.0 },
+      uMistDensity: { value: 0.85 },
+      uSprayIntensity: { value: 0.8 },
+      uWaveHeight: { value: 0.55 },
+      uWaveFreq: { value: 1.0 },
+      uSwashIntensity: { value: 0.82 },
+      uSprayPower: { value: 0.75 },
+      uShipWake: { value: 0.9 },
+      uLanternGlow: { value: 0.85 },
+      uRainIntensity: { value: 0.0 },
+      uWindStrength: { value: 0.2 },
+      uLightningFlash: { value: 0.0 },
+      uShowReflections: { value: 1.0 },
+      uShowCaustics: { value: 1.0 },
+      uShowFoam: { value: 1.0 },
+      uShowUnderwater: { value: 1.0 },
+      uRip0: { value: state.ripples[0] },
+      uRip1: { value: state.ripples[1] },
+      uRip2: { value: state.ripples[2] },
+      uRip3: { value: state.ripples[3] },
+      uRip4: { value: state.ripples[4] },
+      uRip5: { value: state.ripples[5] }
+    };
+
+    const skyMat = new THREE.ShaderMaterial({ vertexShader: RIVER_WATER_VERTEX_SHADER, fragmentShader: SKY_BACKDROP_FRAGMENT_SHADER, uniforms: skyUniforms, depthTest: false, depthWrite: false });
+    const skyMesh = new THREE.Mesh(quad, skyMat); skyMesh.position.z = -3; mainScene.add(skyMesh);
+
+    const bedMat = new THREE.MeshBasicMaterial({ transparent: false, depthTest: false, depthWrite: false });
+    const bedMesh = new THREE.Mesh(quad, bedMat); bedMesh.position.z = -2; mainScene.add(bedMesh);
+
+    const terrainMat = new THREE.MeshBasicMaterial({ transparent: true, depthTest: false, depthWrite: false });
+    const terrainMesh = new THREE.Mesh(quad, terrainMat); terrainMesh.position.z = -1; mainScene.add(terrainMesh);
+
+    const waterMat = new THREE.ShaderMaterial({ vertexShader: RIVER_WATER_VERTEX_SHADER, fragmentShader: RIVER_WATER_FRAGMENT_SHADER, uniforms: waterUniforms, transparent: true, depthTest: false, depthWrite: false });
+    const waterMesh = new THREE.Mesh(quad, waterMat); waterMesh.position.z = 0; mainScene.add(waterMesh);
+
+    const entityGroup = new THREE.Group(); entityGroup.position.z = 1; mainScene.add(entityGroup);
+
+    const aboveMat = new THREE.MeshBasicMaterial({ transparent: true, depthTest: false, depthWrite: false });
+    const aboveMesh = new THREE.Mesh(quad, aboveMat); aboveMesh.position.z = 2; mainScene.add(aboveMesh);
+
+    const weatherMat = new THREE.ShaderMaterial({ vertexShader: RIVER_WATER_VERTEX_SHADER, fragmentShader: WEATHER_OVERLAY_FRAGMENT_SHADER, uniforms: weatherUniforms, transparent: true, depthTest: false, depthWrite: false });
+    const weatherMesh = new THREE.Mesh(quad, weatherMat); weatherMesh.position.z = 3; mainScene.add(weatherMesh);
+
+    let activeTexBundle = null;
+    let shipMesh = null;
+
+    function clearEntities() {
+      while (entityGroup.children.length > 0) {
+        const obj = entityGroup.children[0];
+        if (obj.geometry) obj.geometry.dispose();
+        if (obj.material) {
+          if (obj.material.map) obj.material.map.dispose();
+          obj.material.dispose();
+        }
+        entityGroup.remove(obj);
+      }
+      shipMesh = null;
+    }
+
+    function rebuildScene() {
+      const w = Math.max(120, Math.round(state.pixelWidth));
+      const h = Math.round(w * 1.5);
+      renderer.setSize(w, h, false);
+
+      if (activeTexBundle) {
+        activeTexBundle.depthFlowTex.dispose();
+        activeTexBundle.shoreTex.dispose();
+        activeTexBundle.bedTex.dispose();
+        activeTexBundle.terrainTex.dispose();
+        activeTexBundle.aboveTex.dispose();
+      }
+      activeTexBundle = createSceneTextureBundle(w, h, state.sceneVariant, state.customImage);
+
+      waterUniforms.uDepthFlowMap.value = activeTexBundle.depthFlowTex;
+      waterUniforms.uShoreMap.value = activeTexBundle.shoreTex;
+      waterUniforms.uBedMap.value = activeTexBundle.bedTex;
+      waterUniforms.uTerrainMap.value = activeTexBundle.terrainTex;
+      waterUniforms.uAboveWaterMap.value = activeTexBundle.aboveTex;
+      waterUniforms.uResolution.value.set(w, h);
+      skyUniforms.uResolution.value.set(w, h);
+      weatherUniforms.uResolution.value.set(w, h);
+
+      bedMat.map = activeTexBundle.bedTex; bedMat.needsUpdate = true;
+      terrainMat.map = activeTexBundle.terrainTex; terrainMat.needsUpdate = true;
+      aboveMat.map = activeTexBundle.aboveTex; aboveMat.needsUpdate = true;
+
+      clearEntities();
+      if (state.sceneVariant === "ocean_ship") {
+        const sTex = new THREE.CanvasTexture(createShipSpriteCanvas());
+        sTex.minFilter = sTex.magFilter = THREE.NearestFilter;
+        shipMesh = new THREE.Mesh(
+          new THREE.PlaneGeometry(0.42, 0.42),
+          new THREE.MeshBasicMaterial({ map: sTex, transparent: true, depthTest: false })
+        );
+        shipMesh.position.set(0, 0.04, 0);
+        entityGroup.add(shipMesh);
+      }
+
+      document.getElementById("activeResBadge").textContent = `${w}×${h}px`;
+    }
+
+    // =========================================================================
+    // 7. UI BINDINGS & PRESET APPLICATION
+    // =========================================================================
+    function syncUniforms() {
+      const s = state.style;
+      const mode = SCENE_META[state.sceneVariant].mode;
+      waterUniforms.uSceneMode.value = mode;
+      skyUniforms.uSceneMode.value = mode;
+      waterUniforms.uDebugView.value = state.debugView;
+      waterUniforms.uShallowColor.value.set(s.shallow);
+      waterUniforms.uMidColor.value.set(s.mid);
+      waterUniforms.uDeepColor.value.set(s.deep);
+      waterUniforms.uFoamColor.value.set(s.foam);
+      waterUniforms.uQiColor.value.set(s.qiColor || "#7df9ff");
+      waterUniforms.uCurseColor.value.set(s.curseColor || "#a78bfa");
+      skyUniforms.uShallowColor.value.set(s.shallow);
+      skyUniforms.uDeepColor.value.set(s.deep);
+
+      waterUniforms.uDepthScale.value = state.depthScale;
+      waterUniforms.uClarity.value = state.clarity;
+      waterUniforms.uToonBands.value = state.toonBands;
+      waterUniforms.uFlowSpeed.value = state.flowSpeed;
+      waterUniforms.uStreakIntensity.value = state.streakIntensity;
+      waterUniforms.uReflStrength.value = state.reflStrength;
+      waterUniforms.uReflDistort.value = state.reflDistort;
+      waterUniforms.uRippleDistortion.value = state.reflDistort;
+      waterUniforms.uFoamIntensity.value = state.foamIntensity;
+      waterUniforms.uWakeLength.value = state.wakeLength;
+      waterUniforms.uCaustics.value = state.caustics;
+      waterUniforms.uWaveHeight.value = state.waveHeight;
+      waterUniforms.uWaveFreq.value = state.waveFreq;
+      waterUniforms.uSwashIntensity.value = state.swashIntensity;
+      waterUniforms.uSprayPower.value = state.sprayPower;
+      waterUniforms.uLanternGlow.value = state.lanternGlow;
+      waterUniforms.uRainIntensity.value = state.rainIntensity;
+      waterUniforms.uWindStrength.value = state.windStrength;
+      skyUniforms.uRainIntensity.value = state.rainIntensity;
+      weatherUniforms.uRainIntensity.value = state.rainIntensity;
+      weatherUniforms.uWindStrength.value = state.windStrength;
+      waterUniforms.uForestRibbon.value = state.forestRibbon;
+      waterUniforms.uStarlight.value = state.starlight;
+      waterUniforms.uCausticWeb.value = state.causticWeb;
+      waterUniforms.uStoneRipples.value = state.stoneRipples;
+      waterUniforms.uQiGlow.value = state.qiGlow;
+      waterUniforms.uCurseSmoke.value = state.curseSmoke;
+      waterUniforms.uFallSpeed.value = state.fallSpeed;
+      waterUniforms.uMistDensity.value = state.mistDensity;
+      waterUniforms.uShowReflections.value = state.showReflections ? 1.0 : 0.0;
+      waterUniforms.uShowCaustics.value = state.showCaustics ? 1.0 : 0.0;
+      waterUniforms.uShowFoam.value = state.showFoam ? 1.0 : 0.0;
+      waterUniforms.uShowUnderwater.value = state.showUnderwater ? 1.0 : 0.0;
+
+      document.getElementById("activeCat").textContent = s.cat;
+      document.getElementById("activeTitle").textContent = `${s.code}. ${s.name}`;
+      document.getElementById("activeDesc").textContent = s.desc;
+      document.getElementById("activePaletteBar").style.background = `linear-gradient(90deg, ${s.foam}, ${s.shallow}, ${s.mid}, ${s.deep})`;
+    }
+
+    function applySliderUI(id, valId, val, dec = 2) {
+      document.getElementById(id).value = val;
+      document.getElementById(valId).textContent = Number(val).toFixed(dec);
+    }
+
+    function applyStylePreset(styleObj) {
+      state.style = styleObj;
+      state.pixelWidth = styleObj.pixelWidth || 200;
+      state.depthScale = styleObj.depthScale;
+      state.clarity = styleObj.clarity;
+      state.toonBands = styleObj.toonBands;
+      state.flowSpeed = styleObj.flowSpeed;
+      state.streakIntensity = styleObj.streakIntensity;
+      state.reflStrength = styleObj.reflStrength;
+      state.reflDistort = styleObj.reflDistort;
+      state.rippleDistortion = styleObj.reflDistort;
+      state.foamIntensity = styleObj.foamIntensity;
+      state.wakeLength = styleObj.wakeLength;
+      state.caustics = styleObj.caustics;
+      state.forestRibbon = styleObj.forestRibbon || 0.0;
+      state.starlight = styleObj.starlight || 0.0;
+      state.causticWeb = styleObj.causticWeb || 0.0;
+      state.stoneRipples = styleObj.stoneRipples !== undefined ? styleObj.stoneRipples : 0.55;
+      state.qiGlow = styleObj.qiGlow || 0.0;
+      state.curseSmoke = styleObj.curseSmoke || 0.0;
+
+      applySliderUI("rngPixelWidth", "valPixelWidth", state.pixelWidth, 0);
+      applySliderUI("rngDepthScale", "valDepthScale", state.depthScale, 2);
+      applySliderUI("rngClarity", "valClarity", state.clarity, 2);
+      applySliderUI("rngToonBands", "valToonBands", state.toonBands, 0);
+      applySliderUI("rngFlowSpeed", "valFlowSpeed", state.flowSpeed, 2);
+      applySliderUI("rngStreakInt", "valStreakInt", state.streakIntensity, 2);
+      applySliderUI("rngReflStr", "valReflStr", state.reflStrength, 2);
+      applySliderUI("rngReflDistort", "valReflDistort", state.reflDistort, 2);
+      applySliderUI("rngFoamInt", "valFoamInt", state.foamIntensity, 2);
+      applySliderUI("rngWakeLen", "valWakeLen", state.wakeLength, 2);
+      applySliderUI("rngCaustics", "valCaustics", state.caustics, 2);
+      applySliderUI("rngForestRibbon", "valForestRibbon", state.forestRibbon, 2);
+      applySliderUI("rngStarlight", "valStarlight", state.starlight, 2);
+      applySliderUI("rngCausticWeb", "valCausticWeb", state.causticWeb, 2);
+      applySliderUI("rngQiGlow", "valQiGlow", state.qiGlow, 2);
+      applySliderUI("rngCurseSmoke", "valCurseSmoke", state.curseSmoke, 2);
+
+      document.querySelectorAll(".style-item").forEach((el) => {
+        el.dataset.active = el.dataset.code === styleObj.code ? "true" : "false";
+      });
+      syncUniforms();
+      rebuildScene();
+    }
+
+    function renderStyleList(filter = "") {
+      const box = document.getElementById("styleList");
+      const q = filter.trim().toLowerCase();
+      const filtered = STYLES.filter((s) => `${s.code} ${s.name} ${s.cat} ${s.desc}`.toLowerCase().includes(q));
+      box.innerHTML = filtered.map((s) => `
+        <button class="style-item" data-code="${s.code}" data-active="${s.code === state.style.code}">
+          <div style="display:flex;justify-content:space-between;align-items:center;width:100%;">
+            <span style="font-size:11px;font-weight:700;">${s.code}. ${s.name}</span>
+            <span style="font-size:9px;color:#94a3b8;">${s.cat}</span>
+          </div>
+          <div class="swatch-bar" style="background:linear-gradient(90deg, ${s.foam}, ${s.shallow}, ${s.mid}, ${s.deep});"></div>
+        </button>
+      `).join("");
+      box.querySelectorAll(".style-item").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          const found = STYLES.find((x) => x.code === btn.dataset.code);
+          if (found) applyStylePreset(found);
+        });
+      });
+    }
+
+    const sliderBindings = [
+      ["rngPixelWidth", "valPixelWidth", "pixelWidth", 0, true],
+      ["rngDepthScale", "valDepthScale", "depthScale", 2],
+      ["rngClarity", "valClarity", "clarity", 2],
+      ["rngToonBands", "valToonBands", "toonBands", 0],
+      ["rngFlowSpeed", "valFlowSpeed", "flowSpeed", 2],
+      ["rngStreakInt", "valStreakInt", "streakIntensity", 2],
+      ["rngReflStr", "valReflStr", "reflStrength", 2],
+      ["rngReflDistort", "valReflDistort", "reflDistort", 2],
+      ["rngFoamInt", "valFoamInt", "foamIntensity", 2],
+      ["rngWakeLen", "valWakeLen", "wakeLength", 2],
+      ["rngCaustics", "valCaustics", "caustics", 2],
+      ["rngWaveHeight", "valWaveHeight", "waveHeight", 2],
+      ["rngWaveFreq", "valWaveFreq", "waveFreq", 2],
+      ["rngSwashInt", "valSwashInt", "swashIntensity", 2],
+      ["rngSprayPower", "valSprayPower", "sprayPower", 2],
+      ["rngLanternGlow", "valLanternGlow", "lanternGlow", 2],
+      ["rngRainInt", "valRainInt", "rainIntensity", 2],
+      ["rngWindStr", "valWindStr", "windStrength", 2],
+      ["rngLightning", "valLightning", "lightningIntensity", 2],
+      ["rngForestRibbon", "valForestRibbon", "forestRibbon", 2],
+      ["rngStarlight", "valStarlight", "starlight", 2],
+      ["rngCausticWeb", "valCausticWeb", "causticWeb", 2],
+      ["rngQiGlow", "valQiGlow", "qiGlow", 2],
+      ["rngCurseSmoke", "valCurseSmoke", "curseSmoke", 2],
+      ["rngFallSpeed", "valFallSpeed", "fallSpeed", 2],
+      ["rngMistDensity", "valMistDensity", "mistDensity", 2]
+    ];
+    sliderBindings.forEach(([id, valId, key, dec, needsRebuild]) => {
+      document.getElementById(id).addEventListener("input", (e) => {
+        const v = Number(e.target.value);
+        state[key] = v;
+        if (key === "reflDistort") state.rippleDistortion = v;
+        document.getElementById(valId).textContent = v.toFixed(dec);
+        syncUniforms();
+        if (needsRebuild) rebuildScene();
+      });
+    });
+
+    ["chkReflect", "chkCaustics", "chkFoam", "chkUnder"].forEach((id) => {
+      document.getElementById(id).addEventListener("change", () => {
+        state.showReflections = document.getElementById("chkReflect").checked;
+        state.showCaustics = document.getElementById("chkCaustics").checked;
+        state.showFoam = document.getElementById("chkFoam").checked;
+        state.showUnderwater = document.getElementById("chkUnder").checked;
+        syncUniforms();
+      });
+    });
+
+    document.getElementById("selDebugView").addEventListener("change", (e) => {
+      state.debugView = Number(e.target.value);
+      syncUniforms();
+    });
+
+    document.querySelectorAll(".scene-variant-btn").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        state.sceneVariant = btn.dataset.variant;
+        document.querySelectorAll(".scene-variant-btn").forEach((b) => {
+          b.dataset.active = b.dataset.variant === state.sceneVariant ? "true" : "false";
+        });
+        document.getElementById("activeSceneDesc").textContent = SCENE_META[state.sceneVariant].desc;
+        syncUniforms();
+        rebuildScene();
+      });
+    });
+
+    document.querySelectorAll(".weather-variant-btn").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        const wKey = btn.dataset.weather;
+        state.weatherMode = wKey;
+        const wp = WEATHER_PRESETS[wKey];
+        state.rainIntensity = wp.rainIntensity;
+        state.windStrength = wp.windStrength;
+        state.lightningIntensity = wp.lightningIntensity;
+        state.waveHeight = wp.waveHeight;
+        applySliderUI("rngRainInt", "valRainInt", wp.rainIntensity, 2);
+        applySliderUI("rngWindStr", "valWindStr", wp.windStrength, 2);
+        applySliderUI("rngLightning", "valLightning", wp.lightningIntensity, 2);
+        applySliderUI("rngWaveHeight", "valWaveHeight", wp.waveHeight, 2);
+        document.querySelectorAll(".weather-variant-btn").forEach((b) => {
+          b.dataset.active = b.dataset.weather === wKey ? "true" : "false";
+        });
+        document.getElementById("activeWeatherLabel").textContent = wp.label;
+        syncUniforms();
+      });
+    });
+
+    document.getElementById("inpSearch").addEventListener("input", (e) => renderStyleList(e.target.value));
+    document.getElementById("btnTogglePlay").addEventListener("click", (e) => {
+      state.playing = !state.playing;
+      e.target.textContent = state.playing ? "Pause" : "Play";
+    });
+    document.getElementById("btnBuiltinScene").addEventListener("click", () => {
+      state.customImage = null;
+      rebuildScene();
+    });
+    document.getElementById("btnUploadScene").addEventListener("click", () => document.getElementById("fileScreenshot").click());
+    document.getElementById("fileScreenshot").addEventListener("change", (e) => {
+      const f = e.target.files?.[0];
+      if (!f) return;
+      const r = new FileReader();
+      r.onload = (ev) => {
+        const img = new Image();
+        img.onload = () => { state.customImage = img; rebuildScene(); };
+        img.src = ev.target.result;
+      };
+      r.readAsDataURL(f);
+    });
+
+    canvasEl.addEventListener("pointerdown", (e) => {
+      const rect = canvasEl.getBoundingClientRect();
+      const u = clamp01((e.clientX - rect.left) / rect.width);
+      const v = clamp01(1.0 - (e.clientY - rect.top) / rect.height);
+      const slot = state.ripples[state.rippleCursor % 6];
+      slot.set(u, v, state.time, 1.0);
+      state.rippleCursor++;
+    });
+
+    // =========================================================================
+    // 8. EXPORT MODAL A–E & AUTO-DOWNLOAD
+    // =========================================================================
+    function buildExportContent(tab) {
+      const s = state.style;
+      const cfg = {
+        preset: `${s.code}. ${s.name}`,
+        sceneVariant: state.sceneVariant,
+        weatherMode: state.weatherMode,
+        resolution: [state.pixelWidth, Math.round(state.pixelWidth * 1.5)],
+        colors: { shallow: s.shallow, mid: s.mid, deep: s.deep, foam: s.foam },
+        depthScale: state.depthScale,
+        clarity: state.clarity,
+        toonBands: state.toonBands,
+        flowSpeed: state.flowSpeed,
+        streakIntensity: state.streakIntensity,
+        reflStrength: state.reflStrength,
+        reflDistort: state.reflDistort,
+        rippleDistortion: state.reflDistort,
+        foamIntensity: state.foamIntensity,
+        wakeLength: state.wakeLength,
+        caustics: state.caustics,
+        waveHeight: state.waveHeight,
+        waveFreq: state.waveFreq,
+        swashIntensity: state.swashIntensity,
+        sprayPower: state.sprayPower,
+        lanternGlow: state.lanternGlow,
+        rainIntensity: state.rainIntensity,
+        windStrength: state.windStrength,
+        lightningIntensity: state.lightningIntensity,
+        forestRibbon: state.forestRibbon,
+        starlight: state.starlight,
+        causticWeb: state.causticWeb,
+        qiGlow: state.qiGlow,
+        curseSmoke: state.curseSmoke,
+        fallSpeed: state.fallSpeed,
+        mistDensity: state.mistDensity
+      };
+      if (tab === "json") return JSON.stringify(cfg, null, 2);
+      if (tab === "uniforms") {
+        return `// Complete Three.js Uniforms for ${s.code}. ${s.name} (${state.sceneVariant} / ${state.weatherMode})
+const riverWaterUniforms = {
+  uDepthFlowMap: { value: depthFlowDataTexture },
+  uBedMap: { value: riverbedCanvasTexture },
+  uTerrainMap: { value: terrainCanvasTexture },
+  uShoreMap: { value: shoreDataTexture },
+  uAboveWaterMap: { value: aboveWaterCanvasTexture },
+  uResolution: { value: new THREE.Vector2(${cfg.resolution[0]}, ${cfg.resolution[1]}) },
+  uTime: { value: 0 },
+  uSceneMode: { value: ${SCENE_META[state.sceneVariant].mode} },
+  uShallowColor: { value: new THREE.Color("${s.shallow}") },
+  uMidColor: { value: new THREE.Color("${s.mid}") },
+  uDeepColor: { value: new THREE.Color("${s.deep}") },
+  uFoamColor: { value: new THREE.Color("${s.foam}") },
+  uDepthScale: { value: ${state.depthScale} },
+  uClarity: { value: ${state.clarity} },
+  uToonBands: { value: ${state.toonBands} },
+  uFlowSpeed: { value: ${state.flowSpeed} },
+  uStreakIntensity: { value: ${state.streakIntensity} },
+  uReflStrength: { value: ${state.reflStrength} },
+  uReflDistort: { value: ${state.reflDistort} },
+  uRippleDistortion: { value: ${state.reflDistort} },
+  uFoamIntensity: { value: ${state.foamIntensity} },
+  uWakeLength: { value: ${state.wakeLength} },
+  uCaustics: { value: ${state.caustics} },
+  uWaveHeight: { value: ${state.waveHeight} },
+  uWaveFreq: { value: ${state.waveFreq} },
+  uSwashIntensity: { value: ${state.swashIntensity} },
+  uSprayPower: { value: ${state.sprayPower} },
+  uLanternGlow: { value: ${state.lanternGlow} },
+  uRainIntensity: { value: ${state.rainIntensity} },
+  uWindStrength: { value: ${state.windStrength} },
+  uLightningFlash: { value: 0 }
+};`;
+      }
+      if (tab === "shaders") {
+        return `// === VERTEX SHADER ===\n${RIVER_WATER_VERTEX_SHADER}\n// === WATER FRAGMENT SHADER ===\n${RIVER_WATER_FRAGMENT_SHADER}\n// === SKY BACKDROP ===\n${SKY_BACKDROP_FRAGMENT_SHADER}\n// === WEATHER OVERLAY ===\n${WEATHER_OVERLAY_FRAGMENT_SHADER}`;
+      }
+      if (tab === "textures") return createSceneTextureBundle.toString();
+      return `Recreate the 2D top-down pixel-art Three.js water shader "${s.code}. ${s.name}" in scene "${state.sceneVariant}" with weather "${state.weatherMode}".\n- Resolution: ${cfg.resolution[0]}x${cfg.resolution[1]} (NearestFilter, Bayer 4x4 dithering)\n- Palette: shallow ${s.shallow}, mid ${s.mid}, deep ${s.deep}, foam ${s.foam}\n- Depth scale: ${state.depthScale}, clarity: ${state.clarity}, toon bands: ${state.toonBands}\n- Shoreline swash intensity: ${state.swashIntensity}, wave height: ${state.waveHeight}, wave freq: ${state.waveFreq}\n- Reflections: strength ${state.reflStrength}, distortion ${state.reflDistort}\n- Flow speed: ${state.flowSpeed}, streaks: ${state.streakIntensity}, foam: ${state.foamIntensity}, caustics: ${state.caustics}`;
+    }
+
+    function refreshExportModal() {
+      const text = buildExportContent(state.activeExportTab);
+      document.getElementById("exportTextarea").value = text;
+      document.getElementById("exportMeta").textContent = `${state.style.code}. ${state.style.name} • ${(text.length / 1024).toFixed(1)} KB • ${text.split("\n").length} lines`;
+      document.querySelectorAll(".export-tab").forEach((b) => {
+        b.dataset.active = b.dataset.tab === state.activeExportTab ? "true" : "false";
+      });
+    }
+
+    function triggerFileDownload(filename, content, mime = "text/plain") {
+      const blob = new Blob([content], { type: mime });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url; a.download = filename;
+      document.body.appendChild(a); a.click();
+      document.body.removeChild(a);
+      URL.revokeObjectURL(url);
+    }
+
+    document.getElementById("btnOpenExport").addEventListener("click", () => {
+      document.getElementById("exportModal").classList.remove("hidden");
+      refreshExportModal();
+    });
+    document.getElementById("btnCloseExport").addEventListener("click", () => document.getElementById("exportModal").classList.add("hidden"));
+    document.querySelectorAll(".export-tab").forEach((b) => {
+      b.addEventListener("click", () => { state.activeExportTab = b.dataset.tab; refreshExportModal(); });
+    });
+    document.getElementById("btnCopyTab").addEventListener("click", () => {
+      const ta = document.getElementById("exportTextarea");
+      ta.select();
+      document.execCommand("copy");
+      document.getElementById("copyStatus").textContent = "Copied!";
+      setTimeout(() => { document.getElementById("copyStatus").textContent = ""; }, 1800);
+    });
+    document.getElementById("btnDownloadTab").addEventListener("click", () => {
+      const ext = state.activeExportTab === "json" ? "json" : state.activeExportTab === "prompt" ? "txt" : "js";
+      triggerFileDownload(`water_${state.style.code}_${state.sceneVariant}_${state.activeExportTab}.${ext}`, buildExportContent(state.activeExportTab));
+    });
+    document.getElementById("btnDownloadFull").addEventListener("click", () => {
+      const all = ["json", "uniforms", "shaders", "textures", "prompt"].map((t) => `// ===== ${t.toUpperCase()} =====\n${buildExportContent(t)}`).join("\n\n");
+      triggerFileDownload(`water_${state.style.code}_${state.sceneVariant}_package_A_E.txt`, all);
+    });
+    document.getElementById("btnDownloadModule").addEventListener("click", () => {
+      const mod = `/**\n * Auto-generated Water Module: ${state.style.code}. ${state.style.name}\n * Scene: ${state.sceneVariant} | Weather: ${state.weatherMode}\n */\nexport const RIVER_CONFIG = ${buildExportContent("json")};\nexport const RIVER_WATER_VERTEX_SHADER = ${JSON.stringify(RIVER_WATER_VERTEX_SHADER)};\nexport const RIVER_WATER_FRAGMENT_SHADER = ${JSON.stringify(RIVER_WATER_FRAGMENT_SHADER)};\nexport const SKY_BACKDROP_FRAGMENT_SHADER = ${JSON.stringify(SKY_BACKDROP_FRAGMENT_SHADER)};\nexport const WEATHER_OVERLAY_FRAGMENT_SHADER = ${JSON.stringify(WEATHER_OVERLAY_FRAGMENT_SHADER)};\n`;
+      triggerFileDownload(`waterModule_${state.style.code}_${state.sceneVariant}.js`, mod, "text/javascript");
+    });
+
+    // =========================================================================
+    // 9. ANIMATION LOOP
+    // =========================================================================
+    let lastTs = performance.now();
+    function animate(now) {
+      requestAnimationFrame(animate);
+      const dt = Math.min(0.05, (now - lastTs) / 1000);
+      lastTs = now;
+      if (state.playing) state.time += dt;
+
+      let flash = 0.0;
+      if (state.lightningIntensity > 0.01) {
+        const cyc = state.time % 6.2;
+        if ((cyc > 0.10 && cyc < 0.18) || (cyc > 0.25 && cyc < 0.34)) flash = state.lightningIntensity;
+      }
+
+      waterUniforms.uTime.value = state.time;
+      skyUniforms.uTime.value = state.time;
+      weatherUniforms.uTime.value = state.time;
+      waterUniforms.uLightningFlash.value = flash;
+      skyUniforms.uLightningFlash.value = flash;
+      weatherUniforms.uLightningFlash.value = flash;
+
+      if (shipMesh) {
+        shipMesh.rotation.z = Math.sin(state.time * 2.2) * (0.04 + state.waveHeight * 0.05);
+        shipMesh.position.y = 0.04 + Math.sin(state.time * 1.7) * (0.012 + state.waveHeight * 0.015);
+      }
+
+      renderer.render(mainScene, mainCamera);
+    }
+
+    window.addEventListener("load", () => {
+      renderStyleList("");
+      applyStylePreset(STYLES[23]);
+      requestAnimationFrame(animate);
+    });
+  </script>
+</body>
+</html>

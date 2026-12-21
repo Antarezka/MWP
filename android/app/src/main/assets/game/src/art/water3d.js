@@ -38,6 +38,9 @@ uniform vec2 uFlow; uniform vec4 uRip[${MAXRIP}]; uniform vec4 uFish[${MAXFISH*2
 float h11(float p){ p = fract(p*.1031); p *= p+33.33; p *= p+p; return fract(p); }
 float h21(vec2 p){ vec3 p3 = fract(vec3(p.xyx)*.1031); p3 += dot(p3, p3.yzx+33.33); return fract((p3.x+p3.y)*p3.z); }
 float vn(vec2 p){ vec2 i = floor(p), f = fract(p); f = f*f*(3.-2.*f); return mix(mix(h21(i), h21(i+vec2(1.,0.)), f.x), mix(h21(i+vec2(0.,1.)), h21(i+vec2(1.,1.)), f.x), f.y); }
+// the studio's asymmetric shoreline swash (Studio 3, note 3): rushes up fast, hangs a moment at the crest, drains back slowly
+float swashP(float ph){ float p = fract(ph); return smoothstep(0., .28, p)*(1. - smoothstep(.36, .96, p)); }
+float swashAdv(float ph){ float p = fract(ph); return smoothstep(0., .08, p)*(1. - smoothstep(.26, .40, p)); }
 float fbm(vec2 p){ return vn(p)*.55 + vn(p*2.03+11.7)*.3 + vn(p*4.1+3.3)*.15; }
 float bayer(vec2 p){ ivec2 q = ivec2(mod(p, 4.)); int i = q.x + q.y*4; float m[16] = float[16](0.,8.,2.,10., 12.,4.,14.,6., 3.,11.,1.,9., 15.,7.,13.,5.); return (m[i]+.5)/16.; }
 // the cliff wall's colour at height u (px above its foot) of a wall Hl px tall; used for the wall itself and for its mirror in the water
@@ -82,23 +85,37 @@ void main(){
   float sd = dt.r*255. - 128.;                                         // px, + = inside the water
   sd += (vn(wp*.045) - .5)*20. + (vn(wp*.13 + 7.) - .5)*7.;           // organic shoreline (tiles are only the coarse shape)
   sd += uRise*(1. + 1.2*(1. - dt.a));                                  // rain: the river is higher - it creeps up the foot of cliffs / banks by a few px and much further over the gently sloping sand of a path mouth
-  if (sd < -42.) { fragColor = vec4(0.); return; }
-  float cls = dt.g, spd = dt.b;
+  // ---- SHORELINE SWASH (owner 20 Dec "note 3": the studio's behaviour of water at the edge, rivers only).  Two waves in different phase travel along the shore; their sum moves the WATERLINE itself up the sand and back,
+  //      a second, lagging envelope is the wet sand they leave behind.  Speed and reach follow the local current and the flow clock (uFT / uFK climb with the rain).  Only sand / path mouths move (mob); cliffs and raised banks keep their wall swash.
+  float sd0 = sd, mob = 1. - dt.a, comb = 0., swAdv = 0., swW = -99., swAx = 0.;
   vec2 ex = vec2(6., 0.);   // bank normal from the distance field (points toward deeper water)
   vec2 bn = normalize(vec2(texture(uData, (wp + .5 + ex)/uWorld).r - texture(uData, (wp + .5 - ex)/uWorld).r, texture(uData, (wp + .5 + ex.yx)/uWorld).r - texture(uData, (wp + .5 - ex.yx)/uWorld).r) + vec2(1e-4));
+  float sp0 = 0.;
+  if (sd > -50. && sd < 50.) {
+    swAx = dot(wp, vec2(.92, .39)); sp0 = texture(uData, (wp + .5 + bn*(16. + max(0., -sd)))/uWorld).b;   // along-shore coordinate: a FIXED axis (a normal-derived one jitters by 100 px of phase at world coordinates in the thousands = needles); the flow clock is global too (a per-pixel speed would pull neighbouring pixels out of step more and more)
+    float lapS = .3;
+    float phA = uFT*lapS - swAx*.011 + vn(vec2(swAx*.03, uFT*.07))*.78;
+    float phB = uFT*lapS*.74 + swAx*.016 + .43 + vn(vec2(swAx*.05 + 4.1, -uFT*.06))*.62;
+    comb = clamp(swashP(phA)*.70 + swashP(phB)*.44, 0., 1.);
+    swAdv = clamp(swashAdv(phA)*.75 + swashAdv(phB)*.35, 0., 1.);
+    float wetEnv = max(comb, max(swashP(phA - .18)*.82, swashP(phB - .20)*.52));
+    float spx = clamp(.3 + .9*sp0, 0., 1.4)*(1. + .35*(uFK - 1.)), mb = mob*mob*(3. - 2.*mob), amp = (8. + 10.*spx)*mb;   // run-up range in px: a few px in a calm pool, much more in a swollen river
+    sd += (comb - .38)*amp; swW = (wetEnv - .30)*amp;
+  }
+  if (sd < -42.) { fragColor = vec4(0.); return; }
+  float cls = dt.g, spd = dt.b;
   // ---- level ground (owner, 16 Dec): the camera only sees the LEFT and the BOTTOM faces of raised ground.  Where the bank faces the camera (water below / left of the land) the higher ground shows a small cliff
   //      and the current's waves lap against its foot; where the face is hidden (water above / right of the land) there is no visible boundary, so no cliff and no waves: the water just thins out over the sand.
   float face = clamp(bn.y + max(0., -bn.x)*.5, 0., 1.), wv = smoothstep(.1, .5, face), cvis = wv*dt.a, hid = dt.a*(1. - wv);   // hid: raised ground whose wall faces away from the camera (ramps / roads have dt.a = 0)
   if (sd < 0.) {
     float u = -sd, Hl = (19. + 11.*vn(wp*.017 + 5.))*cvis*clamp(face + .25, 0., 1.);
     // swash (owner 17 Dec, after the "Day 5 water" clip): the water climbs the bank / the cliff wall and falls back; reach and rhythm follow the current's speed in front of this bank.  It rushes up quickly and drains slowly.
-    float shoreAxis = dot(wp, vec2(-bn.y, bn.x)), sp0 = texture(uData, (wp + .5 + bn*(u + 14.))/uWorld).b;
-    float sph = fract(uFT*(.2 + .45*sp0) - shoreAxis*.011 + vn(vec2(shoreAxis*.02, 3.))*.7), rise = sph < .28 ? sph/.28 : 1. - (sph - .28)/.72; rise = rise*rise*(3. - 2.*rise);
+    float rise = comb, sph = fract(uFT*.3 - swAx*.011);   // the studio's two-wave swash (hang at the crest, slow drain); sph only seeds the foam breaks
     if (u < Hl) {
       vec3 cc = cliffCol(wp, u, Hl);
       float hw = min(Hl*(.05 + .13*rise*(.4 + .6*sp0)), 2. + 4.*rise)*(1. + .25*(uFK - 1.));                                                                       // how high the water stands on the wall right now
       cc = mix(cc, cc*.52 + vec3(0., .02, .04), step(u, hw));                                                              // wet, darker wall under the water
-      cc = mix(cc, uFoam, step(abs(u - hw), 1.2)*step(.4, vn(vec2(floor(wp.x/2.), sph*5.)))*.85*step(.05, rise));          // foam line on top of the wave
+      cc = mix(cc, uFoam, step(abs(u - hw), 1.2 + 1.1*swAdv)*step(.4, vn(vec2(floor(wp.x/2.), floor(sph*5.))))*.85*step(.05, rise));          // foam line on top of the wave (thicker while the wave is still advancing)
       cc = mix(cc, uFoam, step(hw, u)*step(u, hw + 5.)*step(.93, h21(floor(wp/2.) + floor(uTime*8.)))*.8*rise);            // spray specks just above it
       fragColor = vec4(cc, 1.); return;
     }
@@ -108,13 +125,19 @@ void main(){
       vec3 cL = aE > 0. ? uDirt*.34 : vec3(.55, .62, .30);
       fragColor = vec4(cL*aL, aL); return;
     }
-    // ramp / road (no cliff): the water film spreads over the sand and drains back; the sand it leaves behind is dark and wet
-    float fz = (1. - smoothstep(0., 9., Hl))*(1. - smoothstep(0., .35, hid)), reach = (2.5 + 7.*sp0*(1. + .3*(uFK - 1.)))*(.3 + .7*fz) + 1.5, ext = (reach - 1.5)*rise + 1.5;
-    if (fz < .03 || u > reach*1.5 + 5.) { fragColor = vec4(0.); return; }
-    float wetA = smoothstep(reach*1.5 + 5., 0., u)*.30*fz, film = step(u, ext)*(.42 - .24*clamp(u/ext, 0., 1.))*(.45 + .55*wv)*fz;
-    float front = step(abs(u - ext), 1.1 + 1.4*vn(vec2(shoreAxis*.3, floor(uTime*2.))))*step(.3, vn(vec2(shoreAxis*.45, 7. + floor(uTime*3.))))*wv*fz*step(.06, rise);   // scalloped foam front, visible banks only
-    vec3 oc = mix(vec3(.13, .10, .06), mix(uPal[0]*1.05, uFoam, .2), film/(film + wetA + 1e-4)); float oa = clamp(wetA + film*(1. - wetA), 0., 1.);
-    oc = mix(oc, uFoam, front); oa = max(oa, front*.9);
+    // ramp / road (no cliff): the studio's wet-sand behaviour.  The waterline (sd = 0) already runs up the sand and drains back; the sand it has just left is dark, shiny and wet (the lagging envelope swW),
+    // a foam line marks the highest point the water reached, and a lace of foam is left behind while it drains (no lace while it rushes up).
+    float fz = (1. - smoothstep(0., 9., Hl))*(1. - smoothstep(0., .35, hid)), wetD = sd0 + swW;   // wetD > 0: the water has wetted this pixel (px beyond the wet mark = -wetD)
+    if (fz < .03 || wetD < -1.5) { fragColor = vec4(0.); return; }
+    float wetStr = smoothstep(0., 3.5, wetD)*smoothstep(.04, .35, mob)*fz;
+    vec2 lc = vec2(floor(swAx/2.)*.17, floor(u/2.)*.42) + vec2(.2, -.35)*uFT*.5;   // lace cells are longer along the shore than across it, so the foam breaks into dashes, not blocks
+    float lace = vn(lc), hiW = 1.6 + .5*swAdv;
+    float highMark = (1. - smoothstep(0., hiW, abs(wetD - 1.1)))*smoothstep(.22, .6, lace);
+    float trail = smoothstep(.5, .8, vn(lc*1.7 + 3.7))*(1. - smoothstep(0., 6., wetD))*(1. - .55*swAdv)*.7;
+    float backFoam = clamp((highMark*.95 + trail)*uFoamI*(.5 + .5*clamp(.7 + .3*(uFK - 1.), .7, 1.5)), 0., 1.), bF = smoothstep(.32, .68, backFoam);
+    vec3 oc = vec3(.30, .22, .14) + .16*step(.94, h21(floor(wp/2.) + floor(uTime*3.)));   // wet sand (about 0.6 of the dry colour) with the odd glint
+    float oa = clamp(wetStr*(.62 + clamp(uRain*.22, 0., .25)), 0., .8);
+    oc = mix(oc, uFoam, bF*.9); oa = max(oa, bF*.9*fz);
     fragColor = vec4(oc*oa, oa); return;
   }
   vec4 fm = texture(uFlowMap, (wp + .5)/uWorld);   // river flow field (studio: flow map): xy = direction of the current here (bends with the banks), zw = flow-aligned coordinates in px (A along the streamline, C = the streamline's label)
@@ -249,9 +272,15 @@ void main(){
     for (int i = 0; i < 15; i++) {
       vec4 a = uTrail[i], b = uTrail[i + 1]; if (a.w <= 0.) break; if (b.w <= 0.) b = a;
       float ageA = uTime - a.z, ageB = uTime - b.z; if (ageB > 1.15) continue;
-      vec2 A = a.xy*vec2(1., 1.5), ab = b.xy*vec2(1., 1.5) - A; float tt = clamp(dot(P - A, ab)/(dot(ab, ab) + 1e-4), 0., 1.);
-      float age = mix(ageA, ageB, tt), kk = mix(a.w, b.w, tt), life = clamp(age/1.1, 0., 1.), hw = clamp(2.5 + .5*kk, 2.5, 15.)*(.75 + .55*life);
-      float d = length(P - (A + ab*tt)); if (d > hw + 2.) continue;
+      vec2 A = a.xy*vec2(1., 1.5), ab = b.xy*vec2(1., 1.5) - A; float ab2 = dot(ab, ab), tt = clamp(dot(P - A, ab)/(ab2 + 1e-4), 0., 1.);
+      float age = mix(ageA, ageB, tt), kk = mix(a.w, b.w, tt), life = clamp(age/1.1, 0., 1.);
+      // owner 20 Dec (markup on the render): while only the FEET are in the water there are TWO small tracks, one per foot (left and right of the heading); as the body goes in they widen and come together, and with the body fully in
+      // there is ONE track as wide as the body (~55 px).  s = signed distance across the ribbon from its centre line.
+      vec2 nrm = ab2 > 1e-3 ? vec2(-ab.y, ab.x)*inversesqrt(ab2) : vec2(1., 0.);
+      float s = dot(P - (A + ab*tt), nrm);
+      float off = 6.5*(1. - smoothstep(10., 30., kk)), hwF = mix(2.6, 8., smoothstep(6., 24., kk)), hwB = mix(9., 27., smoothstep(24., 46., kk)), mg = smoothstep(22., 34., kk);
+      float d = mix(min(abs(s - off), abs(s + off)), abs(s), mg), hw = mix(hwF, hwB, mg)*(.75 + .55*life);
+      if (d > hw + 2.) continue;
       float fade = (1. - life)*(1. - life);
       float edge = step(abs(d - hw), .95 + .5*(1. - life))*step(.35, vn(floor(wp/2.)*.45 + age*3.));                  // thin pale ripple lines along both edges of the track
       float core = smoothstep(hw*.85, 0., d)*(.18 + .55*step(.6, vn(floor(wp/3.)*.22 + vec2(age*1.1, float(i)*.37))))*.55;   // churned-up wash down its middle (soft, broken up - no ladder rungs)
@@ -261,21 +290,28 @@ void main(){
   }
   col = mix(col, col*vec3(.92, .90, .84) + vec3(.012, .008, 0.), clamp((uFK - 1.)/2.2, 0., 1.)*.4);   // a fast, swollen river runs a little turbid
   // ---- shore: lapping foam + wet lip in the water, damp darkening on the bank (no hard line)
-  float alpha = 1.;
+  float alpha = 1., alphaLip = 0.;
   if (sd < 0.) { float k = smoothstep(-5., 0., sd); alpha = k*k*.16; col = vec3(.15, .12, .07); }
   else {
     float lap = .5 + .5*sin(wp.x*.13 + uTime*1.6 + vn(wp*.05)*6.);
-    col = mix(col, uFoam, step(sd, 1.2 + 2.6*lap)*step(.5, vn(floor(wp/2.)*.35 + ts*.2))*.8*wv*uFoamI);   // the current's waves lap at the foot of the visible bank only
+    col = mix(col, uFoam, step(sd, 1.2 + 2.6*lap)*step(.5, vn(floor(wp/2.)*.35 + ts*.2))*.8*wv*uFoamI*(1. - mob));   // the current's waves lap at the foot of the visible bank only
+    if (mob > .04) {   // the studio's leading lip of the swash: a contiguous foam rim on the moving waterline (wider and brighter while it advances), lace behind it
+      vec2 lcw = vec2(floor(swAx/2.)*.2, floor(sd/2.)*.4) + vec2(.3, -.2)*uFT*.5;
+      float lace = vn(lcw), lipW = 1.6 + 2.4*swAdv, lip = (1. - smoothstep(0., lipW, sd))*(.65 + .35*smoothstep(.2, .65, lace))*(.55 + .65*swAdv);
+      float band = (1. - smoothstep(0., 9., sd))*smoothstep(.4, .76, vn(lcw*1.8 + 8.)*.65 + lace*.55)*.7;
+      float fv = max(lip, band)*uFoamI*smoothstep(.04, .5, mob), fm = smoothstep(.28, .72, fv*.92 + .1*0.);
+      col = mix(col, uFoam, fm*.92); alphaLip = fm;
+    }
     col = mix(col, uPal[0]*1.05, smoothstep(4., 0., sd)*.22*(1. - hid));
     col *= 1. - .26*smoothstep(5., 0., sd)*hid; col = mix(col, PD*.6, smoothstep(2.5, 0., sd)*hid*.22);   // the hidden wall's foot: shade on the water, no wet rim
   }
   if (sd > 0.) {   // ripples that travel to the shore (contour lines of the distance field, broken up by noise)
     float lp = fract(floor(sd)/7. + uTime*.42 + vn(wp*.035)*2.), lq = fract(floor(sd)/11. + uTime*.27 + 3.1 + vn(wp*.03 + 9.)*2.);
-    float lapL = max(step(lp, .11)*step(.42, vn(floor(wp/2.)*.27 + 5.)), step(lq, .08)*.7*step(.5, vn(floor(wp/2.)*.22 + 12.)))*step(2.5, sd)*smoothstep(38., 10., sd)*wv;
+    float lapL = max(step(lp, .11)*step(.42, vn(floor(wp/2.)*.27 + 5.)), step(lq, .08)*.7*step(.5, vn(floor(wp/2.)*.22 + 12.)))*step(2.5, sd)*smoothstep(38., 10., sd)*wv*(1. - mob);
     col = mix(col, uFoam, lapL*.55);
   }
   float soft = (1. - wv)*(1. - dt.a);   // ramp / road: hidden bank: no hard waterline, the water thins out (smooth alpha) over the wet sand
-  if (soft > .02) { alpha *= 1. - soft*(1. - smoothstep(0., 12., sd)); if (alpha < .01) { fragColor = vec4(0.); return; } col = mix(col, uPal[0]*1.08, soft*smoothstep(12., 0., sd)*.3); }   // smooth fade (the old ordered-dither dots are gone: owner 17-20 Dec, no dither fields)
+  if (soft > .02) { alpha *= 1. - soft*(1. - smoothstep(0., 7., sd)); alpha = max(alpha, alphaLip*.92); if (alpha < .01) { fragColor = vec4(0.); return; } col = mix(col, uPal[0]*1.08, soft*smoothstep(12., 0., sd)*.3); }   // smooth fade (the old ordered-dither dots are gone: owner 17-20 Dec, no dither fields)
   fragColor = vec4(col*alpha, alpha);
 }`;
 
@@ -425,6 +461,7 @@ export function createWater() {
       return sd <= 0 ? 0 : Math.min(clamp(sd / slope, 0, 1) * 1.25, cls);
     },
     /** px of the body under the surface when standing at (x, y): 0 on land */
+    debugTrail(pts) { W.freezeTrail = !!pts; for (let i = 0; i < 16; i++) { const q = pts?.[i]; if (q) trailU[i].set(q.x, q.y, (q.t0 ?? uniforms.uTime.value) - q.age, q.k); else trailU[i].set(0, 0, 0, 0); } return trailU.slice(0, 3).map((v) => v.toArray()); },   // test hook (harness): a fixed trail at a fixed body depth
     wadeDepth(x, y) { return wadeOf(W.depthAt(x, y, 150)); },   // the bed slopes gently away from the bank: ankle -> knee -> waist over about a tile, so the hero goes IN slowly
     /** 0..1: how much of an object's mirror image reaches the water.  No water under the feet (within ~2.6 tiles below) = 0; farther water = weaker. */
     strengthAt(x, y) {
@@ -493,7 +530,7 @@ export function createWater() {
         const px = p.path?.[0] ? p.path[0].x - p.x : 0, py = p.path?.[0] ? p.path[0].y - p.y : 0, pl = Math.hypot(px, py); if (p.moving && pl > 1e-3) { H.dx = (H.dx ?? 0) + (px / pl - (H.dx ?? 0)) * Math.min(1, dt * 4); H.dy = (H.dy ?? 1) + (py / pl - (H.dy ?? 1)) * Math.min(1, dt * 4); const m = Math.hypot(H.dx, H.dy) || 1; H.dx /= m; H.dy /= m; } H.sp += ((p.moving ? 1 : 0) - H.sp) * Math.min(1, dt * 3);
         uniforms.uHero.value.set(Math.round(p.x), Math.round(p.y - H.k + 2), H.amp, 0); uniforms.uHeroD.value.set(H.dx ?? 0, H.dy ?? 1, H.sp, H.k); }
       if (wet) { const wy = p.y - Math.max(2, H.k - 2); if (!W.wasWet) { const e = clamp(H.k / 16, 0.25, 1); addRipple(p.x, wy, 0.8 + 1.1 * e); if (e > 0.5) addRipple(p.x, wy, 1.4, t + 0.14); for (let i = 0, n = Math.round(2 + 5 * e); i < n; i++) W.sparks.push({ x: p.x + (rnd() - 0.5) * (6 + 12 * e), y: p.y - H.k + rnd() * 3, vx: (rnd() - 0.5) * 60, vy: -(40 + rnd() * 50), t: 0, life: 0.4 + rnd() * 0.3 }); } if (p.moving) { W.stepAcc += dt; if (W.stepAcc > (H.k > 6 ? 0.2 : 0.3)) { W.stepAcc = 0; addRipple(p.x, wy, 1.1); } } } W.wasWet = wet;
-      { const T2 = W.trail, K = H.k;   // owner 19 Dec: the ribbon starts the instant the body touches the water, rides the contact point, is as wide as the part of the body in the water and stops growing with the contact
+      if (!W.freezeTrail) { const T2 = W.trail, K = H.k;   // owner 19 Dec: the ribbon starts the instant the body touches the water, rides the contact point, is as wide as the part of the body in the water and stops growing with the contact
         if (wet && K >= 1.2 && p.moving) { const cy = p.y - K + 2, last = T2[T2.length - 1]; if (!last || Math.hypot(p.x - last.x, cy - last.y) > 4.5) T2.push({ x: p.x, y: cy, t, k: K }); else { last.x = p.x; last.y = cy; last.k = K; last.t = t; } }
         while (T2.length && t - T2[0].t > 1.15) T2.shift(); while (T2.length > 16) T2.shift();
         for (let i = 0; i < 16; i++) { const q = T2[T2.length - 1 - i]; if (q) trailU[i].set(Math.round(q.x), Math.round(q.y), q.t, q.k); else trailU[i].set(0, 0, 0, 0); } }
