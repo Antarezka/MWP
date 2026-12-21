@@ -276,10 +276,10 @@ void main(){
       float age = mix(ageA, ageB, tt), kk = mix(a.w, b.w, tt), life = clamp(age/1.1, 0., 1.);
       // owner 20 Dec (markup on the render): while only the FEET are in the water there are TWO small tracks, one per foot (left and right of the heading); as the body goes in they widen and come together, and with the body fully in
       // there is ONE track as wide as the body (~55 px).  s = signed distance across the ribbon from its centre line.
-      vec2 nrm = ab2 > 1e-3 ? vec2(-ab.y, ab.x)*inversesqrt(ab2) : vec2(1., 0.);
-      float s = dot(P - (A + ab*tt), nrm);
+      vec2 tn = ab2 > 1e-3 ? ab*inversesqrt(ab2) : vec2(0., 1.), nrm = vec2(-tn.y, tn.x), rv = P - (A + ab*tt);
+      float s = dot(rv, nrm), al = dot(rv, tn);   // across the ribbon / beyond its ends: the ribbon has ROUND ENDS (without the end term a short segment drew an endless band across the screen)
       float off = 6.5*(1. - smoothstep(10., 30., kk)), hwF = mix(2.6, 8., smoothstep(6., 24., kk)), hwB = mix(9., 27., smoothstep(24., 46., kk)), mg = smoothstep(22., 34., kk);
-      float d = mix(min(abs(s - off), abs(s + off)), abs(s), mg), hw = mix(hwF, hwB, mg)*(.75 + .55*life);
+      float d = mix(min(length(vec2(s - off, al)), length(vec2(s + off, al))), length(vec2(s, al)), mg), hw = mix(hwF, hwB, mg)*(.75 + .55*life);
       if (d > hw + 2.) continue;
       float fade = (1. - life)*(1. - life);
       float edge = step(abs(d - hw), .95 + .5*(1. - life))*step(.35, vn(floor(wp/2.)*.45 + age*3.));                  // thin pale ripple lines along both edges of the track
