@@ -269,35 +269,36 @@ void main(){
   // Across it: two raised V arms with a calm trench between them; along it: fades from the contact point to the tail and widens a little behind; quantised ripple bands pulse through it.
   // Its width is the part of the body in the water (ankle = two small foot tracks, knee = they merge, waist = one ribbon as wide as the waist).  Modes: 0 walk, 1 run (stronger, sprayed), 2 dash (long split streak).
   if (uTrailP.x > .01 && wp.x > uTrailBox.x && wp.x < uTrailBox.z && wp.y > uTrailBox.y && wp.y < uTrailBox.w) {
-    vec2 sq = vec2(1., 1.5), P = (floor(wp/2.)*2. + 1.)*sq;
+    vec2 sq = vec2(1., 1.25), P = (floor(wp/2.)*2. + 1.)*sq;
     float bn = 9., bu = 1., bm = 0., bhw = 1., bd = 0., bfoot = 0.;
     for (int i = 0; i < 19; i++) {
       vec4 a = uTrail[i]; if (a.w <= 0.) break; vec4 b = uTrail[i + 1];
       float code = floor(a.w/100.), am = mod(code, 10.), ak = mod(a.w, 100.);
       if (b.w <= 0. || code > 9.5) b = a;                       // code 10+ = first point of a new strand: never joined to the older one
-      float life = am > 1.5 ? .95 : am > .5 ? 1.15 : 1.05;
+      float life = am > 1.5 ? 1.15 : am > .5 ? 1.6 : 1.45;
       vec2 A = a.xy*sq, ab = b.xy*sq - A; float ab2 = dot(ab, ab), tt = clamp(dot(P - A, ab)/(ab2 + 1e-4), 0., 1.);
       float u = clamp((uTime - mix(a.z, b.z, tt))/life, 0., 1.); if (u >= .999) continue;
       float kk = mix(ak, mod(b.w, 100.), tt);
       vec2 tn = ab2 > 1e-3 ? ab*inversesqrt(ab2) : vec2(0., 1.), nrm = vec2(-tn.y, tn.x), rv = P - (A + ab*tt);
       float s = dot(rv, nrm), al = dot(rv, tn);
-      float off = 6.5*(1. - smoothstep(10., 30., kk)), mg = smoothstep(22., 34., kk);
-      float hw = mix(mix(3.2, 8., smoothstep(6., 24., kk)), mix(11., 28., smoothstep(22., 44., kk)), mg);
+      float off = 6.5*(1. - smoothstep(8., 17., kk)), mg = smoothstep(9., 17., kk);   // px in the water, measured on the hero: ~6 ankle, ~12 knee, 18+ thigh / waist (the ford here is ~19 deep)
+      float hw = mix(mix(3.2, 8., smoothstep(4., 13., kk)), mix(16., 27., smoothstep(14., 40., kk)), mg);   // waist deep = as wide as the body at the waterline (~36-50 px)
       hw *= (am > 1.5 ? .8 : am > .5 ? 1.12 : 1.)*(.9 + .5*u*clamp(uTrailP.y/96., 0., 1.));
       float d = mix(min(length(vec2(s - off, al)), length(vec2(s + off, al))), length(vec2(s, al)), mg);
-      if (d/hw < bn) { bn = d/hw; bu = u; bm = am; bhw = hw; bd = d; bfoot = 1. - smoothstep(9., 20., kk); }
+      if (d/hw < bn) { bn = d/hw; bu = u; bm = am; bhw = hw; bd = d; bfoot = 1. - smoothstep(7., 14., kk); }
     }
     if (bn < 2.2 && bu < .999) {
       float wobb = (vn(floor(wp/3.)*.23 + vec2(uTime*1.7, -uTime*1.1)) - .5)*(3. + 3.*bu)*(1. - .7*bfoot); bd += wobb;   // the lips ride the water: ragged, never ruled lines
-      float n = bn + wobb/bhw, fa = (1. - bu)*sqrt(1. - bu)*uTrailP.x, run = step(.5, bm)*(1. - step(1.5, bm)), dsh = step(1.5, bm);
+      float n = bn + wobb/bhw, fa = (1. - bu)*(.8 + .2*(1. - bu))*uTrailP.x, run = step(.5, bm)*(1. - step(1.5, bm)), dsh = step(1.5, bm);
       float calm = 1. - smoothstep(.42, .6, n), arm = smoothstep(.34, .68, n)*(1. - smoothstep(.82, 1.04, n));
       float r = mix(max(arm, calm*.37), (1. - smoothstep(.45, 1.05, n))*.85, bfoot);   // ankle deep: each foot leaves ONE thin line, not its own V
       float a = r*.6 - .1*sin(r*15. + uTime*11.1 + bu*9.);                // jesscode RippleShader: bands move through the profile
       a = floor(clamp(a, 0., .75)*4.)/4.*step(.05, r);
-      col = mix(col, col*vec3(.70, .76, .84), calm*fa*(.45 + .3*dsh)*(1. - bfoot));     // the water pressed down between the arms
-      col = mix(col, uFoam, clamp(a*(1.35 + .25*run + .4*dsh), 0., .85)*fa);
+      col = mix(col, col*vec3(.66, .72, .82), calm*fa*(.6 + .3*dsh)*(1. - bfoot));     // the water pressed down between the arms
+      col = mix(col, uFoam, clamp(a*(1.65 + .25*run + .35*dsh), 0., .9)*fa);
+      float brk = mix(1., step(.4, vn(floor(wp/2.)*.34 + vec2(-uTime*1.9, uTime*1.3))), smoothstep(.34, .85, bu)); fa *= .35 + .65*brk;   // the old end of a wake breaks up as it dies
       float crest = step(abs(bd - bhw*.84), .9 + .5*(1. - bu))*step(.22, vn(floor(wp/2.)*.24 + vec2(bu*5., uTime*2.)));
-      col = mix(col, uFoam, crest*fa*(.75 + .2*(run + dsh))*(1. - bfoot));              // the crisp lip on the outer side of each arm
+      col = mix(col, uFoam, crest*fa*(.9 + .1*(run + dsh))*(1. - .35*bfoot));              // the crisp lip on the outer side of each arm
       col = mix(col, uPal[0]*.7, step(abs(bd - bhw*1.02), 1.)*fa*.35*(1. - bfoot));      // a thin shadow just outside the lip so the ridge reads as height
       float spk = step(.945 - .02*dsh, h21(floor(wp/2.) + floor(uTime*9.)))*step(n, 1.15)*step(.3, n);
       col = mix(col, uFoam, spk*fa*(.45*run + .9*dsh));
@@ -457,7 +458,7 @@ export function createWater() {
 
   Object.defineProperty(W, "ready", { get: () => !W.lost && !!W.world });
   // ---- the trail: a queue of contact points (newest last), at most 20, about 10 px apart.  w = depth + 100*mode (+1000 = first point of a new strand).  Head is glued to the contact point; a point dies with age.
-  const TLIFE = [1.05, 1.15, 0.95];
+  const TLIFE = [1.45, 1.6, 1.15];   // same values as in the shader
   function updateTrail(eng, dt, p, t, wet, K) {
     const T2 = W.trail, dashing = !!eng.grind?.dashTw, mode = dashing ? 2 : eng.gaitMode?.() === "run" ? 1 : 0, on = wet && K >= 1.2 && (p.moving || dashing);
     if (on) {
@@ -470,7 +471,7 @@ export function createWater() {
           const gap = Math.hypot(x - last.x, y - last.y), steps = Math.min(8, Math.floor(gap / 22));
           for (let i = 1; i <= steps; i++) { const f = i / (steps + 1); T2.push({ x: last.x + (x - last.x) * f, y: last.y + (y - last.y) * f, t: last.t + (t - last.t) * f, k: K, m: mode, br: 0 }); }   // a dash covers 30 px a frame: fill the gap
           const before = T2[T2.length - 2];
-          if (!steps && Math.hypot(x - before.x, y - before.y) < 10) { last.x = x; last.y = y; last.k = K; last.t = t; last.m = mode; }
+          if (!steps && Math.hypot(x - before.x, y - before.y) < 13) { last.x = x; last.y = y; last.k = K; last.t = t; last.m = mode; }
           else T2.push({ x, y, t, k: K, m: mode, br: 0 });
         }
       }
@@ -647,7 +648,7 @@ export function createWater() {
         const px = p.path?.[0] ? p.path[0].x - p.x : 0, py = p.path?.[0] ? p.path[0].y - p.y : 0, pl = Math.hypot(px, py); if (p.moving && pl > 1e-3) { H.dx = (H.dx ?? 0) + (px / pl - (H.dx ?? 0)) * Math.min(1, dt * 4); H.dy = (H.dy ?? 1) + (py / pl - (H.dy ?? 1)) * Math.min(1, dt * 4); const m = Math.hypot(H.dx, H.dy) || 1; H.dx /= m; H.dy /= m; } H.sp += ((p.moving ? 1 : 0) - H.sp) * Math.min(1, dt * 3);
         uniforms.uHero.value.set(Math.round(p.x), Math.round(p.y - H.k + 2), H.amp, 0); uniforms.uHeroD.value.set(H.dx ?? 0, H.dy ?? 1, H.sp, H.k); }
       if (wet) { const wy = p.y - Math.max(2, H.k - 2); if (!W.wasWet) { const e = clamp(H.k / 16, 0.25, 1); addRipple(p.x, wy, 0.8 + 1.1 * e); if (e > 0.5) addRipple(p.x, wy, 1.4, t + 0.14); for (let i = 0, n = Math.round(2 + 5 * e); i < n; i++) W.sparks.push({ x: p.x + (rnd() - 0.5) * (6 + 12 * e), y: p.y - H.k + rnd() * 3, vx: (rnd() - 0.5) * 60, vy: -(40 + rnd() * 50), t: 0, life: 0.4 + rnd() * 0.3 }); } if (p.moving) { W.stepAcc += dt; if (W.stepAcc > (H.k > 6 ? 0.2 : 0.3)) { W.stepAcc = 0; addRipple(p.x, wy, 1.1); } } } W.wasWet = wet;
-      if (!W.freezeTrail) updateTrail(eng, dt, p, t, wet, H.k);
+      if (!W.freezeTrail) updateTrail(eng, dt, p, t, wet, H.k >= 1.2 ? H.k + W.rise * 0.8 : H.k);   // the drawn waterline includes the rain rise, so the wake does too
       updatePush(eng, dt, p, t);
       // spray at the waterline while the hero wades
       if (H.k >= 1.2 && p.moving) { W.sprayT -= dt; if (W.sprayT < 0) { const eK = clamp(H.k / 16, 0.2, 1); W.sprayT = 0.07 + rnd() * 0.06; for (let i = 0, n = Math.round(eK * 1.6 + rnd() * 0.5); i < n; i++) W.sparks.push({ x: p.x + (rnd() - 0.5) * (6 + 16 * eK), y: p.y - H.k + (rnd() - 0.3) * 5, vx: (rnd() - 0.5) * 44, vy: -(34 + rnd() * 40), t: 0, life: 0.35 + rnd() * 0.25 }); } }
