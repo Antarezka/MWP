@@ -15,7 +15,8 @@ export function loadHeroGait() {
   });
   return cached;
 }
-/** the sheets were drawn for the unmodified default look only */
-export const isDefaultLook = (a) => !!a && a.look === "burgundy8" && (a.body || "balanced") === "balanced" && !a.skin && !a.hairColor && !a.eyeColor && !a.browColor && !Object.keys(a.colors || {}).length && (a.eyeShape || "original") === "original" && (a.expression || "original") === "original";
+/** the sheets were drawn for the unmodified default look only.  `a` is the ModelKit spec ({model, colors, face, shape}) that appearanceToSpec() builds - checking appearance fields here meant the sheets never loaded in the game (fixed 22 Dec). */
+export const isDefaultLook = (a) => !!a && a.model === "burgundy8" && Math.abs((a.shape?.sx ?? 1) - 1) < 0.01 && Math.abs((a.shape?.sy ?? 1) - 1) < 0.01 && !Object.keys(a.colors || {}).length
+  && (a.face?.eyeShape || "original") === "original" && (a.face?.expression || "original") === "original" && !a.face?.eyeColor && !a.face?.browColor;
 /** walk in safe areas, run where mobs are (hunting zones z1..z11, dungeons) */
 export const gaitModeOf = (areaId) => (isHunting(areaId) || /^(dg|dungeon)/.test(areaId || "") ? "run" : "walk");
