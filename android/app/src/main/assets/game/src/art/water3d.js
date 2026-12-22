@@ -32,7 +32,7 @@ const VERT = `void main(){ gl_Position = vec4(position.xy, 0.0, 1.0); }`;
 const FRAG = `
 layout(location = 0) out highp vec4 fragColor;
 uniform vec4 uRBox[24]; uniform int uRN;
-uniform sampler2D uData; uniform sampler2D uRefl; uniform sampler2D uFlowMap; uniform sampler2D uReflH; uniform vec4 uHeroPic;
+uniform sampler2D uData; uniform sampler2D uRefl; uniform sampler2D uFlowMap; uniform float uHeroWL; uniform sampler2D uReflH; uniform vec4 uHeroPic;
 uniform vec2 uOrigin; uniform vec2 uSize; uniform vec2 uWorld; uniform vec4 uReflXf; uniform vec2 uGL; uniform float uK;   // uGL = the GL canvas in cells, uK = world px per cell (1 = full resolution; 1.5 / 2 = the water pass at 2/3 / 1/2 resolution, nearest-upscaled)
 uniform float uTime; uniform float uFT; uniform float uFK; uniform float uRise; uniform float uRain; uniform float uSun; uniform float uFx; uniform float uRefK;
 uniform vec2 uFlow; uniform vec4 uRip[${MAXRIP}]; uniform vec4 uFish[${MAXFISH*2}]; uniform vec4 uObs[${MAXOBS}]; uniform vec4 uHero; uniform vec4 uHeroD; uniform vec3 uDirt; uniform vec3 uPal[8]; uniform vec4 uTrail[20]; uniform vec4 uTrailBox; uniform vec2 uTrailP; uniform vec4 uPush; uniform vec3 uFoam; uniform float uBands, uDither, uReflS, uReflD, uClar, uFishVis, uStreak, uFoamI, uCaus, uGlint, uStreakF, uTurb, uEddy, uEddyF, uPart;
@@ -72,10 +72,12 @@ float crit(vec2 l, float kd, float beat, float g){
 // the studio's mirror probe on one above-water picture: look UP from this water pixel (bs = its position in the picture) for the first opaque pixel = the bottom edge of the object, then show the object as far above that
 // edge as this pixel is below it.  xyz = colour, w = fade with distance (0 = nothing here).  Each picture holds objects of one kind, so a mirror can never run on into whatever stands behind the first object.
 // is anything of the props / critters picture inside the 252 px column above this water pixel?  The boxes come from the CPU (what was really drawn); the probe below finds nothing else, so skipping it changes no pixel
-bool reflCand(vec2 p) { for (int i = 0; i < 24; i++) { if (i >= uRN) break; vec4 b = uRBox[i]; if (p.x > b.x && p.x < b.z && b.w > p.y - 254. && b.y < p.y - 4.) return true; } return false; }
-vec4 mirrorOf(sampler2D tx, vec2 bs, vec2 inv, vec2 roff) {
+// b = (x0, top of the object, x1, lowest water row its mirror can reach).  Returns how many 6 px steps the probe needs from p (0 = no object can mirror here): the mirror at d below the foot shows the object .92 d above it, so it never
+// reaches farther than about the object's own height, and nothing opaque of it can sit above its top (perf 22 Dec: the probe was about half of the water pass).
+int reflSteps(vec2 p) { float up = 0.; for (int i = 0; i < 24; i++) { if (i >= uRN) break; vec4 b = uRBox[i]; if (p.x > b.x && p.x < b.z && p.y < b.w && p.y - 4. > b.y) up = max(up, p.y - b.y); } return int(min(ceil(up/6.), 42.)); }
+vec4 mirrorOf(sampler2D tx, vec2 bs, vec2 inv, vec2 roff, int steps) {
   float hit = -1.;
-  for (int i = 1; i <= 42; i++) { float dy = float(i)*6.; if (texture(tx, (bs + vec2(0., -dy) + .5)*inv).a > .5) { hit = dy; break; } }
+  for (int i = 1; i <= 42; i++) { if (i > steps) break; float dy = float(i)*6.; if (textureLod(tx, (bs + vec2(0., -dy) + .5)*inv, 0.).a > .5) { hit = dy; break; } }
   if (hit < 0.) return vec4(0.);
   for (int j = 0; j < 6; j++) { if (hit > 1. && texture(tx, (bs + vec2(0., -(hit - 1.)) + .5)*inv).a > .5) hit -= 1.; else break; }
   vec4 ms = texture(tx, (bs + vec2(roff.x, -hit*1.92 + roff.y) + .5)*inv);
@@ -249,8 +251,8 @@ void main(){
   float F = .02 + .98*pow(1. - clamp(dot(N, vec3(0., 0., 1.)), 0., 1.), 5.);
   F = clamp(F*4. + mix(.5, .26, clamp(px.y/uSize.y, 0., 1.))*uRefK, 0., 1.);
   vec2 roff = floor(N.xy*vec2(5., 2.)*uFx*(uReflD/.34) + .5);   // whole pixels
-  { vec2 bs = wp - uReflXf.xy, hb = wp - uHeroPic.xy; vec4 m = uRN < 0 || reflCand(wp) ? mirrorOf(uRefl, bs, uReflXf.zw, roff) : vec4(0.);   // owner's probe (studio shader, 16 Dec) on the props / critters picture ...
-    if (uHeroPic.z > 0. && hb.x > -6. && hb.x < 198. && hb.y > 0. && hb.y < 400.) { vec4 mh = mirrorOf(uReflH, hb, uHeroPic.zw, roff); if (mh.w > m.w) m = mh; }   // ... and on the hero's own picture, so a stone in front can never carry the hero's mirror on down the column
+  { vec2 bs = wp - uReflXf.xy, hb = wp - uHeroPic.xy; int ns = uRN < 0 ? 42 : reflSteps(wp); vec4 m = ns > 0 ? mirrorOf(uRefl, bs, uReflXf.zw, roff, ns) : vec4(0.);   // owner's probe (studio shader, 16 Dec) on the props / critters picture ...
+    if (uHeroPic.z > 0. && hb.x > 22. && hb.x < 170. && hb.y > uHeroWL - 3. && hb.y < 356.) { vec4 mh = mirrorOf(uReflH, hb, uHeroPic.zw, roff, int(min(ceil(hb.y/6.), 42.))); if (mh.w > m.w) m = mh; }   // ... and on the hero's own picture, so a stone in front can never carry the hero's mirror on down the column
     if (m.w > 0.) { vec3 rcol = mix(m.rgb*.84, col*.65, .25); col = mix(col, rcol, clamp(m.w*uReflS*1.25*F, 0., .92)*smoothstep(0., 6., sd)); } }
   if (cvis > .02 && sd < 60.) {   // the cliff wall mirrors too (owner 17 Dec): the water at distance d below its foot shows the wall at height d - strongest at the foot, fading with d
     float Hr = (19. + 11.*vn(wp*.017 + 5.))*cvis*clamp(face + .25, 0., 1.), ur = sd*.92 + roff.y + 1.;
@@ -440,7 +442,7 @@ export function createWater() {
   const trailU = Array.from({ length: 20 }, () => new THREE.Vector4(0, 0, 0, 0)), fishU = Array.from({ length: MAXFISH * 2 }, () => new THREE.Vector4(0, 0, 0, 0)), obsU = Array.from({ length: MAXOBS }, () => new THREE.Vector4(0, 0, 0, 0)), rip = Array.from({ length: MAXRIP }, () => new THREE.Vector4(0, 0, 0, 0)), pal = Array.from({ length: 8 }, () => new THREE.Vector3());
   const uniforms = {
     uData: { value: null }, uRefl: { value: reflTex }, uRBox: { value: Array.from({ length: 24 }, () => new THREE.Vector4()) }, uRN: { value: 0 }, uOrigin: { value: new THREE.Vector2() }, uSize: { value: new THREE.Vector2(1, 1) }, uGL: { value: new THREE.Vector2(1, 1) }, uK: { value: 1 }, uWorld: { value: new THREE.Vector2(1, 1) }, uReflXf: { value: new THREE.Vector4() },
-    uTime: { value: 0 }, uFT: { value: 0 }, uFK: { value: 1 }, uRise: { value: 0 }, uRain: { value: 0 }, uSun: { value: 1 }, uFx: { value: 1 }, uRefK: { value: 2.1 }, uFlow: { value: new THREE.Vector2(1, 0) }, uRip: { value: rip }, uFish: { value: fishU }, uObs: { value: obsU }, uHero: { value: new THREE.Vector4() }, uHeroD: { value: new THREE.Vector4(0, 1, 0, 0) }, uDirt: { value: new THREE.Vector3(0.5, 0.36, 0.22) }, uPal: { value: pal }, uTrail: { value: trailU }, uTrailBox: { value: new THREE.Vector4() }, uTrailP: { value: new THREE.Vector2() }, uPush: { value: new THREE.Vector4() }, uFoam: { value: new THREE.Vector3(1, 1, 1) }, uBands: { value: 7 }, uDither: { value: 1 }, uReflS: { value: 0.66 }, uReflD: { value: 0.34 }, uClar: { value: 0.61 }, uFishVis: { value: 0.68 }, uStreak: { value: 0.76 }, uFoamI: { value: 1 }, uCaus: { value: 0.26 }, uGlint: { value: 0.4 }, uFlowMap: { value: null }, uReflH: { value: reflHTex }, uHeroPic: { value: new THREE.Vector4(0, 0, 0, 0) }, uStreakF: { value: 1.15 }, uTurb: { value: 0.52 }, uEddy: { value: 0.36 }, uEddyF: { value: 1.05 }, uPart: { value: 0.46 },
+    uTime: { value: 0 }, uFT: { value: 0 }, uFK: { value: 1 }, uRise: { value: 0 }, uRain: { value: 0 }, uSun: { value: 1 }, uFx: { value: 1 }, uRefK: { value: 2.1 }, uFlow: { value: new THREE.Vector2(1, 0) }, uRip: { value: rip }, uFish: { value: fishU }, uObs: { value: obsU }, uHero: { value: new THREE.Vector4() }, uHeroD: { value: new THREE.Vector4(0, 1, 0, 0) }, uDirt: { value: new THREE.Vector3(0.5, 0.36, 0.22) }, uPal: { value: pal }, uTrail: { value: trailU }, uHeroWL: { value: 200 }, uTrailBox: { value: new THREE.Vector4() }, uTrailP: { value: new THREE.Vector2() }, uPush: { value: new THREE.Vector4() }, uFoam: { value: new THREE.Vector3(1, 1, 1) }, uBands: { value: 7 }, uDither: { value: 1 }, uReflS: { value: 0.66 }, uReflD: { value: 0.34 }, uClar: { value: 0.61 }, uFishVis: { value: 0.68 }, uStreak: { value: 0.76 }, uFoamI: { value: 1 }, uCaus: { value: 0.26 }, uGlint: { value: 0.4 }, uFlowMap: { value: null }, uReflH: { value: reflHTex }, uHeroPic: { value: new THREE.Vector4(0, 0, 0, 0) }, uStreakF: { value: 1.15 }, uTurb: { value: 0.52 }, uEddy: { value: 0.36 }, uEddyF: { value: 1.05 }, uPart: { value: 0.46 },
   };
   const mat = new THREE.ShaderMaterial({ glslVersion: THREE.GLSL3, vertexShader: VERT, fragmentShader: FRAG, uniforms, depthTest: false, depthWrite: false });
   const scene = new THREE.Scene(), cam = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1); scene.add(new THREE.Mesh(new THREE.PlaneGeometry(2, 2), mat));
@@ -577,7 +579,7 @@ export function createWater() {
     /** draw one object UPRIGHT into the above-water picture (world coordinates, feet at x, y).  The shader looks up from every water pixel for the object's bottom edge and mirrors there (owner's studio shader).
      *  clipY = the waterline of something that stands IN the water: the sunk part is cut away, so only the part above the surface can ever reflect.  null = the whole artwork (it stands on the bank). */
     above(drawFn, x, y, w, h, clipY = null) {
-      { const pw = w * 0.75 + 18; W.rbox.push([x - pw, y - h * 1.3 - 26, x + pw, y + 18]); W.drawn = true; }   // where this object can put pixels (generous): the shader only probes the mirror under these boxes
+      { const pw = w * 0.75 + 18, foot = clipY ?? y; W.rbox.push([x - pw, y - h * 1.3 - 26, x + pw, Math.max(y + 18, foot + 1.1 * (h * 1.15 + 10) + 8)]); W.drawn = true; }   // where this object can put pixels (generous): the shader only probes the mirror under these boxes
       rctx.save(); if (clipY != null) { const top = y - h * 1.15 - 30; rctx.beginPath(); rctx.rect(x - w - 20, top, 2 * w + 40, clipY - top); rctx.clip(); }
       drawFn(rctx); rctx.restore();
     },
@@ -586,7 +588,7 @@ export function createWater() {
       const ox = Math.round(x) - 96, oy = Math.round(y) - 200;
       hctx.setTransform(1, 0, 0, 1, 0, 0); hctx.clearRect(0, 0, 192, 216); hctx.setTransform(1, 0, 0, 1, -ox, -oy);
       hctx.save(); if (clipY != null) { hctx.beginPath(); hctx.rect(ox, oy, 192, Math.max(0, clipY - oy)); hctx.clip(); }
-      drawFn(hctx); hctx.restore(); uniforms.uHeroPic.value.set(ox, oy, 1 / 192, 1 / 216); reflHTex.needsUpdate = true;
+      drawFn(hctx); hctx.restore(); uniforms.uHeroPic.value.set(ox, oy, 1 / 192, 1 / 216); uniforms.uHeroWL.value = (clipY ?? y) - oy; reflHTex.needsUpdate = true;   // the mirror starts at the waterline: nothing behind him
     },
     /** draw an object that stands IN the water, `sub` px of it under the surface: the part under the waterline is tinted by the water, wobbles sideways in whole-pixel strips (refraction), a light line + foam
      *  follow the silhouette at the waterline, and (opt.ring) pixel rings lap around it - front arcs over the body, back arcs behind it.  Rendered at device resolution (W.S = canvas px per world unit), so it is as sharp as a normal sprite. */
