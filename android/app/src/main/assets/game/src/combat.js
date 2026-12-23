@@ -401,13 +401,22 @@ export class Grinder {
   }
 
   // ---------------------------------------------------------------- drawing
+  /** 4-way facing (0 down / front, 1 east, 2 up / back, 3 west) from how the monster actually moved since its last frame; while it fights it looks at the hero.  Only frame-atlas art uses it */
+  _dirOf(m) {
+    const p = this.e.player, fighting = !!m.tg || (m === this.target && this.status === "fight");
+    let dx = m.x - (m.px ?? m.x), dy = m.y - (m.py ?? m.y); m.px = m.x; m.py = m.y;
+    if (fighting) { dx = p.x - m.x; dy = p.y - m.y; }
+    const ax = Math.abs(dx), ay = Math.abs(dy), cur = m.dir ?? 0; if (ax + ay < 0.05) return cur;
+    const horiz = cur === 1 || cur === 3, useX = horiz ? ax * 1.3 >= ay : ax > ay * 1.3;   // hysteresis: no flicker on diagonals
+    return (m.dir = useX ? (dx > 0 ? 1 : 3) : (dy > 0 ? 0 : 2));
+  }
   entities(c) {
     const out = [], e = this.e, T = e.time, ds = (e.zoom || 1) * (e.dpr || 1), clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
     const one = (m, d) => ({ y: m.y, f: () => {
       const spr = monsterSprite(m.sp), sz = spr ? sizeOf(m.sp) : TIER_SIZE[m.sp.tier], atk = (T - m.swingAt) / 0.55, hit = clamp(1 - (T - m.hitAt) / 0.35, 0, 1);
       if (!d && m.sp.tier === "boss") { c.save(); c.globalAlpha = 0.28 + Math.sin(T * 3) * 0.08; c.strokeStyle = "#ff6a5a"; c.lineWidth = 5; c.beginPath(); c.ellipse(m.x, m.y - 4, sz * 0.62, sz * 0.18, 0, 0, 6.3); c.stroke(); c.restore(); }
       else if (!d && m.sp.tier === "sub") { c.save(); c.globalAlpha = 0.32 + Math.sin(T * 2.4) * 0.08; c.strokeStyle = "#f2d889"; c.lineWidth = 3.5; c.beginPath(); c.ellipse(m.x, m.y - 3, sz * 0.5, sz * 0.14, 0, 0, 6.3); c.stroke(); c.restore(); }
-      const st = { x: m.x, y: m.y, face: m.face, t: m.t, id: m.id, mv: m.mv, swing: atk >= 0 && atk <= 1 ? atk : -1, hit, flash: m.flash, born: m.born, dead: d ? clamp((T - d.t0) / 0.8, 0, 1) : 0, art: m.sp.art, tier: m.sp.tier, ds: ds, tx: -e.cam.x * ds, ty: -e.cam.y * ds, sh: !d && spr && m.born >= 1 ? 1 : 0 };
+      const st = { x: m.x, y: m.y, face: m.face, dir: this._dirOf(m), t: m.t, id: m.id, mv: m.mv, swing: atk >= 0 && atk <= 1 ? atk : -1, hit, flash: m.flash, born: m.born, dead: d ? clamp((T - d.t0) / 0.8, 0, 1) : 0, art: m.sp.art, tier: m.sp.tier, ds: ds, tx: -e.cam.x * ds, ty: -e.cam.y * ds, sh: !d && spr && m.born >= 1 ? 1 : 0 };
       if (spr) drawMonster(c, spr, { ...st, h: sz }); else drawMob(c, this._rig(m.sp), { ...st, sz });
     } });
     const z = e.zoom || 1, pd = 170, x0 = e.cam.x - pd, x1 = e.cam.x + e.vw / z + pd, y0 = e.cam.y - pd, y1 = e.cam.y + e.vh / z + pd + 120, vis = (m) => m.x >= x0 && m.x <= x1 && m.y >= y0 && m.y <= y1;   // view culling (radius activity)
@@ -419,7 +428,7 @@ export class Grinder {
     const e = this.e, z = e.zoom || 1, pd = 170, x0 = e.cam.x - pd, x1 = e.cam.x + e.vw / z + pd, y0 = e.cam.y - pd, y1 = e.cam.y + e.vh / z + pd + 120, B = [new Path2D(), new Path2D(), new Path2D(), new Path2D(), new Path2D()], used = [0, 0, 0, 0, 0];
     for (const m of this.mobs) {
       if (m.x < x0 || m.x > x1 || m.y < y0 || m.y > y1 || m.born < 1) continue; const spr = monsterSprite(m.sp); if (!spr) continue;
-      const sd = monsterShadow(spr, { x: m.x, y: m.y, t: m.t, id: m.id, mv: m.mv, art: m.sp.art, h: sizeOf(m.sp) }), bi = Math.max(0, Math.min(4, Math.round((1 - sd.a / 0.28) / 0.65 * 4)));   // bucket by how much the hop / hover lightens it
+      const sd = monsterShadow(spr, { x: m.x, y: m.y, dir: m.dir, face: m.face, t: m.t, id: m.id, mv: m.mv, art: m.sp.art, h: sizeOf(m.sp) }), bi = Math.max(0, Math.min(4, Math.round((1 - sd.a / 0.28) / 0.65 * 4)));   // bucket by how much the hop / hover lightens it
       const p = B[bi]; p.moveTo(sd.x + sd.rx, sd.y); p.ellipse(sd.x, sd.y, sd.rx, sd.ry, 0, 0, 6.2832); used[bi] = 1;
     }
     c.save(); c.fillStyle = "#1a1424"; for (let i = 0; i < 5; i++) if (used[i]) { c.globalAlpha = 0.28 * (1 - i * 0.1625); c.fill(B[i]); } c.restore();

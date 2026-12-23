@@ -7,20 +7,21 @@ import { ART } from "../data/mobs.js";
 const store = new Map();   // key -> sprite | "loading" | null
 const LIFT = { vampire_bat: 30 };    // hovering creatures
 const keyOf = (sp) => `${sp.art}|${sp.hue || 0}|${sp.sat || 1}|${sp.bri || 1}`;
+const whiteOf = (src) => { const cc = createCanvas(src.width, src.height), x = cc.getContext("2d"); x.drawImage(src, 0, 0); x.globalCompositeOperation = "source-in"; x.fillStyle = "#fff"; x.fillRect(0, 0, src.width, src.height); return cc; };
 const loadImg = (url) => new Promise((res) => { const i = new Image(); i.onload = () => res(i); i.onerror = () => res(null); i.src = url; });
 
 function bake(img, sp) {
-  const w = img.naturalWidth, h = img.naturalHeight, base = createCanvas(w, h), bx = base.getContext("2d");
+  const w = img.naturalWidth, h = img.naturalHeight, base = createCanvas(w, h), bx = base.getContext("2d"), anim = ART[sp.art]?.anim;
   const tint = (sp.hue || sp.sat || sp.bri) && "filter" in bx;
   if (tint) bx.filter = `hue-rotate(${sp.hue || 0}deg) saturate(${sp.sat || 1}) brightness(${sp.bri || 1})`;
   bx.drawImage(img, 0, 0); bx.filter = "none";
-  const white = createCanvas(w, h), wx = white.getContext("2d"); wx.drawImage(base, 0, 0); wx.globalCompositeOperation = "source-in"; wx.fillStyle = "#fff"; wx.fillRect(0, 0, w, h);
-  return { img: base, white, w, h };
+  if (anim) return { anim, img: base, white: null, w: anim.bw[1], h: anim.refH };   // frame atlas: w / h = body width / height inside one cell
+  return { img: base, white: whiteOf(base), w, h };
 }
 /** load (and recolour) the portraits for these species; resolves when every one is ready */
 export function loadMonsterArt(base, species) {
   const root = base + "game-art/monsters/", jobs = [], raw = new Map();
-  const getRaw = (art) => { if (!raw.has(art)) raw.set(art, loadImg(`${root}${art}.png`)); return raw.get(art); };
+  const getRaw = (art) => { if (!raw.has(art)) raw.set(art, loadImg(ART[art]?.anim ? `${root}anim/${art}.webp` : `${root}${art}.png`)); return raw.get(art); };
   for (const sp of species) { const k = keyOf(sp); if (store.get(k) && store.get(k) !== "loading") continue; store.set(k, "loading"); jobs.push(getRaw(sp.art).then((img) => store.set(k, img ? bake(img, sp) : null))); }
   return Promise.all(jobs);
 }
@@ -43,8 +44,59 @@ export function blitStrips(c, img, X, Y, tw, th, lean, dz) {
   const n = Math.max(3, Math.min(9, Math.round(th / 16))), sh = Math.ceil(th / n);
   for (let i = 0; i < n; i++) { const s0 = i * sh, h2 = Math.min(sh + 1, th - s0); if (h2 <= 0) break; const f = 1 - (s0 + h2 / 2) / th; c.drawImage(img, 0, s0, tw, h2, Math.round(x0 + lean * f), Math.round(Y - th + s0 - dz * f), tw, h2); }
 }
+// ---------------------------------------------------------------- frame-atlas monsters (ART[...].anim): real 4-direction idle / move frames instead of the puppet motion
+const DIRV = [[0, 1], [1, 0], [0, -1], [-1, 0]];   // front (walking down), east, back (up), west
+const dirOfS = (s) => s.dir ?? ((s.face || 1) > 0 ? 1 : 3);
+/** which atlas cell shows now: walking loops forward (over the cleanest cycle), idle plays there and back so it never jumps */
+function frameOf(a, s) {
+  const move = (s.mv || 0) > 0.5, row = (move ? 4 : 0) + dirOfS(s), t = Math.floor(Math.max(0, s.t * (move ? a.moveFps : a.idleFps) + s.id * 3));
+  if (move) { const [i0, i1] = a.loops?.[row] || [0, a.n]; return { row, col: i0 + (t % (i1 - i0)) }; }
+  const i = t % (2 * a.n - 2); return { row, col: i < a.n ? i : 2 * a.n - 2 - i };
+}
+/** the atlas pre-scaled (cell by cell, no bleeding) to the device size it is drawn at, cached per cell height; near its own size the atlas itself is used */
+function fitAtlas(spr, f) {
+  const a = spr.anim; if (f > 0.85) return null;
+  const cw = Math.max(1, Math.round(a.fw * f)), ch = Math.max(1, Math.round(a.fh * f)), m = spr.fit || (spr.fit = new Map()); let e = m.get(ch); if (e) return e;
+  if (m.size >= 3) m.clear();
+  const out = createCanvas(cw * a.n, ch * 8), x = out.getContext("2d"); x.imageSmoothingEnabled = true; x.imageSmoothingQuality = "high";
+  for (let r = 0; r < 8; r++) for (let c2 = 0; c2 < a.n; c2++) x.drawImage(spr.img, c2 * a.fw, r * a.fh, a.fw, a.fh, c2 * cw, r * ch, cw, ch);
+  e = { img: out, white: null, cw, ch }; m.set(ch, e); return e;
+}
+function drawAnim(c, spr, s) {
+  const a = spr.anim, k = s.h / a.refH, { row, col } = frameOf(a, s), dir = dirOfS(s), big = s.tier === "boss" || s.tier === "sub", tt = s.t + s.id * 3.1;
+  const sw = s.swing ?? -1, born = s.born ?? 1, d = s.dead || 0, swinging = sw >= 0 && sw <= 1;
+  if (!s.sh) { c.save(); c.globalAlpha = 0.28 * (born < 1 ? born : 1) * (1 - d * d); c.fillStyle = "#1a1424"; c.beginPath(); c.ellipse(s.x, s.y - 2, a.bw[dir] * k * 0.4 * (1 + 0.1 * d), Math.max(5, s.h * 0.09), 0, 0, 6.2832); c.fill(); c.restore(); }
+  if (s.tx !== undefined && !swinging && !(s.hit > 0) && born >= 1 && d === 0) {   // calm: one aligned device-space blit of the current frame
+    const e = fitAtlas(spr, k * s.ds), breathe = big ? 1 + Math.max(0, Math.sin(tt * 2.6)) * 0.03 : 1;   // bosses / sub-bosses also heave slowly: never static
+    const src = e ? e.img : spr.img, cw = e ? e.cw : a.fw, ch = e ? e.ch : a.fh, dw = e ? cw : Math.round(a.fw * k * s.ds), dh = Math.round((e ? ch : a.fh * k * s.ds) * breathe);
+    const X = Math.round(s.x * s.ds + s.tx - a.ax / a.fw * dw), Y = Math.round(s.y * s.ds + s.ty - a.ay / a.fh * dh);
+    c.save(); c.setTransform(1, 0, 0, 1, 0, 0); c.imageSmoothingEnabled = true; c.imageSmoothingQuality = "low";
+    c.drawImage(src, col * cw, row * ch, cw, ch, X, Y, dw, dh);
+    if (s.flash > 0.02) { c.globalAlpha = Math.min(0.85, s.flash * 0.9); c.drawImage(e ? (e.white || (e.white = whiteOf(e.img))) : (spr.white || (spr.white = whiteOf(spr.img))), col * cw, row * ch, cw, ch, X, Y, dw, dh); }
+    c.restore(); return;
+  }
+  // wind-up -> lunge, hit recoil, pop-in and death run on top of the frames, along the facing direction
+  const [vx, vy] = DIRV[dir]; let ox = 0, oy = 0, sx = 1, sy = 1, alpha = 1, push = 0;
+  if (swinging) {
+    if (sw < 0.32) { const e = ease(sw / 0.32); push = -8 * e; sy *= 1 + 0.07 * e; sx *= 1 - 0.04 * e; }
+    else if (sw < 0.55) { const e = ease((sw - 0.32) / 0.23); push = -8 + 34 * e; sx *= 0.96 + 0.16 * e; sy *= 1.07 - 0.13 * e; }
+    else { const e = ease((sw - 0.55) / 0.45); push = 26 * (1 - e); sx *= 1.12 - 0.12 * e; sy *= 0.94 + 0.06 * e; }
+  }
+  if (s.hit > 0) { push -= 9 * s.hit; sy *= 1 - 0.07 * s.hit; sx *= 1 + 0.06 * s.hit; }
+  ox += vx * push; oy += vy * push * 0.6;
+  if (born < 1) { const e = Math.max(0, back(Math.min(1, born))); sx *= 0.5 + 0.5 * e; sy *= 0.5 + 0.5 * e; alpha = Math.min(1, born * 2.2); }
+  if (d > 0) { const e = ease(d); sy *= 1 - 0.72 * e; sx *= 1 + 0.22 * e; oy += 6 * e; alpha *= 1 - d * d; }
+  if (alpha <= 0.01) return;
+  const e = fitAtlas(spr, k * (s.ds || 1)), src = e ? e.img : spr.img, cw = e ? e.cw : a.fw, ch = e ? e.ch : a.fh;
+  c.save(); c.globalAlpha = alpha; c.translate(s.x + ox, s.y + oy); c.scale(sx, sy); c.imageSmoothingEnabled = true; c.imageSmoothingQuality = "low";
+  c.drawImage(src, col * cw, row * ch, cw, ch, -a.ax * k, -a.ay * k, a.fw * k, a.fh * k);
+  if (s.flash > 0.02) { c.globalAlpha = alpha * Math.min(0.85, s.flash * 0.9); c.drawImage(e ? (e.white || (e.white = whiteOf(e.img))) : (spr.white || (spr.white = whiteOf(spr.img))), col * cw, row * ch, cw, ch, -a.ax * k, -a.ay * k, a.fw * k, a.fh * k); }
+  c.restore();
+}
+
 /** ground shadow of a calm monster (no spawn / death animation): shared by the batched shadow pass and the per-monster fallback */
 export function monsterShadow(spr, s) {
+  if (spr.anim) return { x: s.x, y: s.y - 2, rx: spr.anim.bw[dirOfS(s)] * (s.h / spr.anim.refH) * 0.4, ry: Math.max(5, s.h * 0.09), a: 0.28 };
   const art = ART[s.art] || { face: 1 }, k = Math.min(s.h / spr.h, (s.h * 2.0) / spr.w), w = spr.w * k, h = spr.h * k, tt = s.t + s.id * 3.1, lift = (LIFT[s.art] || 0) * (s.h / (ART[s.art]?.h || s.h)), G = gaitOf(s.art), hop = Math.abs(Math.sin(tt * G.f * (0.8 + 0.4 * (s.mv || 0)))) * (s.mv || 0) * G.hop;
   return { x: s.x, y: s.y - 2, rx: w * 0.4, ry: Math.max(5, h * 0.09), a: 0.28 * (1 - hop * 0.35 - (lift ? 0.3 : 0)) };
 }
@@ -72,6 +124,7 @@ const ease = (k) => k * k * (3 - 2 * k), back = (k) => 1 + 2.7 * Math.pow(k - 1,
 
 /** s = { x, y (feet), h (world height), face (+1 moving right), t, id, mv (0..1), swing (-1 | 0..1), hit (0..1), flash (0..1), born (0..1), dead (0..1), art } */
 export function drawMonster(c, spr, s) {
+  if (spr.anim) return drawAnim(c, spr, s);
   const art = ART[s.art] || { face: 1 }, k = Math.min(s.h / spr.h, (s.h * 2.0) / spr.w), w = spr.w * k, h = spr.h * k, tt = s.t + s.id * 3.1, mv = s.mv || 0, lift = (LIFT[s.art] || 0) * (s.h / (ART[s.art]?.h || s.h));
   const G = gaitOf(s.art), big = s.tier === "boss" || s.tier === "sub", ph = tt * G.f * (0.8 + 0.4 * mv), sn = Math.sin(ph);   // step phase: walking faster steps faster
   const hover = lift ? lift + Math.sin(tt * 3.2) * 4 + G.bob * Math.sin(ph * 0.5) : (G.bob ? G.bob * (1 + Math.sin(ph * 0.5)) : 0), hop = Math.abs(sn) * mv * G.hop;
