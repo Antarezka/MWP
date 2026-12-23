@@ -90,7 +90,7 @@ void main(){
   float sd = dt.r*255. - 128.;                                         // px, + = inside the water
   if (sd + 14. + uRise*2.2 + .62*(8. + 14.*(1. + .35*(uFK - 1.))) < -42.) { fragColor = vec4(0.); return; }   // dry land far from any water (most of the view): nothing below can ever reach it (perf: no noise, no normal, no swash for these pixels)
   sd += (vn(wp*.045) - .5)*20. + (vn(wp*.13 + 7.) - .5)*7.;           // organic shoreline (tiles are only the coarse shape)
-  sd += uRise*(1. + 1.2*(1. - dt.a));                                  // rain: the river is higher - it creeps up the foot of cliffs / banks by a few px and much further over the gently sloping sand of a path mouth
+  sd += uRise*2.2*(1. - dt.a);                                        // rain: the river is higher - it creeps far over the gently sloping sand of a path mouth.  Raised ground itself never moves (owner 23 Dec): see the wall rise below
   // ---- SHORELINE SWASH (owner 20 Dec "note 3": the studio's behaviour of water at the edge, rivers only).  Two waves in different phase travel along the shore; their sum moves the WATERLINE itself up the sand and back,
   //      a second, lagging envelope is the wet sand they leave behind.  Speed and reach follow the local current and the flow clock (uFT / uFK climb with the rain).  Only sand / path mouths move (mob); cliffs and raised banks keep their wall swash.
   float sd0 = sd, mob = 1. - dt.a, comb = 0., swAdv = 0., swW = -99., swAx = 0.;
@@ -113,15 +113,19 @@ void main(){
   // ---- level ground (owner, 16 Dec): the camera only sees the LEFT and the BOTTOM faces of raised ground.  Where the bank faces the camera (water below / left of the land) the higher ground shows a small cliff
   //      and the current's waves lap against its foot; where the face is hidden (water above / right of the land) there is no visible boundary, so no cliff and no waves: the water just thins out over the sand.
   float face = clamp(bn.y + max(0., -bn.x)*.5, 0., 1.), wv = smoothstep(.1, .5, face), cvis = wv*dt.a, hid = dt.a*(1. - wv);   // hid: raised ground whose wall faces away from the camera (ramps / roads have dt.a = 0)
+  float Hl = (19. + 11.*vn(wp*.017 + 5.))*cvis*clamp(face + .25, 0., 1.);   // height of the wall we can see here (0 where it faces away)
+  // rain on raised ground (owner 23 Dec): only a VISIBLE wall takes the higher water - it climbs the face, over the wall's own shape, and the lip stays put.  A shore whose wall is hidden keeps its line exactly.
+  float wr = min(uRise*.62, Hl*.6);
+  if (sd >= 0.) sd += wr*(1. - smoothstep(10., 34., sd)); else if (-sd < wr) sd += wr;   // the flooded foot of the wall is ordinary water, with the same depth right in front of it
   if (sd < 0.) {
-    float u = -sd, Hl = (19. + 11.*vn(wp*.017 + 5.))*cvis*clamp(face + .25, 0., 1.);
+    float u = -sd;
     // swash (owner 17 Dec, after the "Day 5 water" clip): the water climbs the bank / the cliff wall and falls back; reach and rhythm follow the current's speed in front of this bank.  It rushes up quickly and drains slowly.
     // owner 21 Dec: a CLIFF WALL DOES NOT MOVE.  The wave no longer climbs it up and down (that read as the cliff breathing like a wave): the water stands at a steady foot line that only rises slowly with the
     // rain level (uRise); the wave shows as foam flicker at the foot and spray specks above it - alpha only, never a moving edge.
     float rise = comb, sph = floor(uTime*1.3);
     if (u < Hl) {
       vec3 cc = cliffCol(wp, u, Hl);
-      float hw = min(Hl*.08, 2.4) + clamp(uRise*.1, 0., 1.6);                                                                        // steady wet foot of the wall
+      float hw = wr + min(Hl*.08, 2.4) + clamp(uRise*.1, 0., 1.6);                                                                   // steady wet foot of the wall, just above the water
       cc = mix(cc, cc*.52 + vec3(0., .02, .04), step(u, hw));                                                                    // wet, darker wall under the water
       cc = mix(cc, uFoam, step(abs(u - hw), 1.2)*step(.42, vn(vec2(floor(wp.x/2.), sph)))*(.45 + .4*rise)*step(.05, rise + .3));   // foam at the waterline: it flickers in place, it does not travel
       cc = mix(cc, uFoam, step(hw, u)*step(u, hw + 4.)*step(.94, h21(floor(wp/2.) + floor(uTime*8.)))*.7*rise);                   // spray specks just above it
