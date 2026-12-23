@@ -2,7 +2,7 @@
 // Zones (areas) follow the design brief: 01-08 Village Outskirts, 09-16 Forest & Foothills, 17-24 Streams & Caves, 25-32 Marshes & Abandoned Shrines,
 // 33-40 Mountain Passes & Old Ruins, 41-50 Deeper Wildlands, then one 10-level band per zone up to Lv 100 (zones 7-11: PLACEHOLDER names/themes).
 // A sub boss appears every 5 levels, a boss every 10 levels. Monster names are taken from Japanese yokai folklore (kodama, tsuchigumo, kitsunebi, ...).
-// Art: every species uses one of the 35 portrait illustrations (public/game-art/monsters/<art>.png), animated as a puppet (see art/monsters.js);
+// Art: every species uses one still picture (game-art/monsters/<art>.png, sources in docs/MOB_ART.md), animated as a puppet (see art/monsters.js);
 // an ART entry with `anim` is instead a 4-direction frame atlas (game-art/monsters/anim/<art>.webp, rows: idle front/east/back/west, then move;
 // fw x fh cells, feet at ax/ay, refH = body height in the cell) - the <art>.png is then only its still picture for the HUD and the bestiary.
 // level 51+ species and all bosses recolour a portrait with hue/sat/bri. The procedural rig (art/mobs.js) is only the fallback while a portrait loads.
@@ -12,15 +12,15 @@ export const MAX_LEVEL = 666;   // player level cap (content - zones, monsters -
 /** nominal body height in world px (hero = 118), native facing of the portrait (1 = looks right) and the fallback rig kind/tint */
 export const ART = {
   green_slime: { h: 58, face: 1, kind: "slime", tint: "#b4bcc8", gait: "squelch", anim: { fw: 162, fh: 182, n: 15, ax: 81, ay: 175, refH: 124, bw: [110, 109, 110, 109], idleFps: 6, moveFps: 8 } }, wild_boar: { h: 66, face: 1, kind: "beast", tint: "#8a6a50", gait: "bound" }, wooden_spirit: { h: 86, face: 1, kind: "spirit", tint: "#a98a5a", gait: "sway" },
-  forest_wolf: { h: 78, face: 1, kind: "beast", tint: "#9aa2ad", gait: "bound" }, giant_spider: { h: 60, face: 1, kind: "critter", tint: "#5a4a60", gait: "scuttle" }, bandit_thug: { h: 104, face: -1, kind: "spirit", tint: "#5a4a44", gait: "stride" },
+  forest_wolf: { h: 78, face: 1, kind: "beast", tint: "#9aa2ad", gait: "bound" }, giant_spider: { h: 60, face: 1, kind: "critter", tint: "#5a4a60", gait: "scuttle" }, bandit_thug: { h: 104, face: 1, kind: "spirit", tint: "#5a4a44", gait: "stride" },
   blood_boar: { h: 82, face: 1, kind: "beast", tint: "#6a4a4a", gait: "bound" }, iron_fang_wolf: { h: 90, face: 1, kind: "beast", tint: "#6a7088", gait: "bound" }, venomous_spider: { h: 72, face: 1, kind: "critter", tint: "#6a4a88", gait: "scuttle" },
-  toxic_centipede: { h: 64, face: 1, kind: "critter", tint: "#5a4a7a", gait: "slither" }, dire_wolf: { h: 98, face: -1, kind: "beast", tint: "#4a4a58", gait: "bound" }, jade_serpent: { h: 104, face: -1, kind: "spirit", tint: "#7fd0c8", gait: "slither" },
+  toxic_centipede: { h: 64, face: 1, kind: "critter", tint: "#5a4a7a", gait: "slither" }, dire_wolf: { h: 98, face: 1, kind: "beast", tint: "#4a4a58", gait: "bound" }, jade_serpent: { h: 104, face: 1, kind: "spirit", tint: "#7fd0c8", gait: "slither" },
   croc_dragon: { h: 84, face: 1, kind: "beast", tint: "#4a6a4a", gait: "waddle" }, stone_golem: { h: 126, face: 1, kind: "golem", tint: "#8a90a8", gait: "stomp" }, gale_crane: { h: 118, face: 1, kind: "critter", tint: "#e8e8f0", gait: "flutter" },
-  cave_demon: { h: 122, face: 1, kind: "spirit", tint: "#6a6aa0", gait: "stomp" }, spirit_serpent: { h: 108, face: -1, kind: "spirit", tint: "#aad8e8", gait: "slither" }, lotus_leech: { h: 80, face: 1, kind: "beast", tint: "#4a6a4a", gait: "squelch" },
+  cave_demon: { h: 122, face: 1, kind: "spirit", tint: "#6a6aa0", gait: "stomp" }, spirit_serpent: { h: 108, face: 1, kind: "spirit", tint: "#aad8e8", gait: "slither" }, lotus_leech: { h: 80, face: 1, kind: "beast", tint: "#4a6a4a", gait: "squelch" },
   demonic_flower: { h: 92, face: 1, kind: "spirit", tint: "#7a4a8a", gait: "sway" }, paper_revenant: { h: 120, face: 1, kind: "spirit", tint: "#3a4a7a", gait: "stiffhop" }, marsh_wisp_beast: { h: 116, face: 1, kind: "spirit", tint: "#6a7a9a", gait: "glide" },
   shrine_tanuki: { h: 92, face: 1, kind: "beast", tint: "#8a6a4a", gait: "waddle" }, soul_fox: { h: 84, face: 1, kind: "spirit", tint: "#d8d8f0", gait: "glide" }, spirit_boar: { h: 90, face: 1, kind: "beast", tint: "#c8c4c0", gait: "bound" },
-  stone_golem_dark: { h: 130, face: 1, kind: "golem", tint: "#4a5a7a", gait: "stomp" }, cultist_disciple: { h: 112, face: 1, kind: "spirit", tint: "#3a3a6a", gait: "stride" }, rogue_cultist: { h: 116, face: 1, kind: "spirit", tint: "#4a3a5a", gait: "stride" },
-  shadow_bandit: { h: 112, face: 1, kind: "spirit", tint: "#3a3a44", gait: "stride" }, wooden_spirit_b: { h: 110, face: 1, kind: "spirit", tint: "#8a7a5a", gait: "sway" }, fox_spirit: { h: 86, face: 1, kind: "spirit", tint: "#d9603c", gait: "bound", anim: { fw: 203, fh: 184, n: 15, ax: 101.6, ay: 180.8, refH: 172, bw: [49, 82, 49, 83], idleFps: 6, moveFps: 9, loops: { 4: [3, 11], 5: [3, 12], 7: [3, 12] } } },
+  stone_golem_dark: { h: 130, face: 1, kind: "golem", tint: "#4a5a7a", gait: "stomp" }, cultist_disciple: { h: 112, face: 1, kind: "spirit", tint: "#3a3a6a", gait: "stride" },
+  shadow_bandit: { h: 112, face: 1, kind: "spirit", tint: "#3a3a44", gait: "stride" }, fox_spirit: { h: 86, face: 1, kind: "spirit", tint: "#d9603c", gait: "bound", anim: { fw: 203, fh: 184, n: 15, ax: 101.6, ay: 180.8, refH: 172, bw: [49, 82, 49, 83], idleFps: 6, moveFps: 9, loops: { 4: [3, 11], 5: [3, 12], 7: [3, 12] } } },
   vampire_bat: { h: 60, face: 1, kind: "critter", tint: "#4a4468", gait: "flutter" }, venomous_spider_b: { h: 80, face: 1, kind: "critter", tint: "#5a4a78", gait: "scuttle" }, qilin: { h: 118, face: 1, kind: "beast", tint: "#bcd0f0", gait: "stride" },
   abyssal_slime: { h: 62, face: 1, kind: "slime", tint: "#5a78e8", gait: "squelch" }, celestial_fox: { h: 100, face: 1, kind: "spirit", tint: "#f4f4ff", gait: "glide" },
 };
@@ -56,7 +56,7 @@ export const MOBS = [
   M("z4", "toro_shika", "Tōrō-Shika", "灯籠鹿", "marsh_wisp_beast", 28, 31), M("z4", "bake_danuki", "Bake-Danuki", "化け狸", "shrine_tanuki", 29, 32), M("z4", "kitsunebi", "Kitsunebi", "狐火", "soul_fox", 30, 32),
   // 33-40 Mountain Passes & Old Ruins: armored beasts, spirit warriors, guardians
   M("z5", "yama_nushi", "Yama-Nushi", "山主", "spirit_boar", 33, 36), M("z5", "kuro_ishigami", "Kuro-Ishigami", "黒石神", "stone_golem_dark", 34, 38), M("z5", "kage_deshi", "Kage-Deshi", "影弟子", "cultist_disciple", 35, 38),
-  M("z5", "datsu_onmyoji", "Datsu-Onmyōji", "堕陰陽師", "rogue_cultist", 36, 39), M("z5", "furu_kodama", "Furu-Kodama", "古木霊", "wooden_spirit_b", 37, 40), M("z5", "kage_shinobi", "Kage Shinobi", "影忍", "shadow_bandit", 38, 40),
+  M("z5", "datsu_onmyoji", "Datsu-Onmyōji", "堕陰陽師", "cultist_disciple", 36, 39, { hue: 290, bri: 0.85, h: 116 }), M("z5", "furu_kodama", "Furu-Kodama", "古木霊", "wooden_spirit", 37, 40, { sat: 0.7, bri: 0.75, h: 110 }), M("z5", "kage_shinobi", "Kage Shinobi", "影忍", "shadow_bandit", 38, 40),
   // 41-50 Deeper Wildlands: shape-shifters, Origin Beasts, evolved monsters
   M("z6", "kitsune", "Inkflame Spirit Fox", "墨炎狐", "fox_spirit", 41, 44), M("z6", "nobusuma", "Nobusuma", "野衾", "vampire_bat", 42, 45), M("z6", "jorogumo", "Jorō-gumo", "絡新婦", "venomous_spider_b", 43, 46),
   M("z6", "kirin", "Kirin", "麒麟", "qilin", 44, 47), M("z6", "shinkai_slime", "Shinkai Slime", "深海", "abyssal_slime", 45, 48), M("z6", "tenko", "Tenko", "天狐", "celestial_fox", 47, 50),
@@ -96,7 +96,7 @@ export const speciesById = (id) => ROSTER.find((m) => m.id === id) || MOBS[0];
 export const TIER_LABEL = { mob: "Mob", sub: "Sub boss", boss: "Boss" };
 export const TIER_SCALE = { mob: 1, sub: 1.45, boss: 1.95 };
 /** world height of a species (puppet portrait) */
-export const sizeOf = (sp) => (ART[sp.art]?.h || 90) * TIER_SCALE[sp.tier];
+export const sizeOf = (sp) => (sp.h || ART[sp.art]?.h || 90) * TIER_SCALE[sp.tier];
 
 import { statsOf, LEVEL_CAP, heroRec } from "./progression.js";
 import * as C from "./combat14.js";

@@ -1,4 +1,4 @@
-// Monster puppets: every species is one clean portrait illustration (public/game-art/monsters/<art>.png), animated procedurally —
+// Monster puppets: every species is one clean still picture (game-art/monsters/<art>.png), animated procedurally —
 // breathing, walk hop + tilt, wind-up / lunge / recover attack, hit recoil + white flash, topple-and-fade death, pop-in spawn.
 // Recolours (zones 7+, sub bosses, bosses) are made once with a canvas filter (hue / saturation / brightness).
 import { createCanvas } from "./paint.js";
