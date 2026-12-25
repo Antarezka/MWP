@@ -17,6 +17,13 @@ All 35 earlier portraits were cut off or dirty (NG) and have been removed or rep
 
 Keying: white backgrounds are flood-filled from the border (colour-to-alpha for pale effects); black backgrounds with a
 dotted sticker rim have the rim removed by opening. Forest wolf replacement: images not received yet.
+- `forest_wolf` = Yueling, `giant_spider` = Mo Luo (v2.0 GIFs, 26 Dec). Front attack: the smoke the GIF drew behind the
+  spider is replaced by the same frame's side stream, turned downward and drawn over the face; other attacks unchanged.
+  Crown tops the GIF canvas cut off are restored from the resting frame.
+- `blood_boar` = Molu, `iron_fang_wolf` = Jinming, `venomous_spider` = Wangye (idle-1 GIF), `toxic_centipede` = Baiwu
+  (one GIF for idle and walk), `jade_serpent` = Raja Hisui, `bandit_thug` = Thug, `gale_crane` = Yunhe (idle, walk, attack).
+  Tinted bosses / variants use the same atlases. A few attack frames keep a 1-2 px flat tip where the GIF canvas ends.
+- `game-art/npcs/zhenhuo` = Zhenhuo (white-flame boar, idle only): quest giver reserved for the starting village, not placed yet.
 
 ## Generated with PixelLab `create_image_pixen` (prompt only, no manual drawing)
 31 pictures (29 still in use): low top-down view, facing right, single black outline, transparent. The generated design is now the
