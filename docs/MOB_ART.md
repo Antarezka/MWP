@@ -9,8 +9,10 @@ All 35 earlier portraits were cut off or dirty (NG) and have been removed or rep
 - `datsu_onmyoji`: idle GIF, hostile / attack GIF, 4 x 4 walk sheet. Attack rows also loop while it is hostile.
 - `kenrei` (new mob, sword spirit, zone 4, Lv 30-32): idle and attack GIFs. No walk art: it floats.
 - `wild_boar`: idle, walk and attack GIFs.
-- `wooden_spirit` (dark spider-legged tree; Kodama and Furu-Kodama): idle, walk, attack GIFs. Sized from the owner's
-  screenshot (about 1.9 x hero). The source is only about 150 px tall, so it looks soft at that size: ask for a larger sheet.
+- `wooden_spirit` (dark spider-legged tree; Kodama and Furu-Kodama): idle, walk, attack. Sized from the owner's
+  screenshot. Texture: the owner's three sharpened stills (1280 x 720, 25 Dec); motion carried over from the earlier
+  GIFs by optical flow; 6 frames per action; the attack sweep is keyed separately from the body. Atlas 2688 x 4056,
+  about 0.9 MB (was 1.0 MB and blurry). Decoded it is about 44 MB (was 15 MB): not measured on the A51.
 - The humanoid moss tree GIF is NOT used (owner, 25 Dec).
 
 Keying: white backgrounds are flood-filled from the border (colour-to-alpha for pale effects); black backgrounds with a
