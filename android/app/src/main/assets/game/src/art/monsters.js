@@ -73,7 +73,7 @@ function fitAtlas(spr, f) {
 function drawAnim(c, spr, s) {
   const a = spr.anim, k = s.h / a.refH, { row, col } = frameOf(a, s), dir = dirOfS(s), big = s.tier === "boss" || s.tier === "sub", tt = s.t + s.id * 3.1;
   const sw = s.swing ?? -1, born = s.born ?? 1, d = s.dead || 0, swinging = sw >= 0 && sw <= 1;
-  if (!s.sh) { c.save(); c.globalAlpha = 0.28 * (born < 1 ? born : 1) * (1 - d * d); c.fillStyle = "#1a1424"; c.beginPath(); c.ellipse(s.x, s.y - 2, a.bw[dir] * k * 0.4 * (1 + 0.1 * d), Math.max(5, s.h * 0.09), 0, 0, 6.2832); c.fill(); c.restore(); }
+  if (!s.sh && !a.baked) { c.save(); c.globalAlpha = 0.28 * (born < 1 ? born : 1) * (1 - d * d); c.fillStyle = "#1a1424"; c.beginPath(); c.ellipse(s.x, s.y - 2, a.bw[dir] * k * 0.4 * (1 + 0.1 * d), Math.max(5, s.h * 0.09), 0, 0, 6.2832); c.fill(); c.restore(); }
   if (s.tx !== undefined && !swinging && !(s.hit > 0) && born >= 1 && d === 0) {   // calm: one aligned device-space blit of the current frame
     const e = fitAtlas(spr, k * s.ds), breathe = big ? 1 + Math.max(0, Math.sin(tt * 2.6)) * 0.03 : 1;   // bosses / sub-bosses also heave slowly: never static
     const src = e ? e.img : spr.img, cw = e ? e.cw : a.fw, ch = e ? e.ch : a.fh, dw = e ? cw : Math.round(a.fw * k * s.ds), dh = Math.round((e ? ch : a.fh * k * s.ds) * breathe);
@@ -105,6 +105,7 @@ function drawAnim(c, spr, s) {
 
 /** ground shadow of a calm monster (no spawn / death animation): shared by the batched shadow pass and the per-monster fallback */
 export function monsterShadow(spr, s) {
+  if (spr.anim?.baked) return { x: s.x, y: s.y, rx: 0, ry: 0, a: 0.28 };   // top-down crawlers carry a leg-shaped shadow inside their frames
   if (spr.anim) return { x: s.x, y: s.y - 2, rx: spr.anim.bw[dirOfS(s)] * (s.h / spr.anim.refH) * 0.4, ry: Math.max(5, s.h * 0.09), a: 0.28 };
   const art = ART[s.art] || { face: 1 }, k = Math.min(s.h / spr.h, (s.h * 2.0) / spr.w), w = spr.w * k, h = spr.h * k, tt = s.t + s.id * 3.1, lift = (LIFT[s.art] || 0) * (s.h / (ART[s.art]?.h || s.h)), G = gaitOf(s.art), hop = Math.abs(Math.sin(tt * G.f * (0.8 + 0.4 * (s.mv || 0)))) * (s.mv || 0) * G.hop;
   return { x: s.x, y: s.y - 2, rx: w * 0.4, ry: Math.max(5, h * 0.09), a: 0.28 * (1 - hop * 0.35 - (lift ? 0.3 : 0)) };
