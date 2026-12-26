@@ -26,8 +26,8 @@ export const ART = {
   shrine_tanuki: { h: 92, face: 1, kind: "beast", tint: "#8a6a4a", gait: "waddle", anim: { n: 8, cnt: { idle: 8, move: 8, atk: 8 }, mr: 4, ar: 8, idleFps: 5, moveFps: 7 } }, soul_fox: { h: 84, face: 1, kind: "spirit", tint: "#d8d8f0", gait: "glide", anim: { n: 8, cnt: { idle: 8, move: 8, atk: 8 }, mr: 4, ar: 8, idleFps: 5, moveFps: 8 } }, spirit_boar: { h: 104, face: 1, kind: "beast", tint: "#c8c4c0", gait: "bound", anim: { n: 8, cnt: { idle: 8, move: 8, atk: 8 }, mr: 4, ar: 8, idleFps: 5, moveFps: 7 } },
   stone_golem_dark: { h: 130, face: 1, kind: "golem", tint: "#4a5a7a", gait: "stomp", oneTint: 1, anim: { n: 8, cnt: { idle: 4, move: 8, atk: 8, trig: 6 }, mr: 4, ar: 8, tr: 12, idleFps: 3, moveFps: 6 } }, cultist_disciple: { h: 112, face: 1, kind: "spirit", tint: "#3a3a6a", gait: "stride" },
   shadow_bandit: { h: 112, face: 1, kind: "spirit", tint: "#3a3a44", gait: "stride" }, fox_spirit: { h: 86, face: 1, kind: "spirit", tint: "#d9603c", gait: "bound", anim: { fw: 203, fh: 184, n: 15, ax: 101.6, ay: 180.8, refH: 172, bw: [49, 82, 49, 83], idleFps: 6, moveFps: 9, loops: { 4: [3, 11], 5: [3, 12], 7: [3, 12] }, mr: 4 } },
-  vampire_bat: { h: 60, face: 1, kind: "critter", tint: "#4a4468", gait: "flutter" }, venomous_spider_b: { h: 80, face: 1, kind: "critter", tint: "#5a4a78", gait: "scuttle" }, qilin: { h: 118, face: 1, kind: "beast", tint: "#bcd0f0", gait: "stride" },
-  abyssal_slime: { h: 62, face: 1, kind: "slime", tint: "#5a78e8", gait: "squelch" }, celestial_fox: { h: 100, face: 1, kind: "spirit", tint: "#f4f4ff", gait: "glide" },
+  vampire_bat: { h: 60, face: 1, kind: "critter", tint: "#4a4468", gait: "flutter" }, venomous_spider_b: { h: 80, face: 1, kind: "critter", tint: "#5a4a78", gait: "scuttle" }, qilin: { h: 118, face: 1, kind: "beast", tint: "#bcd0f0", gait: "stride", grow: { boss: 1.45 }, anim: { n: 8, cnt: { idle: 8, move: 8, atk: 8 }, mr: 4, ar: 8, idleFps: 5, moveFps: 9 } },
+  abyssal_slime: { h: 66, face: 1, kind: "slime", tint: "#2a5a66", gait: "squelch", anim: { n: 8, cnt: { idle: 8, move: 8, atk: 8 }, mr: 4, ar: 8, idleFps: 6, moveFps: 10 } }, celestial_fox: { h: 100, face: 1, kind: "spirit", tint: "#f4f4ff", gait: "glide" },
 };
 for (const k in MOBF) if (ART[k]?.anim) Object.assign(ART[k].anim, MOBF[k]);
 export const ART_IDS = Object.keys(ART);
@@ -66,17 +66,17 @@ export const MOBS = [
   M("z5", "datsu_onmyoji", "Datsu-Onmyōji", "堕陰陽師", "datsu_onmyoji", 36, 39), M("z5", "furu_kodama", "Furu-Kodama", "古木霊", "wooden_spirit", 37, 40, { bri: 0.82, sat: 0.8, h: 236 }), M("z5", "kage_shinobi", "Kage Shinobi", "影忍", "shadow_bandit", 38, 40),
   // 41-50 Deeper Wildlands: shape-shifters, Origin Beasts, evolved monsters
   M("z6", "kitsune", "Inkflame Spirit Fox", "墨炎狐", "fox_spirit", 41, 44), M("z6", "nobusuma", "Nobusuma", "野衾", "vampire_bat", 42, 45), M("z6", "jorogumo", "Jorō-gumo", "絡新婦", "venomous_spider_b", 43, 46),
-  M("z6", "kirin", "Kirin", "麒麟", "qilin", 44, 47), M("z6", "shinkai_slime", "Shinkai Slime", "深海", "abyssal_slime", 45, 48), M("z6", "tenko", "Tenko", "天狐", "celestial_fox", 47, 50),
+  M("z6", "kirin", "Qilin", "", "qilin", 44, 47), M("z6", "shinkai_slime", "Yami", "", "abyssal_slime", 45, 48), M("z6", "tenko", "Tenko", "天狐", "celestial_fox", 47, 50),
   // 51-100 (PLACEHOLDER zones 7-11): evolved variants - a portrait recoloured per zone
   M("z7", "akaoni", "Red Gurion", "", "cave_demon", 51, 53, { hue: 150, sat: 1.3 }), M("z7", "ikusa_makami", "Ikusa-Makami", "戦真神", "dire_wolf", 53, 55, { hue: 330, sat: 1.4 }), M("z7", "ochimusha", "Ochimusha", "落武者", "shadow_bandit", 55, 57, { hue: 340, sat: 1.8 }),
   M("z7", "ikusa_kyonshi", "Ikusa Kyonshi", "戦僵尸", "paper_revenant", 57, 59, { hue: 300, sat: 1.4 }), M("z7", "ikusa_ishigami", "War Moxing", "", "stone_golem_dark", 58, 60, { hue: 340, sat: 1.5 }),
   M("z8", "yuki_okami", "Snow Yueling", "", "forest_wolf", 61, 63, { hue: 175, sat: 0.9, bri: 1.1 }), M("z8", "koori_ishigami", "Frost Shiling", "", "stone_golem", 63, 65, { hue: 170, sat: 1.3, bri: 1.1 }), M("z8", "yuki_kitsune", "Yuki-Kitsune", "雪狐", "celestial_fox", 65, 67, { hue: 160, sat: 0.8, bri: 1.1 }),
-  M("z8", "tsurara_gumo", "Tsurara-Gumo", "氷蜘蛛", "venomous_spider_b", 66, 68, { hue: 150, sat: 0.9, bri: 1.25 }), M("z8", "fuyu_kirin", "Fuyu-Kirin", "冬麒麟", "qilin", 68, 70, { hue: 40, sat: 0.7, bri: 1.1 }),
+  M("z8", "tsurara_gumo", "Tsurara-Gumo", "氷蜘蛛", "venomous_spider_b", 66, 68, { hue: 150, sat: 0.9, bri: 1.25 }), M("z8", "fuyu_kirin", "Frost Qilin", "", "qilin", 68, 70, { hue: 40, sat: 0.7, bri: 1.1 }),
   M("z9", "ryugu_ryuja", "Ryūgū Raja Hisui", "", "jade_serpent", 71, 73, { hue: 40, sat: 1.1 }), M("z9", "shinen_mizuchi", "Shin'en Mizuchi", "深淵蛟", "croc_dragon", 73, 75, { hue: 150, sat: 1.4 }), M("z9", "kaiyoren", "Sea Yoren", "", "demonic_flower", 75, 77, { hue: 120, sat: 1.5, bri: 1.15 }),
-  M("z9", "mizu_kyonshi", "Mizu-Kyonshi", "水僵尸", "paper_revenant", 77, 79, { hue: 120, sat: 1.1 }), M("z9", "umi_slime", "Umi Slime", "海スライム", "abyssal_slime", 78, 80, { hue: 330, sat: 1.1 }),
+  M("z9", "mizu_kyonshi", "Mizu-Kyonshi", "水僵尸", "paper_revenant", 77, 79, { hue: 120, sat: 1.1 }), M("z9", "umi_slime", "Sea Yami", "", "abyssal_slime", 78, 80, { hue: 330, sat: 1.1 }),
   M("z10", "hai_makami", "Hai-Makami", "灰真神", "dire_wolf", 81, 83, { hue: 20, sat: 0.4, bri: 1.1 }), M("z10", "moe_nobusuma", "Moe-Nobusuma", "燃野衾", "vampire_bat", 83, 85, { hue: 330, sat: 1.9, bri: 1.2 }), M("z10", "kazan_ishigami", "Volcanic Moxing", "", "stone_golem_dark", 85, 87, { hue: 150, sat: 1.9, bri: 1.1 }),
   M("z10", "hai_kitsune", "Hai-Kitsune", "灰狐", "fox_spirit", 87, 89, { hue: 20, sat: 0.4, bri: 0.75 }), M("z10", "enma_oni", "Enma Gurion", "", "cave_demon", 88, 90, { hue: 120, sat: 1.7, bri: 1.1 }),
-  M("z11", "tenkyu_kirin", "Tenkyū Kirin", "天宮麒麟", "qilin", 91, 93, { hue: 20, sat: 1.9, bri: 1.1 }), M("z11", "kinko_tenko", "Kinkō Tenko", "金光天狐", "celestial_fox", 93, 95, { hue: 35, sat: 2, bri: 1.05 }), M("z11", "tenmon_ishigami", "Tenmon Shiling", "", "stone_golem", 95, 97, { hue: 40, sat: 1.7, bri: 1.2 }),
+  M("z11", "tenkyu_kirin", "Tenkyū Qilin", "", "qilin", 91, 93, { hue: 20, sat: 1.9, bri: 1.1 }), M("z11", "kinko_tenko", "Kinkō Tenko", "金光天狐", "celestial_fox", 93, 95, { hue: 35, sat: 2, bri: 1.05 }), M("z11", "tenmon_ishigami", "Tenmon Shiling", "", "stone_golem", 95, 97, { hue: 40, sat: 1.7, bri: 1.2 }),
   M("z11", "hoo_zuru", "Phoenix Yunhe", "", "gale_crane", 96, 98, { hue: 330, sat: 1.9, bri: 1.1 }), M("z11", "raiju_ryuja", "Thunder Xuejiao", "", "spirit_serpent", 98, 100, { hue: 40, sat: 1.9, bri: 1.2 }),
 ];
 export const SUB_BOSSES = [
@@ -84,7 +84,7 @@ export const SUB_BOSSES = [
   B("sub", "z2", 15, "sub_dokugumo_haha", "Brood-Mother Wangye", "", "venomous_spider", { hue: 90, sat: 1.4 }), B("sub", "z3", 20, "sub_ishigami_bancho", "Cavern Warden Shiling", "", "stone_golem", { hue: 30, sat: 1.4 }),
   B("sub", "z4", 25, "sub_toro_shika_okami", "Matriarch Jilei", "", "marsh_wisp_beast", { hue: 160, sat: 1.4 }), B("sub", "z4", 30, "sub_tanuki_osho", "Abbot Youmao", "", "shrine_tanuki", { hue: 330, sat: 1.4 }),
   B("sub", "z5", 35, "sub_ruin_sentinel", "Ruin Sentinel", "遺跡の番人", "stone_golem_dark", { hue: 40, sat: 1.4 }), B("sub", "z5", 40, "sub_ashi_makami", "Ashen Makami Alpha", "灰真神", "dire_wolf", { hue: 20, sat: 0.4, bri: 1.2 }),
-  B("sub", "z6", 45, "sub_nanabi_kitsune", "Nine-Veil Kitsune", "九尾の狐", "fox_spirit", { hue: 280, sat: 1.7 }), B("sub", "z6", 50, "sub_shinkai_ou", "Shinkai Slime King", "深海の王", "abyssal_slime", { hue: 280, sat: 1.4 }),
+  B("sub", "z6", 45, "sub_nanabi_kitsune", "Nine-Veil Kitsune", "九尾の狐", "fox_spirit", { hue: 280, sat: 1.7 }), B("sub", "z6", 50, "sub_shinkai_ou", "Yami King", "", "abyssal_slime", { hue: 280, sat: 1.4 }),
   B("sub", "z7", 55, "sub_ikusa_oni", "War Gurion Captain", "", "cave_demon", { hue: 190, sat: 1.6 }), B("sub", "z7", 60, "sub_ikusa_noyuri", "Banner-Bearer Ochimusha", "旗持ち落武者", "shadow_bandit", { hue: 10, sat: 2 }),
   B("sub", "z8", 65, "sub_yuki_onna_okami", "Blizzard Yueling", "", "forest_wolf", { hue: 180, sat: 1, bri: 1.2 }), B("sub", "z8", 70, "sub_koori_gumo", "Frost Queen Mo Luo", "", "giant_spider", { hue: 170, sat: 1.3, bri: 1.5 }),
   B("sub", "z9", 75, "sub_umibozu", "Sea Yunhe Lord", "", "gale_crane", { hue: 190, sat: 1.4 }), B("sub", "z9", 80, "sub_ryugu_ou", "Ryūgū Slime Sovereign", "龍宮の王", "green_slime", { hue: 170, sat: 1.5, bri: 0.8 }),
@@ -94,9 +94,9 @@ export const SUB_BOSSES = [
 export const BOSSES = [
   B("boss", "z2", 10, "boss_chi_inoshishi", "Great Molu", "", "blood_boar", { hue: 0, sat: 1.4 }), B("boss", "z3", 20, "boss_ishigami_ou", "Moxing King", "", "stone_golem_dark", { hue: 330, sat: 1.4 }),
   B("boss", "z4", 30, "boss_mizuchi_ou", "Mizuchi, Marsh Dragon", "沼の蛟", "croc_dragon", { hue: 60, sat: 1.5 }), B("boss", "z5", 40, "boss_oni_taisho", "Kage-Taishō", "影大将", "cultist_disciple", { hue: 330, sat: 1.7 }),
-  B("boss", "z6", 50, "boss_kirin_ou", "Kirin Sovereign", "麒麟帝", "qilin", { hue: 40, sat: 1.9, bri: 1.1 }), B("boss", "z7", 60, "boss_akaoni_ou", "Red Gurion King", "", "cave_demon", { hue: 160, sat: 1.9 }),
+  B("boss", "z6", 50, "boss_kirin_ou", "Qilin Sovereign", "", "qilin", { hue: 40, sat: 1.9, bri: 1.1 }), B("boss", "z7", 60, "boss_akaoni_ou", "Red Gurion King", "", "cave_demon", { hue: 160, sat: 1.9 }),
   B("boss", "z8", 70, "boss_fuyu_tenko", "Fuyu Tenko", "冬天狐", "celestial_fox", { hue: 150, sat: 1.1, bri: 1.1 }), B("boss", "z9", 80, "boss_ryugu_mizuchi", "Ryūgū Mizuchi", "龍宮蛟", "croc_dragon", { hue: 160, sat: 1.9, bri: 1.1 }),
-  B("boss", "z10", 90, "boss_enma_ou", "Enma Gurion King", "", "cave_demon", { hue: 90, sat: 2, bri: 0.9 }), B("boss", "z11", 100, "boss_tenjo_kirin", "Tenjō Kirin", "天上麒麟", "qilin", { hue: 20, sat: 2, bri: 1.3 }),
+  B("boss", "z10", 90, "boss_enma_ou", "Enma Gurion King", "", "cave_demon", { hue: 90, sat: 2, bri: 0.9 }), B("boss", "z11", 100, "boss_tenjo_kirin", "Tenjō Qilin", "", "qilin", { hue: 20, sat: 2, bri: 1.3 }),
 ];
 export const ROSTER = [...MOBS, ...SUB_BOSSES, ...BOSSES];
 export const speciesById = (id) => ROSTER.find((m) => m.id === id) || MOBS[0];
