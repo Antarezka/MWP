@@ -1,12 +1,12 @@
 // Auto-Grind: the hero hunts the chosen mob species on its own (seek -> fight -> loot -> next), rests when hurt and stops when it keeps losing.
 // Pure game logic + small canvas drawing; economy rules (items, wallet) go through GameEconomy, numbers live in data/mobs.js.
-import { ART, ROSTER, speciesById, rollLevel, mobHp, rewards, heroStrike, mobStrike, getHero, addExp, sizeOf, TIER_SIZE, TIER_RESPAWN, TIER_COUNT } from "./data/mobs.js";
+import { ART, ROSTER, speciesById, rollLevel, mobHp, rewards, heroStrike, mobStrike, getHero, addExp, sizeOf, hitBody, TIER_SIZE, TIER_RESPAWN, TIER_COUNT } from "./data/mobs.js";
 import { statsOf, pointsOf, NODE_COST } from "./data/progression.js";
 import { offerExtraction, resolveExtraction, elementOf, gateOf, cult } from "./data/realms.js";
 import { SKILL, CLASS, skillRec, usable, ownsClass, rollBooks, addBooks, qiCost, activeClass } from "./data/skills.js";
 import { finalCast, finalCooldown, finalDelay, finalQiCost, finalHealing, healingReceived } from "./data/combat14.js";
 import { buildRig, drawMob } from "./art/mobs.js";
-import { drawMonster, monsterSprite, monsterShadow, topOf } from "./art/monsters.js";
+import { drawMonster, monsterSprite, monsterShadow, drawShadow, topOf } from "./art/monsters.js";
 import { zoneById, AREA_NAMES, isHunting } from "./data/areas.js";
 import { KINDS, tickAuto, useSlot, autoRec } from "./auto.js";
 import { PRS, foeStrength, prsEnv, drawPressure, drawPressureGround } from "./pressure.js";
@@ -80,6 +80,7 @@ const SKFX = {
 };
 
 const REACH = 54, MOB_SWING = 1.7;
+const reachOf = (sp) => ART[sp.art]?.reach || REACH;   // wide bodies are struck from farther out
 const hexRgb = (hx) => { const n = parseInt(String(hx || "#aabee6").slice(1), 16); return [(n >> 16) & 255, (n >> 8) & 255, n & 255]; };
 // Tunable defaults (RQ — not canon; V15/V19 define no Dash): shared by all dash inputs (Approach button, Retreat button, manual "+" destination)
 const DASH = { cd: 3, qi: 6, dur: 0.16, stopAt: REACH * 0.8, retreat: 150, maxMove: 300, maxRange: 360, minMove: 24 }, ATK_WEAVE = 0.5;   // ATK button: allowed once the auto swing timer is below this fraction of the swing interval
@@ -113,18 +114,18 @@ export class Grinder {
 
   // ---------------------------------------------------------------- spawning
   _rig(sp) { const k = sp.id; if (!this.rigs.has(k)) { const a = ART[sp.art] || {}; this.rigs.set(k, buildRig(sp.kind || a.kind || "slime", sp.tint || a.tint || "#9a9aa8", TIER_SIZE[sp.tier], sp.tier)); } return this.rigs.get(k); }   // fallback puppet while the portrait loads: kind/tint live in ART[sp.art]
-  _spot() {
+  _spot(reach = REACH) {
     const e = this.e, w = e.world, T = w.tile, p = e.player, zoned = !w.home, en = w.entries?.s;
     for (let i = 0; i < 80; i++) {
       const c = zoned ? 3 + Math.floor(Math.random() * (w.cols - 6)) : 2 + Math.floor(Math.random() * (w.cols - 4)), r = zoned ? 7 + Math.floor(Math.random() * (w.rows - 13)) : 16 + Math.floor(Math.random() * (w.rows - 17)); if (!e.walkable(c, r)) continue;
       const t = w.terrainAt(c, r); if (t === 4 || t === 5 || t === 7 || (!zoned && (t === 3 || t === 9)) || (zoned && t === 10)) continue; const x = (c + 0.5) * T, y = (r + 0.5) * T;
       if (w.home && Math.hypot(x - w.home.x, y - w.home.y) < 260) continue; if (zoned && en && Math.hypot(x - (en.c + 0.5) * T, y - (en.r + 0.5) * T) < 240) continue;
-      if (Math.hypot(x - p.x, y - p.y) < 130) continue; if (this.mobs.some((m) => Math.hypot(m.x - x, m.y - y) < 90)) continue;
+      if (Math.hypot(x - p.x, y - p.y) < 130) continue; if (this.mobs.some((m) => Math.hypot(m.x - x, m.y - y) < Math.max(90, reach + reachOf(m.sp) - 20))) continue;
       if (e._facBlocked?.[r * w.cols + c]) continue; return { x, y };
     }
     return null;
   }
-  _spawn(sp) { const s = this._spot(); return s ? this._spawnAt(sp, s.x, s.y) : false; }
+  _spawn(sp) { const s = this._spot(reachOf(sp)); return s ? this._spawnAt(sp, s.x, s.y) : false; }
   /** one monster at (x, y); rnd = Math.random normally, the seeded generator while the V20-TEST-03 benchmark runs */
   _spawnAt(sp, x, y, rnd = Math.random) {
     const lv = rollLevel(sp, rnd), hp = mobHp(lv, sp.tier), m = { sp, lv, hp, max: hp, x, y, hx: x, hy: y, ph: rnd() * 6.3, t: rnd() * 20, id: rnd() * 10, lag: hp, mv: 0, swingAt: -9, hitAt: -9, flash: 0, dead: 0, wanderT: rnd() * 3, vx: 0, vy: 0, face: rnd() < 0.5 ? 1 : -1, born: 0, atkT: 0.8 };
@@ -168,9 +169,10 @@ export class Grinder {
       if (!best) { this._fill(false); this.status = "seek"; p.moving = false; return; } this.target = best; this.status = "seek"; this.repathT = 0;
     }
     const m = this.target, dx = m.x - p.x, dy = m.y - p.y, d = Math.hypot(dx, dy);
-    if (d > REACH) {
+    const R = reachOf(m.sp);
+    if (d > R) {
       if (m.tg && this._tgStep(m, dt, false)) return;   // a wind-up already under way still lands (or is dodged) even if you stepped out of reach
-      this.status = "seek"; this.repathT -= dt; if (this.repathT <= 0 || !p.path.length) { this.repathT = 0.6; const T = this.e.world.tile; const path = this.e.findPath(p.x, p.y, Math.floor(m.x / T), Math.floor(m.y / T)); if (path) p.path = path.filter((n, i) => i < path.length - 1 || Math.hypot(n.x - m.x, n.y - m.y) > REACH * 0.6); else { m.hx = m.x = p.x + 200 * (Math.random() - 0.5); this.target = null; } }
+      this.status = "seek"; this.repathT -= dt; if (this.repathT <= 0 || !p.path.length) { this.repathT = 0.6; const T = this.e.world.tile; const path = this.e.findPath(p.x, p.y, Math.floor(m.x / T), Math.floor(m.y / T)); if (path) p.path = path.filter((n, i) => i < path.length - 1 || Math.hypot(n.x - m.x, n.y - m.y) > R * 0.6); else { m.hx = m.x = p.x + 200 * (Math.random() - 0.5); this.target = null; } }
       return;
     }
     // in reach: fight
@@ -206,7 +208,7 @@ export class Grinder {
   _tgStep(m, dt, start) {
     const p = this.e.player, h = this.hero, st = this.st;
     if (m.fear > 0) { m.atkT = Math.max(m.atkT, 0.4); m.tg = null; return false; }   // a cowed monster does not strike back
-    if (!m.tg && start && m.atkT <= 0) m.tg = makeTg(m, p.x, p.y, ART[m.sp.art]?.kind, sizeOf(m.sp));
+    if (!m.tg && start && m.atkT <= 0) m.tg = makeTg(m, p.x, p.y, ART[m.sp.art]?.kind, hitBody(m.sp));
     if (!m.tg) return false; m.tg.t += dt; if (m.tg.t < m.tg.dur) return false;
     const z = m.tg; m.tg = null; m.atkT = Math.max(0.3, MOB_SWING * (m.prov > 0 ? 0.8 : 1) - z.dur); m.swingAt = this.e.time;
     if (!inTg(z, p.x, p.y)) { this.fx.push({ x: p.x, y: p.y - 130, t: 0, txt: "Dodged", col: "#bfe3d0" }); return false; }
@@ -418,22 +420,20 @@ export class Grinder {
       const spr = monsterSprite(m.sp), sz = spr ? sizeOf(m.sp) : TIER_SIZE[m.sp.tier], atk = (T - m.swingAt) / 0.55, hit = clamp(1 - (T - m.hitAt) / 0.35, 0, 1);
       if (!d && m.sp.tier === "boss") { c.save(); c.globalAlpha = 0.28 + Math.sin(T * 3) * 0.08; c.strokeStyle = "#ff6a5a"; c.lineWidth = 5; c.beginPath(); c.ellipse(m.x, m.y - 4, sz * 0.62, sz * 0.18, 0, 0, 6.3); c.stroke(); c.restore(); }
       else if (!d && m.sp.tier === "sub") { c.save(); c.globalAlpha = 0.32 + Math.sin(T * 2.4) * 0.08; c.strokeStyle = "#f2d889"; c.lineWidth = 3.5; c.beginPath(); c.ellipse(m.x, m.y - 3, sz * 0.5, sz * 0.14, 0, 0, 6.3); c.stroke(); c.restore(); }
-      const st = { x: m.x, y: m.y, face: m.face, dir: this._dirOf(m), ag: this._ag(m), t: m.t, id: m.id, mv: m.mv, swing: atk >= 0 && atk <= 1 ? atk : -1, hit, flash: m.flash, born: m.born, dead: d ? clamp((T - d.t0) / 0.8, 0, 1) : 0, art: m.sp.art, tier: m.sp.tier, ds: ds, tx: -e.cam.x * ds, ty: -e.cam.y * ds, sh: !d && spr && m.born >= 1 ? 1 : 0 };
+      const st = { x: m.x, y: m.y, face: m.face, dir: this._dirOf(m), ag: this._ag(m), t: m.t, id: m.id, mv: m.mv, swing: atk >= 0 && atk <= 1 ? atk : -1, wind: !d && m.tg ? Math.min(0.999, m.tg.t / m.tg.dur) : -1, hit, flash: m.flash, born: m.born, dead: d ? clamp((T - d.t0) / 0.8, 0, 1) : 0, art: m.sp.art, tier: m.sp.tier, ds: ds, tx: -e.cam.x * ds, ty: -e.cam.y * ds, sh: !d && spr && m.born >= 1 ? 1 : 0 };
       if (spr) drawMonster(c, spr, { ...st, h: sz }); else drawMob(c, this._rig(m.sp), { ...st, sz });
     } });
     const z = e.zoom || 1, pd = 170, x0 = e.cam.x - pd, x1 = e.cam.x + e.vw / z + pd, y0 = e.cam.y - pd, y1 = e.cam.y + e.vh / z + pd + 120, vis = (m) => m.x >= x0 && m.x <= x1 && m.y >= y0 && m.y <= y1;   // view culling (radius activity)
     for (const d of this.dying) if (vis(d.m)) out.push(one(d.m, d)); for (const m of this.mobs) if (vis(m)) out.push(one(m, null));
     this.nVis = out.length; return out;
   }
-  /** ground shadows of every calm visible monster in a few batched paths (one fill per alpha bucket) instead of one save/ellipse/restore per monster; spawning / dying monsters keep their own shadow */
+  /** ground shadows of every calm visible monster, drawn before any body so no shadow ever lies over another monster; spawning / dying monsters keep their own shadow */
   drawMobShadows(c) {
-    const e = this.e, z = e.zoom || 1, pd = 170, x0 = e.cam.x - pd, x1 = e.cam.x + e.vw / z + pd, y0 = e.cam.y - pd, y1 = e.cam.y + e.vh / z + pd + 120, B = [new Path2D(), new Path2D(), new Path2D(), new Path2D(), new Path2D()], used = [0, 0, 0, 0, 0];
+    const e = this.e, z = e.zoom || 1, pd = 170, x0 = e.cam.x - pd, x1 = e.cam.x + e.vw / z + pd, y0 = e.cam.y - pd, y1 = e.cam.y + e.vh / z + pd + 120;
     for (const m of this.mobs) {
       if (m.x < x0 || m.x > x1 || m.y < y0 || m.y > y1 || m.born < 1) continue; const spr = monsterSprite(m.sp); if (!spr) continue;
-      const sd = monsterShadow(spr, { x: m.x, y: m.y, dir: m.dir, face: m.face, t: m.t, id: m.id, mv: m.mv, art: m.sp.art, h: sizeOf(m.sp) }), bi = Math.max(0, Math.min(4, Math.round((1 - sd.a / 0.28) / 0.65 * 4)));   // bucket by how much the hop / hover lightens it
-      const p = B[bi]; p.moveTo(sd.x + sd.rx, sd.y); p.ellipse(sd.x, sd.y, sd.rx, sd.ry, 0, 0, 6.2832); used[bi] = 1;
+      drawShadow(c, monsterShadow(spr, { x: m.x, y: m.y, dir: m.dir, face: m.face, t: m.t, id: m.id, mv: m.mv, art: m.sp.art, h: sizeOf(m.sp) }));
     }
-    c.save(); c.fillStyle = "#1a1424"; for (let i = 0; i < 5; i++) if (used[i]) { c.globalAlpha = 0.28 * (1 - i * 0.1625); c.fill(B[i]); } c.restore();
   }
   /** per-monster HP bars, drawn above everything: small for ordinary mobs, wider gold-framed for sub bosses, large ornate for bosses */
   drawBars(c) {

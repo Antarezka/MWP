@@ -40,6 +40,20 @@ Every frame is trimmed to its own pixels and shelf-packed; `src/data/mobframes.j
 pixels than the largest tier can show (dpr 2.5 x zoom 0.854). No white flash copy of the atlas is kept (one small
 scratch canvas), and entering an area drops the art of species that do not live there.
 
+### 26 Dec, later: Xiaogui, Moxing, giants, shadows
+- `spirit_boar` = Xiaogui (replaces Yama-Nushi). Owner rule: attack directions come only from the file that names them.
+  Front = `attacking (ambil atas kiri)`, back + left = `attacking (bawah kiri dan atas kanan)`, right =
+  `attacking (ambil bawah kanan aja)`. Idle and walk from their own GIFs. No edge patching.
+- `stone_golem_dark` = Moxing (replaces Kuro-Ishigami; tinted variants renamed with it). The `when it gets triggered
+  before attacking` GIF plays while an attack is being charged (anim `tr`). Front attack only: the rock spike was moved
+  to rise in front of the body (owner). Rows: idle 0-3, walk 4-7, attack 8-11, charge 12-15.
+- Shiling and Gurion stand 2x the hero (mob tier h 236; sub x1.15, boss x1.35, reach 112 / 96). Their frames and
+  Moxing's were enlarged with Real-ESRGAN (BSD-3-Clause; anime_6B, blended with x4plus for Gurion). Sub bosses and
+  bosses wearing these large atlases take their zone mob's tint so each is held in memory once.
+- Ground shadows are shaped per species and per facing from where the creature touches the ground (`sh` in
+  `mobframes.js`; frames are re-centred on that point). Heaviest area for decoded mob pictures: z3, about 188 MB.
+  Not measured on the A51.
+
 ## Generated with PixelLab `create_image_pixen` (prompt only, no manual drawing)
 31 pictures (29 still in use): low top-down view, facing right, single black outline, transparent. The generated design is now the
 reference for later revisions; it does not have to match the old original. All are in the owner's PixelLab gallery.

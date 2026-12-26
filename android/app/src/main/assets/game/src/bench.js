@@ -9,7 +9,7 @@
 // commands, so this is NOT GPU / raster time), the share of update spent here ("bench AI"), long tasks, heap.  "rest" = interval - update - draw = raster / compositor / DOM / vsync wait.
 // PASS RULE (owner, CLAUDE_CURRENT_TASK D): no 1-second window below 60 fps for the whole run (>= 59.5 to tolerate timer rounding).  Any miss is a FAIL that needs bottleneck analysis; the limiter
 // (Options > 60/30) is recorded but is never evidence of a pass.
-import { ART, ROSTER, mobStrike, heroStrike, sizeOf } from "./data/mobs.js";
+import { ART, ROSTER, mobStrike, heroStrike, sizeOf, hitBody } from "./data/mobs.js";
 import { SKILL } from "./data/skills.js";
 import { makeTg, inTg, drawTg } from "./telegraph.js";
 import { mulberry32 } from "./art/paint.js";
@@ -122,7 +122,7 @@ export class Bench {
     for (let i = 0; i < n; i++) {
       const m = mobs[i]; m.t += dt; m.born = Math.min(1, m.born + dt * 2.2); m.flash = Math.max(0, m.flash - dt * 4); m.lag = Math.max(m.hp, m.lag - m.max * 0.7 * dt); if (m.atkT > 0) m.atkT -= dt; if (m.spd == null) m.spd = 58;
       const dx = p.x - m.x, dy = p.y - m.y, d = Math.hypot(dx, dy) || 1;
-      if (m.tg) { m.tg.t += dt; if (m.tg.t >= m.tg.dur) { this._strike(m); tok--; } } else if (m.born >= 1 && d <= c.reach && m.atkT <= 0 && tok < c.tokens) { m.tg = makeTg(m, p.x, p.y, ART[m.sp.art]?.kind, sizeOf(m.sp)); tok++; m.engT = T + 3.5; }
+      if (m.tg) { m.tg.t += dt; if (m.tg.t >= m.tg.dur) { this._strike(m); tok--; } } else if (m.born >= 1 && d <= c.reach && m.atkT <= 0 && tok < c.tokens) { m.tg = makeTg(m, p.x, p.y, ART[m.sp.art]?.kind, hitBody(m.sp)); tok++; m.engT = T + 3.5; }
       // desired velocity: wind-up = planted; far = flow field; near = straight in until the queue ring (more attackers than slots wait on the ring)
       let tx = 0, ty = 0, sp = 0;
       if (!m.tg && m.born >= 0.6) {

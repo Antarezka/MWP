@@ -55,6 +55,7 @@ const dirOfS = (s) => s.dir ?? ((s.face || 1) > 0 ? 1 : 3);
 function frameOf(a, s) {
   const dir = dirOfS(s), cnt = a.cnt || { idle: a.n, move: a.n }, sw = s.swing ?? -1, move = (s.mv || 0) > 0.5;
   const tick = (fps) => Math.floor(Math.max(0, s.t * fps + s.id * 3)), pong = (n, t) => { if (n < 2) return 0; const i = t % (2 * n - 2); return i < n ? i : 2 * n - 2 - i; };
+  if (a.tr !== undefined && s.wind >= 0 && !(sw >= 0 && sw <= 1)) return { row: a.tr + dir, col: Math.min(cnt.trig - 1, Math.floor(s.wind * cnt.trig)) };   // its own picture while an attack is being charged
   if (a.ar !== undefined && sw >= 0 && sw <= 1) return { row: a.ar + dir, col: Math.min(cnt.atk - 1, Math.floor(sw * cnt.atk)) };
   if (move && a.mr !== undefined) { const row = a.mr + dir, [i0, i1] = a.loops?.[row] || [0, cnt.move]; return { row, col: i0 + (tick(a.moveFps) % (i1 - i0)) }; }
   if (a.hostile && s.ag && !move) return { row: a.ar + dir, col: pong(cnt.atk, tick(a.atkFps)) };
@@ -79,7 +80,7 @@ function flashFrame(c, img, f, X, Y, w, h) {
 function drawAnim(c, spr, s) {
   const a = spr.anim, k = s.h / a.refH, { row, col } = frameOf(a, s), dir = dirOfS(s), big = s.tier === "boss" || s.tier === "sub", tt = s.t + s.id * 3.1;
   const sw = s.swing ?? -1, born = s.born ?? 1, d = s.dead || 0, swinging = sw >= 0 && sw <= 1;
-  if (!s.sh && !a.baked) { c.save(); c.globalAlpha = 0.28 * (born < 1 ? born : 1) * (1 - d * d); c.fillStyle = "#1a1424"; c.beginPath(); c.ellipse(s.x, s.y - 2, a.bw[dir] * k * 0.4 * (1 + 0.1 * d), Math.max(5, s.h * 0.09), 0, 0, 6.2832); c.fill(); c.restore(); }
+  if (!s.sh) drawShadow(c, monsterShadow(spr, s), (born < 1 ? born : 1) * (1 - d * d) * (1 + 0.1 * d));   // spawning / dying: the calm ones are drawn in the shared shadow pass
   if (s.tx !== undefined && !swinging && !(s.hit > 0) && born >= 1 && d === 0) {   // calm: one aligned device-space blit of the current frame
     const breathe = big ? 1 + Math.max(0, Math.sin(tt * 2.6)) * 0.03 : 1, f = frameRect(a, row, col); if (!f) return;   // bosses / sub-bosses also heave slowly: never static
     const z = k * s.ds, bz = z * breathe, X = Math.round(s.x * s.ds + s.tx - a.ax * z + f[4] * z), Y = Math.round((s.y - hoverOf(a, s, k)) * s.ds + s.ty - a.ay * bz + f[5] * bz), w = Math.max(1, Math.round(f[2] * z)), h = Math.max(1, Math.round(f[3] * bz));
@@ -108,10 +109,18 @@ function drawAnim(c, spr, s) {
   c.restore();
 }
 
+let blob = null;
+/** one soft ground shadow (dark core, feathered rim) stretched to the creature's footprint */
+export function drawShadow(c, sd, alpha = 1) {
+  if (!(sd.rx > 0) || alpha <= 0.01) return;
+  if (!blob) { blob = createCanvas(128, 128); const x = blob.getContext("2d"), g = x.createRadialGradient(64, 64, 0, 64, 64, 64); g.addColorStop(0, "rgba(26,20,36,1)"); g.addColorStop(0.55, "rgba(26,20,36,0.9)"); g.addColorStop(0.8, "rgba(26,20,36,0.45)"); g.addColorStop(1, "rgba(26,20,36,0)"); x.fillStyle = g; x.fillRect(0, 0, 128, 128); }
+  const rx = sd.rx * 1.2, ry = sd.ry * 1.2;
+  c.save(); c.globalAlpha = Math.min(1, 0.42 * (sd.a / 0.28) * alpha); c.drawImage(blob, sd.x - rx, sd.y - ry, rx * 2, ry * 2); c.restore();
+}
 /** ground shadow of a calm monster (no spawn / death animation): shared by the batched shadow pass and the per-monster fallback */
 export function monsterShadow(spr, s) {
-  if (spr.anim?.baked) return { x: s.x, y: s.y, rx: 0, ry: 0, a: 0.28 };   // top-down crawlers carry a leg-shaped shadow inside their frames
-  if (spr.anim) return { x: s.x, y: s.y - 2, rx: spr.anim.bw[dirOfS(s)] * (s.h / spr.anim.refH) * 0.4, ry: Math.max(5, s.h * 0.09), a: 0.28 };
+  if (spr.anim) { const a = spr.anim, k = s.h / a.refH, d = a.sh[dirOfS(s)];   // shaped per creature and per facing from where it touches the ground (mobframes.js)
+    return { x: s.x + d[0] * k, y: s.y + d[1] * k, rx: d[2] * k, ry: d[3] * k, a: 0.28 }; }
   const art = ART[s.art] || { face: 1 }, k = Math.min(s.h / spr.h, (s.h * 2.0) / spr.w), w = spr.w * k, h = spr.h * k, tt = s.t + s.id * 3.1, lift = (LIFT[s.art] || 0) * (s.h / (ART[s.art]?.h || s.h)), G = gaitOf(s.art), hop = Math.abs(Math.sin(tt * G.f * (0.8 + 0.4 * (s.mv || 0)))) * (s.mv || 0) * G.hop;
   return { x: s.x, y: s.y - 2, rx: w * 0.4, ry: Math.max(5, h * 0.09), a: 0.28 * (1 - hop * 0.35 - (lift ? 0.3 : 0)) };
 }
