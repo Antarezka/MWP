@@ -25,6 +25,21 @@ dotted sticker rim have the rim removed by opening. Forest wolf replacement: ima
   Tinted bosses / variants use the same atlases. A few attack frames keep a 1-2 px flat tip where the GIF canvas ends.
 - `game-art/npcs/zhenhuo` = Zhenhuo (white-flame boar, idle only): quest giver reserved for the starting village, not placed yet.
 
+- 26 Dec, second and third batch (owner GIFs, idle / walk / attack, 4 directions): `stone_golem` = Shiling (replaces
+  Ishigami), `cave_demon` = Gurion (Iwaya Oni), `spirit_serpent` = Xuejiao (Kuchinawa), `lotus_leech` = Jindulian
+  (Hasu-Gama), `demonic_flower` = Yoren (rooted: never walks, no flee, no wander), `marsh_wisp_beast` = Jilei
+  (Toro-Shika), `shrine_tanuki` = Youmao (Bake-Danuki), `soul_fox` = Xueli (Kitsunebi). Bosses and tinted variants
+  that wear the same art were renamed with it. `stone_golem_dark` species keep their old art and names.
+  Gurion's source figure is only about 89 px tall, so it looks softer than the others (larger source wanted).
+- Parts cut off by a GIF canvas edge are borrowed from an uncut frame of the same direction (position and angle
+  matched). `venomous_spider` has a second idle (idle-2 GIF, rows 12-15), picked at random per idle loop.
+
+### Packed atlases (all frame-atlas species)
+Every frame is trimmed to its own pixels and shelf-packed; `src/data/mobframes.js` (generated) holds one
+`[sx, sy, w, h, dx, dy]` per frame (`row * n + col`; 0 = empty). Resolution is capped only where the source has more
+pixels than the largest tier can show (dpr 2.5 x zoom 0.854). No white flash copy of the atlas is kept (one small
+scratch canvas), and entering an area drops the art of species that do not live there.
+
 ## Generated with PixelLab `create_image_pixen` (prompt only, no manual drawing)
 31 pictures (29 still in use): low top-down view, facing right, single black outline, transparent. The generated design is now the
 reference for later revisions; it does not have to match the old original. All are in the owner's PixelLab gallery.

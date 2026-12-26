@@ -26,6 +26,8 @@ export function loadMonsterArt(base, species) {
   for (const sp of species) { const k = keyOf(sp); if (store.get(k) && store.get(k) !== "loading") continue; store.set(k, "loading"); jobs.push(getRaw(sp.art).then((img) => store.set(k, img ? bake(img, sp) : null))); }
   return Promise.all(jobs);
 }
+/** entering another area: forget the pictures its species do not use, so their memory is reclaimed (they load again on return) */
+export function releaseMonsterArt(species = []) { const keep = new Set(species.map(keyOf)); for (const [k, v] of store) if (!keep.has(k) && v !== "loading") store.delete(k); }
 export const monsterSprite = (sp) => { const s = store.get(keyOf(sp)); return s && s !== "loading" ? s : null; };
 
 /** display-size copy of a portrait (+ its white flash twin), made by halving steps with the high-quality filter and cached per pixel height; null when the sprite is drawn near its own size */
@@ -48,7 +50,6 @@ export function blitStrips(c, img, X, Y, tw, th, lean, dz) {
 // ---------------------------------------------------------------- frame-atlas monsters (ART[...].anim): real 4-direction idle / move frames instead of the puppet motion
 const DIRV = [[0, 1], [1, 0], [0, -1], [-1, 0]];   // front (walking down), east, back (up), west
 const dirOfS = (s) => s.dir ?? ((s.face || 1) > 0 ? 1 : 3);
-const atlasRows = (a) => 4 + (a.mr !== undefined ? 4 : 0) + (a.ar !== undefined ? 4 : 0);
 /** which atlas cell shows now.  Rows come in blocks of four directions: idle, then move (a.mr), then attack (a.ar); either of the last two may be missing.
  *  A strike plays the attack block once over the swing; `hostile` art also keeps looping it while it fights and stands.  Walk loops forward, idle plays there and back so it never jumps */
 function frameOf(a, s) {
@@ -57,30 +58,34 @@ function frameOf(a, s) {
   if (a.ar !== undefined && sw >= 0 && sw <= 1) return { row: a.ar + dir, col: Math.min(cnt.atk - 1, Math.floor(sw * cnt.atk)) };
   if (move && a.mr !== undefined) { const row = a.mr + dir, [i0, i1] = a.loops?.[row] || [0, cnt.move]; return { row, col: i0 + (tick(a.moveFps) % (i1 - i0)) }; }
   if (a.hostile && s.ag && !move) return { row: a.ar + dir, col: pong(cnt.atk, tick(a.atkFps)) };
+  if (a.idle2 !== undefined) {   // two idle pictures by the owner: each loop picks one at random
+    const t = tick(a.idleFps), loop = Math.floor(t / (2 * cnt.idle - 2)), roll = Math.abs(Math.sin((loop + 1) * 12.9898 + s.id * 78.233) * 43758.5453) % 1;
+    return { row: (roll > 0.5 ? a.idle2 : 0) + dir, col: pong(cnt.idle, t) };
+  }
   return { row: dir, col: pong(cnt.idle, tick(a.idleFps)) };
 }
 /** a floating spirit: world px its picture is lifted above the ground (the shadow stays on the ground) */
 const hoverOf = (a, s, k) => (a.hover ? a.hover + Math.sin((s.t + s.id) * 2.6) * 3 : a.mr === undefined && (s.mv || 0) > 0.5 ? Math.abs(Math.sin(s.t * 7 + s.id)) * 4 : 0) * Math.min(1.6, k * a.refH / 110);
-/** the atlas pre-scaled (cell by cell, no bleeding) to the device size it is drawn at, cached per cell height; near its own size the atlas itself is used */
-function fitAtlas(spr, f) {
-  const a = spr.anim; if (f > 0.85) return null;
-  const cw = Math.max(1, Math.round(a.fw * f)), ch = Math.max(1, Math.round(a.fh * f)), m = spr.fit || (spr.fit = new Map()); let e = m.get(ch); if (e) return e;
-  if (m.size >= 3) m.clear();
-  const nr = atlasRows(a), out = createCanvas(cw * a.n, ch * nr), x = out.getContext("2d"); x.imageSmoothingEnabled = true; x.imageSmoothingQuality = "high";
-  for (let r = 0; r < nr; r++) for (let c2 = 0; c2 < a.n; c2++) x.drawImage(spr.img, c2 * a.fw, r * a.fh, a.fw, a.fh, c2 * cw, r * ch, cw, ch);
-  e = { img: out, white: null, cw, ch }; m.set(ch, e); return e;
+/** one frame of a packed atlas: [sx, sy, w, h, dx, dy], the picture trimmed to its own pixels, placed at (dx, dy) inside the logical fw x fh cell */
+const frameRect = (a, row, col) => a.f[row * a.n + col];
+let flashPad = null;
+/** white hit flash of one frame without keeping a white copy of every atlas in memory */
+function flashFrame(c, img, f, X, Y, w, h) {
+  flashPad = flashPad || createCanvas(256, 256);
+  if (flashPad.width < f[2] || flashPad.height < f[3]) { flashPad.width = Math.max(flashPad.width, f[2]); flashPad.height = Math.max(flashPad.height, f[3]); }
+  const x = flashPad.getContext("2d"); x.globalCompositeOperation = "source-over"; x.clearRect(0, 0, flashPad.width, flashPad.height); x.drawImage(img, f[0], f[1], f[2], f[3], 0, 0, f[2], f[3]);
+  x.globalCompositeOperation = "source-in"; x.fillStyle = "#fff"; x.fillRect(0, 0, f[2], f[3]); c.drawImage(flashPad, 0, 0, f[2], f[3], X, Y, w, h);
 }
 function drawAnim(c, spr, s) {
   const a = spr.anim, k = s.h / a.refH, { row, col } = frameOf(a, s), dir = dirOfS(s), big = s.tier === "boss" || s.tier === "sub", tt = s.t + s.id * 3.1;
   const sw = s.swing ?? -1, born = s.born ?? 1, d = s.dead || 0, swinging = sw >= 0 && sw <= 1;
   if (!s.sh && !a.baked) { c.save(); c.globalAlpha = 0.28 * (born < 1 ? born : 1) * (1 - d * d); c.fillStyle = "#1a1424"; c.beginPath(); c.ellipse(s.x, s.y - 2, a.bw[dir] * k * 0.4 * (1 + 0.1 * d), Math.max(5, s.h * 0.09), 0, 0, 6.2832); c.fill(); c.restore(); }
   if (s.tx !== undefined && !swinging && !(s.hit > 0) && born >= 1 && d === 0) {   // calm: one aligned device-space blit of the current frame
-    const e = fitAtlas(spr, k * s.ds), breathe = big ? 1 + Math.max(0, Math.sin(tt * 2.6)) * 0.03 : 1;   // bosses / sub-bosses also heave slowly: never static
-    const src = e ? e.img : spr.img, cw = e ? e.cw : a.fw, ch = e ? e.ch : a.fh, dw = e ? cw : Math.round(a.fw * k * s.ds), dh = Math.round((e ? ch : a.fh * k * s.ds) * breathe);
-    const X = Math.round(s.x * s.ds + s.tx - a.ax / a.fw * dw), Y = Math.round((s.y - hoverOf(a, s, k)) * s.ds + s.ty - a.ay / a.fh * dh);
-    c.save(); c.setTransform(1, 0, 0, 1, 0, 0); c.imageSmoothingEnabled = true; c.imageSmoothingQuality = "low";
-    c.drawImage(src, col * cw, row * ch, cw, ch, X, Y, dw, dh);
-    if (s.flash > 0.02) { c.globalAlpha = Math.min(0.85, s.flash * 0.9); c.drawImage(e ? (e.white || (e.white = whiteOf(e.img))) : (spr.white || (spr.white = whiteOf(spr.img))), col * cw, row * ch, cw, ch, X, Y, dw, dh); }
+    const breathe = big ? 1 + Math.max(0, Math.sin(tt * 2.6)) * 0.03 : 1, f = frameRect(a, row, col); if (!f) return;   // bosses / sub-bosses also heave slowly: never static
+    const z = k * s.ds, bz = z * breathe, X = Math.round(s.x * s.ds + s.tx - a.ax * z + f[4] * z), Y = Math.round((s.y - hoverOf(a, s, k)) * s.ds + s.ty - a.ay * bz + f[5] * bz), w = Math.max(1, Math.round(f[2] * z)), h = Math.max(1, Math.round(f[3] * bz));
+    c.save(); c.setTransform(1, 0, 0, 1, 0, 0); c.imageSmoothingEnabled = true; c.imageSmoothingQuality = z < 0.75 ? "medium" : "low";
+    c.drawImage(spr.img, f[0], f[1], f[2], f[3], X, Y, w, h);
+    if (s.flash > 0.02) { c.globalAlpha = Math.min(0.85, s.flash * 0.9); flashFrame(c, spr.img, f, X, Y, w, h); }
     c.restore(); return;
   }
   // wind-up -> lunge, hit recoil, pop-in and death run on top of the frames, along the facing direction
@@ -95,11 +100,11 @@ function drawAnim(c, spr, s) {
   ox += vx * push; oy += vy * push * 0.6;
   if (born < 1) { const e = Math.max(0, back(Math.min(1, born))); sx *= 0.5 + 0.5 * e; sy *= 0.5 + 0.5 * e; alpha = Math.min(1, born * 2.2); }
   if (d > 0) { const e = ease(d); sy *= 1 - 0.72 * e; sx *= 1 + 0.22 * e; oy = oy * (1 - e) + 6 * e; alpha *= 1 - d * d; }
-  if (alpha <= 0.01) return;
-  const e = fitAtlas(spr, k * (s.ds || 1)), src = e ? e.img : spr.img, cw = e ? e.cw : a.fw, ch = e ? e.ch : a.fh;
-  c.save(); c.globalAlpha = alpha; c.translate(s.x + ox, s.y + oy); c.scale(sx, sy); c.imageSmoothingEnabled = true; c.imageSmoothingQuality = "low";
-  c.drawImage(src, col * cw, row * ch, cw, ch, -a.ax * k, -a.ay * k, a.fw * k, a.fh * k);
-  if (s.flash > 0.02) { c.globalAlpha = alpha * Math.min(0.85, s.flash * 0.9); c.drawImage(e ? (e.white || (e.white = whiteOf(e.img))) : (spr.white || (spr.white = whiteOf(spr.img))), col * cw, row * ch, cw, ch, -a.ax * k, -a.ay * k, a.fw * k, a.fh * k); }
+  const f = frameRect(a, row, col); if (alpha <= 0.01 || !f) return;
+  const X = (f[4] - a.ax) * k, Y = (f[5] - a.ay) * k, w = f[2] * k, h = f[3] * k;
+  c.save(); c.globalAlpha = alpha; c.translate(s.x + ox, s.y + oy); c.scale(sx, sy); c.imageSmoothingEnabled = true; c.imageSmoothingQuality = k * (s.ds || 1) < 0.75 ? "medium" : "low";
+  c.drawImage(spr.img, f[0], f[1], f[2], f[3], X, Y, w, h);
+  if (s.flash > 0.02) { c.globalAlpha = alpha * Math.min(0.85, s.flash * 0.9); flashFrame(c, spr.img, f, X, Y, w, h); }
   c.restore();
 }
 
