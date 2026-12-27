@@ -132,7 +132,8 @@ def swap_skirt(pose, idle, yb=170):
 
 
 # ---- the ribbon at the back of the head (owner 27 Dec: walking must wear the same ribbon as running) ----
-SIDE_BITS = {"E": lambda x: x < 90, "NE": lambda x: x < 90, "N": lambda x: x < 80 or x > 145, "NW": lambda x: x > 135, "W": lambda x: x > 135}
+SIDE_BITS = {"S": lambda x: x < 85 or x > 140, "SE": lambda x: x < 90, "SW": lambda x: x > 135,   # owner 28 Dec: the ribbon is at the back, the front never shows it
+             "E": lambda x: x < 90, "NE": lambda x: x < 90, "N": lambda x: x < 80 or x > 145, "NW": lambda x: x > 135, "W": lambda x: x > 135}
 
 
 def navy(a):
@@ -157,6 +158,7 @@ def drop_side_bits(a, row):
     edge = near & (out[..., 3] <= 60) & ndi.binary_dilation(white, iterations=2)
     out[edge] = (24, 18, 28, 255)
     wide = ndi.binary_dilation(gone, iterations=7)
+    out[wide & (np.mgrid[0:224, 0:224][0] < 125) & (out[..., 3] > 0) & (out[..., :3].max(2) < 110) & (ndi.distance_transform_edt(~white) > 3.2)] = 0
     out[wide & (out[..., 3] < 110) & ~edge] = 0                                   # faint pixels left around the removed end
     lab, k = ndi.label(out[..., 3] > 0, structure=np.ones((3, 3)))
     for i in range(1, k + 1):
@@ -210,9 +212,9 @@ def wear_ribbons(sheets, old):
         r = ROWS.index(row); c = cell("walk", r, 0)
         c[:] = add_ribbon(drop_side_bits(c.copy(), row), row, ribbons)          # standing + every walking frame
         for k in range(1, old + 1):
-            if row in ("NE", "N", "NW"):
+            if row not in ("E", "W"):                                            # the side views of the run art already wear it
                 c = cell("run", r, k)
-                c[:] = add_ribbon(drop_side_bits(c.copy(), row) if row == "N" else c.copy(), row, ribbons)
+                c[:] = add_ribbon(c.copy() if row in ("NE", "NW") else drop_side_bits(c.copy(), row), row, ribbons)
 
 
 def foot_sprites(idle):
