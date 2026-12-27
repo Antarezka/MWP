@@ -131,6 +131,90 @@ def swap_skirt(pose, idle, yb=170):
     return out
 
 
+# ---- the ribbon at the back of the head (owner 27 Dec: walking must wear the same ribbon as running) ----
+SIDE_BITS = {"E": lambda x: x < 90, "NE": lambda x: x < 90, "N": lambda x: x < 80 or x > 145, "NW": lambda x: x > 135, "W": lambda x: x > 135}
+
+
+def navy(a):
+    return (a[..., 3] > 100) & (a[..., :3].max(2) < 105) & (a[..., 2] >= a[..., 0] - 6)
+
+
+def drop_side_bits(a, row):
+    """remove the little ribbon ends beside the hair (the back ribbon replaces them), then close the hair outline"""
+    m = navy(a); m[120:] = False
+    lab, k = ndi.label(ndi.binary_opening(m, structure=np.ones((5, 5))))
+    gone = np.zeros_like(m)
+    for i in range(1, k + 1):
+        ys, xs = np.nonzero(lab == i)
+        if SIDE_BITS[row](xs.mean()): gone |= lab == i
+    if not gone.any(): return a
+    near = ndi.binary_dilation(gone, iterations=4)
+    gone = near & navy(a) & (np.mgrid[0:224, 0:224][0] < 125)
+    white = (a[..., 3] > 100) & (a[..., :3].min(2) > 140)
+    out = a.copy(); out[gone] = 0
+    rest = (out[..., 3] > 60) & near & ~ndi.binary_dilation(white, iterations=3)      # crumbs of the ribbon's own outline
+    out[rest] = 0
+    edge = near & (out[..., 3] <= 60) & ndi.binary_dilation(white, iterations=2)
+    out[edge] = (24, 18, 28, 255)
+    wide = ndi.binary_dilation(gone, iterations=7)
+    out[wide & (out[..., 3] < 110) & ~edge] = 0                                   # faint pixels left around the removed end
+    lab, k = ndi.label(out[..., 3] > 0, structure=np.ones((3, 3)))
+    for i in range(1, k + 1):
+        c = lab == i
+        if c.sum() < 40: out[c] = 0
+    return out
+
+
+def cut_ribbon(a, box):
+    x0, x1, y0, y1 = box
+    m = np.zeros((224, 224), bool); m[y0:y1, x0:x1] = True; m &= navy(a) | ((a[..., 3] > 100) & (a[..., :3].max(2) < 60))
+    lab, k = ndi.label(ndi.binary_opening(m, structure=np.ones((3, 3))), structure=np.ones((3, 3)))
+    core = lab == 1 + int(np.argmax(ndi.sum(m, lab, range(1, k + 1))))
+    keep = ndi.binary_fill_holes(ndi.binary_dilation(core, iterations=1) & m)
+    out = a.copy(); out[~keep] = 0
+    ys, xs = np.nonzero(keep)
+    return out[ys.min():ys.max() + 1, xs.min():xs.max() + 1], int(xs.min()), int(ys.min())
+
+
+def head_anchor(a):
+    A = a[..., 3] > 60; top = int(np.nonzero(A.any(1))[0].min()); xs = np.nonzero(A[top:top + 40].any(0))[0]
+    return float(xs.min() + xs.max()) / 2, top
+
+
+def add_ribbon(a, row, ribbons):
+    """put the running art's ribbon on a frame that has none"""
+    cx, top = head_anchor(a); out = a.copy()
+    if row in ("NE", "NW", "N"):
+        spr, x, y, rcx, rtop = ribbons["NE" if row == "N" else row]
+        if row == "N": x = int(round(cx - spr.shape[1] / 2))
+        else: x = int(round(x + cx - rcx))
+        y = y + top - rtop
+        if navy(a)[y:y + spr.shape[0], x:x + spr.shape[1]].sum() > 0.45 * (spr[..., 3] > 100).sum(): return a   # already tied
+        over(out, spr, x, y)
+    elif row in ("E", "W"):                                      # side view: the ribbon sticks out from behind the hair
+        spr, _, y, _, rtop = ribbons[row]; y = y + top - rtop
+        white = (a[..., 3] > 100) & (a[..., :3].min(2) > 140)
+        xs = np.nonzero(white[y:y + spr.shape[0]].any(0))[0]
+        x = int(xs.min()) - int(spr.shape[1] * 0.62) if row == "E" else int(xs.max()) + 1 - int(spr.shape[1] * 0.38)
+        under = np.zeros_like(a); over(under, spr, x, y); over(under, a, 0, 0); out = under
+    return out
+
+
+def wear_ribbons(sheets, old):
+    cell = lambda n, r, c: sheets[n][r * 224:(r + 1) * 224, c * 224:(c + 1) * 224]
+    ribbons = {}
+    for row, box in (("NE", (50, 120, 52, 108)), ("NW", (104, 170, 52, 108)), ("E", (40, 88, 46, 86)), ("W", (136, 184, 46, 86))):
+        a = cell("run", ROWS.index(row), 1); spr, x, y = cut_ribbon(a, box); cx, top = head_anchor(a)
+        ribbons[row] = (spr, x, y, cx, top)
+    for row in SIDE_BITS:
+        r = ROWS.index(row); c = cell("walk", r, 0)
+        c[:] = add_ribbon(drop_side_bits(c.copy(), row), row, ribbons)          # standing + every walking frame
+        for k in range(1, old + 1):
+            if row in ("NE", "N", "NW"):
+                c = cell("run", r, k)
+                c[:] = add_ribbon(drop_side_bits(c.copy(), row) if row == "N" else c.copy(), row, ribbons)
+
+
 def foot_sprites(idle):
     """the two feet of the standing frame: [(rgba crop, anchor x, anchor y)] anchored at bottom centre"""
     res = []
@@ -209,7 +293,7 @@ def step_frame(body, feet, row, f, g):
         if abs(lat) < 5: lat = 4 if i else -4      # side views: far foot a little higher than the near one
         lat = np.sign(lat) * min(abs(lat), 19)
         s, l = leg_phase((f / N + 0.5 * i) % 1, g)
-        rx, ry = mid[0] + nx * lat, mid[1] + ny * lat - 5 * abs(uy)   # keep the foremost foot inside the cell
+        rx, ry = mid[0] + nx * lat, mid[1] + ny * lat - 8 * abs(uy)   # keep the foremost foot inside the cell
         x = rx + vx * s * g["stride"]; y = ry + vy * s * g["stride"] - l * g["lift"]
         pos.append((x, y, s, l, rx, ry))
     spread = abs(pos[0][2] - pos[1][2])
@@ -225,13 +309,15 @@ def step_frame(body, feet, row, f, g):
             im = Image.fromarray(crop.astype(np.uint8), "RGBA"); im = im.resize((max(1, round(im.width * sc)), max(1, round(im.height * sc))), Image.LANCZOS)
             crop = np.array(im, np.float32); ax, ay = ax * sc, ay * sc
         leg_stub(out, rx + (x - rx) * 0.3, g["hip"] + 10 + bob, x, y - ay * 0.8, cloth)
-        over(out, crop, int(round(x - ax)), int(round(y - ay)))
+        last = int(np.nonzero(crop[..., 3].max(1) > 20)[0].max())                # nothing may touch the cell edge: the renderer
+        over(out, crop, int(round(x - ax)), min(int(round(y - ay)), 219 - last))   # would pull it into the next row, above the head
     # the skirt's two edges go with the foremost / rearmost foot, its two halves rise with the lifted one
     offx = [p[0] - p[4] for p in pos]
     hem_dx = (min(offx) * 0.55, max(offx) * 0.55)
     order = sorted((0, 1), key=lambda i: pos[i][4])
     hem_dy = [np.clip((pos[i][1] - pos[i][5]) * 0.55, -9, 5) for i in order]
     over(out, warp(body, g["hip"], bob, hem_dx, hem_dy, g["lean"] * ux), 0, 0)
+    out[220:] = 0; out[:4] = 0
     return np.clip(out + 0.5, 0, 255).astype(np.uint8)
 
 
@@ -239,6 +325,7 @@ def main(game, src, preview=None):
     meta = json.load(open(os.path.join(src, "hero_gait.json")))
     sheets = {n: np.array(Image.open(os.path.join(src, f"hero_{n}.webp")).convert("RGBA"), np.float32) for n in ("walk", "run")}
     old = meta["walkFrames"]
+    wear_ribbons(sheets, old)
     built = {}
     for name, g in GAIT.items():
         sheet = Image.new("RGBA", (224 * (N + 1), 224 * 8))

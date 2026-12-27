@@ -13,7 +13,7 @@ import { Grinder } from "./combat.js";
 import { Weather } from "./weather.js";
 import { Bench } from "./bench.js";
 
-const CHAR_H = 118, SPEED = 170;
+const CHAR_H = 118, WALK_SPEED = 95, RUN_SPEED = 190;   // owner 27 Dec: walking and running must differ, running twice as fast
 const DIR_ROW = { S: [0, false], SE: [1, false], E: [2, false], NE: [3, false], N: [4, false], NW: [5, false], W: [6, false], SW: [7, false] };   // every direction is its own traced view
 const dirFromVec = (dx, dy) => { const a = Math.atan2(dy, dx), k = (Math.round(a / (Math.PI / 4)) + 8) % 8; return ["E", "SE", "S", "SW", "W", "NW", "N", "NE"][k]; };
 
@@ -276,13 +276,13 @@ export class GameEngine {
     } else if (p.path.length) {
       if (this.weather.name === "storm" && this._stormBlocked(p.path)) p.then = null;
       if (!p.path.length) { p.moving = false; } else {
-      const n = p.path[0], dx = n.x - p.x, dy = n.y - p.y, d = Math.hypot(dx, dy), step = SPEED * dt;
+      const n = p.path[0], dx = n.x - p.x, dy = n.y - p.y, d = Math.hypot(dx, dy), step = (this.gaitMode() === "run" ? RUN_SPEED : WALK_SPEED) * dt;
       p.dir = dirFromVec(dx, dy); p.moving = true;
       if (d <= step) { p.x = n.x; p.y = n.y; p.path.shift(); } else { p.x += dx / d * step; p.y += dy / d * step; }
       if (!p.path.length) { p.moving = false; const f = p.then; p.then = null; if (f) f(); }
       }
     } else p.moving = false;
-    p.frame += dt * (p.moving ? (p.gait ? (this.gaitMode() === "run" ? 15 : 12) : p.sheet?.stride ? 7.5 : 9) : 1.6);
+    p.frame += dt * (p.moving ? (p.gait ? (this.gaitMode() === "run" ? 16 : 13) : p.sheet?.stride ? 7.5 : 9) : 1.6);
     const cx = p.x - this.vw / this.zoom / 2, cy = p.y - 40 - this.vh / this.zoom / 2;
     const maxX = w.width - this.vw / this.zoom, maxY = w.height - this.vh / this.zoom;
     this.cam.x += (Math.max(0, Math.min(maxX, cx)) - this.cam.x) * Math.min(1, dt * 7); this.cam.y += (Math.max(0, Math.min(maxY, cy)) - this.cam.y) * Math.min(1, dt * 7);
