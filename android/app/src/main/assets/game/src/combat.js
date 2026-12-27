@@ -13,6 +13,12 @@ import { PRS, foeStrength, prsEnv, drawPressure, drawPressureGround } from "./pr
 import { makeTg, inTg, drawTg } from "./telegraph.js";
 
 
+/** a copy of a monster's picture washed toward the foliage colour: drawn over it, faded in while it hides (camouflage) */
+function camoOf(spr, col) {
+  if (!spr.camo) { const cv = document.createElement("canvas"); cv.width = spr.img.width; cv.height = spr.img.height; const g = cv.getContext("2d"); g.drawImage(spr.img, 0, 0); g.globalCompositeOperation = "source-atop"; g.globalAlpha = 0.7; g.fillStyle = col; g.fillRect(0, 0, cv.width, cv.height); spr.camo = { ...spr, img: cv }; }
+  return spr.camo;
+}
+
 // ---- HP bar drawing (world space) -------------------------------------------------------------------------------------------------
 const rr = (c, x, y, w, h, r) => { c.beginPath(); c.roundRect(x, y, w, h, Math.max(0, Math.min(r, h / 2, w / 2))); };
 const label = (c, s, x, y, font, fill, lw = 3) => { c.font = font; c.lineWidth = lw; c.strokeStyle = "rgba(30,20,36,.92)"; c.lineJoin = "round"; c.strokeText(s, x, y); c.fillStyle = fill; c.fillText(s, x, y); };
@@ -198,7 +204,7 @@ export class Grinder {
       m.t += dt; m.flash = Math.max(0, m.flash - dt * 4); m.born = Math.min(1, m.born + dt * 2.2); m.lag = Math.max(m.hp, m.lag - m.max * 0.7 * dt);
       if (m === this.target && this.status === "fight") { m.mv += (0 - m.mv) * Math.min(1, dt * 8); continue; }
       if (ART[m.sp.art]?.rooted) { m.mv = 0; continue; }   // rooted species (Yoren) never leave their spot
-      m.wanderT -= dt; if (m.wanderT <= 0) { m.wanderT = 1.5 + Math.random() * 2.5; const a = Math.random() * 6.3, d = Math.random() < 0.45 ? 0 : 14 + Math.random() * 20; m.vx = Math.cos(a) * d; m.vy = Math.sin(a) * d * 0.7; }
+      m.wanderT -= dt; if (m.wanderT <= 0) { m.wanderT = 1.5 + Math.random() * 2.5; const a = Math.random() * 6.3, d = Math.random() < (ART[m.sp.art]?.camo ? 0.85 : 0.45) ? 0 : 14 + Math.random() * 20; m.vx = Math.cos(a) * d; m.vy = Math.sin(a) * d * 0.7; }
       const nx = m.x + m.vx * dt, ny = m.y + m.vy * dt, T = this.e.world.tile; if (Math.hypot(nx - m.hx, ny - m.hy) < 110 && this.e.walkable(Math.floor(nx / T), Math.floor(ny / T))) { m.x = nx; m.y = ny; if (Math.abs(m.vx) > 2) m.face = m.vx > 0 ? 1 : -1; } else { m.vx = -m.vx; m.vy = -m.vy; }
       m.mv += ((Math.hypot(m.vx, m.vy) > 2 ? 1 : 0) - m.mv) * Math.min(1, dt * 6);
     }
@@ -421,17 +427,38 @@ export class Grinder {
       if (!d && m.sp.tier === "boss") { c.save(); c.globalAlpha = 0.28 + Math.sin(T * 3) * 0.08; c.strokeStyle = "#ff6a5a"; c.lineWidth = 5; c.beginPath(); c.ellipse(m.x, m.y - 4, sz * 0.62, sz * 0.18, 0, 0, 6.3); c.stroke(); c.restore(); }
       else if (!d && m.sp.tier === "sub") { c.save(); c.globalAlpha = 0.32 + Math.sin(T * 2.4) * 0.08; c.strokeStyle = "#f2d889"; c.lineWidth = 3.5; c.beginPath(); c.ellipse(m.x, m.y - 3, sz * 0.5, sz * 0.14, 0, 0, 6.3); c.stroke(); c.restore(); }
       const st = { x: m.x, y: m.y, face: m.face, dir: this._dirOf(m), ag: this._ag(m), t: m.t, id: m.id, mv: m.mv, swing: atk >= 0 && atk <= 1 ? atk : -1, wind: !d && m.tg ? Math.min(0.999, m.tg.t / m.tg.dur) : -1, hit, flash: m.flash, born: m.born, dead: d ? clamp((T - d.t0) / 0.8, 0, 1) : 0, art: m.sp.art, tier: m.sp.tier, ds: ds, tx: -e.cam.x * ds, ty: -e.cam.y * ds, sh: !d && spr && m.born >= 1 ? 1 : 0 };
-      if (spr) drawMonster(c, spr, { ...st, h: sz }); else drawMob(c, this._rig(m.sp), { ...st, sz });
+      if (!spr) return drawMob(c, this._rig(m.sp), { ...st, sz });
+      const art = ART[m.sp.art] || {};
+      if (!d) this._inWater(m, sz, art, spr);
+      if (m.wd > 1.2) {   // owner 27 Dec: the water depth applies to every monster, like the hero; land beasts also darken to a silhouette (21 Dec)
+        const s2 = { ...st, h: sz, tx: undefined, sh: 1 };
+        e.water.drawSubmerged(c, (sc) => { drawMonster(sc, spr, s2); if (m.wk > 0.02) { sc.save(); sc.globalCompositeOperation = "source-atop"; sc.fillStyle = `rgba(14,16,26,${(0.9 * m.wk).toFixed(3)})`; sc.fillRect(m.x - sz * 2, m.y - sz * 2, sz * 4, sz * 3); sc.restore(); } }, m.x, m.y, m.wd, sz * 1.6, sz * 1.4, T, { ring: { n: 2, rx0: sz * 0.24, spread: 14, rate: 0.5, a: 0.55 }, wob: 0.7, ghost: 0.18 });
+        return;
+      }
+      drawMonster(c, spr, { ...st, h: sz });
+      if (art.camo && !d && m.cm > 0.02 && st.swing < 0 && !(hit > 0) && m.born >= 1) { c.save(); c.globalAlpha = m.cm; drawMonster(c, camoOf(spr, art.camo), { ...st, h: sz, flash: 0 }); c.restore(); }
     } });
     const z = e.zoom || 1, pd = 170, x0 = e.cam.x - pd, x1 = e.cam.x + e.vw / z + pd, y0 = e.cam.y - pd, y1 = e.cam.y + e.vh / z + pd + 120, vis = (m) => m.x >= x0 && m.x <= x1 && m.y >= y0 && m.y <= y1;   // view culling (radius activity)
     for (const d of this.dying) if (vis(d.m)) out.push(one(d.m, d)); for (const m of this.mobs) if (vis(m)) out.push(one(m, null));
     this.nVis = out.length; return out;
   }
+  /** how deep a monster stands in the water (eases in and out, like the hero's wading), its silhouette fade, ripples, and its camouflage among trees */
+  _inWater(m, sz, art, spr) {
+    const e = this.e, dt = Math.min(0.05, e.dt || 0.016), W = e._waterOn ? e.water : null, wet = !!W && !spr.anim?.hover && e._wetAt(m.x, m.y);
+    const want = wet ? Math.min(Math.max(W.wadeDepth(m.x, m.y), sz * (art.aqua ? 0.22 : 0.1)), sz * 0.45) : 0;   // water creatures always stand in it, not on it
+    m.wd = m.wd === undefined ? want : m.wd + (want - m.wd) * Math.min(1, dt * 6);
+    const dark = wet && !art.aqua && m.wd > 1.2 ? 1 : 0; m.wk = (m.wk || 0) + (dark - (m.wk || 0)) * Math.min(1, dt * (dark ? 0.75 : 0.42));
+    if (m.wd > 1.2 && (m.mv || 0) > 0.4) { m.ripT = (m.ripT || 0) - dt; if (m.ripT <= 0) { m.ripT = 0.45; W.addRipple(m.x, m.y - m.wd + 2, 1); } }
+    if (art.camo) {
+      const p = e.player, hide = Math.hypot(p.x - m.x, p.y - m.y) > 150 && (e.world.props || []).some((q) => /^tree_/.test(q.name) && Math.hypot(q.x - m.x, q.y - m.y) < 180);
+      m.cm = (m.cm || 0) + ((hide ? 1 : 0) - (m.cm || 0)) * Math.min(1, dt * (hide ? 0.9 : 3));
+    }
+  }
   /** ground shadows of every calm visible monster, drawn before any body so no shadow ever lies over another monster; spawning / dying monsters keep their own shadow */
   drawMobShadows(c) {
     const e = this.e, z = e.zoom || 1, pd = 170, x0 = e.cam.x - pd, x1 = e.cam.x + e.vw / z + pd, y0 = e.cam.y - pd, y1 = e.cam.y + e.vh / z + pd + 120;
     for (const m of this.mobs) {
-      if (m.x < x0 || m.x > x1 || m.y < y0 || m.y > y1 || m.born < 1) continue; const spr = monsterSprite(m.sp); if (!spr) continue;
+      if (m.x < x0 || m.x > x1 || m.y < y0 || m.y > y1 || m.born < 1 || m.wd > 1.2 /* no ground shadow on the water */) continue; const spr = monsterSprite(m.sp); if (!spr) continue;
       drawShadow(c, monsterShadow(spr, { x: m.x, y: m.y, dir: m.dir, face: m.face, t: m.t, id: m.id, mv: m.mv, art: m.sp.art, h: sizeOf(m.sp) }));
     }
   }
