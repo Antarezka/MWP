@@ -1,6 +1,6 @@
 // Alternative gaits (owner 16 Dec 2026): the default hero look walks and runs with hand-made 8-direction sheets (game-art/gait, cleaned by tools/gait/fix_gaits.py).
 // The mode is automatic: safe areas (home, village, palace) = walk; hunting zones and dungeons = run.  Customised looks (other colours / body / model) keep the generated walk.
-// Sheet layout: 8 rows (S SE E NE N NW W SW) x 7 columns: column 0 = still stance, columns 1-6 = the six gait frames; cell = meta.cell px.
+// Sheet layout: 8 rows (S SE E NE N NW W SW) x 9 columns: column 0 = still stance, columns 1-8 = a full two-step cycle (tools/gait/build_steps.py); cell = meta.cell px.
 import { isHunting } from "../data/areas.js";
 
 let cached = null;

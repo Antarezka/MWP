@@ -282,7 +282,7 @@ export class GameEngine {
       if (!p.path.length) { p.moving = false; const f = p.then; p.then = null; if (f) f(); }
       }
     } else p.moving = false;
-    p.frame += dt * (p.moving ? (p.gait ? (this.gaitMode() === "run" ? 12.5 : 8.5) : p.sheet?.stride ? 7.5 : 9) : 1.6);
+    p.frame += dt * (p.moving ? (p.gait ? (this.gaitMode() === "run" ? 15 : 12) : p.sheet?.stride ? 7.5 : 9) : 1.6);
     const cx = p.x - this.vw / this.zoom / 2, cy = p.y - 40 - this.vh / this.zoom / 2;
     const maxX = w.width - this.vw / this.zoom, maxY = w.height - this.vh / this.zoom;
     this.cam.x += (Math.max(0, Math.min(maxX, cx)) - this.cam.x) * Math.min(1, dt * 7); this.cam.y += (Math.max(0, Math.min(maxY, cy)) - this.cam.y) * Math.min(1, dt * 7);
