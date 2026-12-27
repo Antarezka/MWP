@@ -27,7 +27,7 @@ export const ART = {
   stone_golem_dark: { h: 130, face: 1, kind: "golem", tint: "#4a5a7a", gait: "stomp", oneTint: 1, anim: { n: 8, cnt: { idle: 4, move: 8, atk: 8, trig: 6 }, mr: 4, ar: 8, tr: 12, idleFps: 3, moveFps: 6 } }, cultist_disciple: { h: 112, face: 1, kind: "spirit", tint: "#3a3a6a", gait: "stride" },
   shadow_bandit: { h: 112, face: 1, kind: "spirit", tint: "#3a3a44", gait: "stride" }, fox_spirit: { h: 86, face: 1, kind: "spirit", tint: "#d9603c", gait: "bound", anim: { fw: 203, fh: 184, n: 15, ax: 101.6, ay: 180.8, refH: 172, bw: [49, 82, 49, 83], idleFps: 6, moveFps: 9, loops: { 4: [3, 11], 5: [3, 12], 7: [3, 12] }, mr: 4 } },
   vampire_bat: { h: 60, face: 1, kind: "critter", tint: "#4a4468", gait: "flutter" }, venomous_spider_b: { h: 80, face: 1, kind: "critter", tint: "#5a4a78", gait: "scuttle" }, qilin: { h: 118, face: 1, kind: "beast", tint: "#bcd0f0", gait: "stride", grow: { boss: 1.45 }, anim: { n: 8, cnt: { idle: 8, move: 8, atk: 8 }, mr: 4, ar: 8, idleFps: 5, moveFps: 9 } },
-  abyssal_slime: { h: 66, face: 1, kind: "slime", tint: "#2a5a66", gait: "squelch", anim: { n: 8, cnt: { idle: 8, move: 8, atk: 8 }, mr: 4, ar: 8, idleFps: 6, moveFps: 10 } }, celestial_fox: { h: 100, face: 1, kind: "spirit", tint: "#f4f4ff", gait: "glide" },
+  abyssal_slime: { h: 66, face: 1, kind: "slime", tint: "#2a5a66", gait: "squelch", anim: { n: 8, cnt: { idle: 8, move: 8, atk: 8 }, mr: 4, ar: 8, idleFps: 6, moveFps: 10 } }, celestial_fox: { h: 100, face: 1, kind: "spirit", tint: "#f4f4ff", gait: "glide" }, melchia: { h: 104, face: 1, kind: "spirit", tint: "#8fdcff", gait: "stride", anim: { n: 8, cnt: { idle: 8, move: 8, atk: 8 }, mr: 4, ar: 8, idleFps: 5, moveFps: 9 } },
 };
 for (const k in MOBF) if (ART[k]?.anim) Object.assign(ART[k].anim, MOBF[k]);
 export const ART_IDS = Object.keys(ART);
@@ -99,7 +99,9 @@ export const BOSSES = [
   B("boss", "z10", 90, "boss_enma_ou", "Enma Gurion King", "", "cave_demon", { hue: 90, sat: 2, bri: 0.9 }), B("boss", "z11", 100, "boss_tenjo_kirin", "Tenjō Qilin", "", "qilin", { hue: 20, sat: 2, bri: 1.3 }),
 ];
 export const ROSTER = [...MOBS, ...SUB_BOSSES, ...BOSSES];
-export const speciesById = (id) => ROSTER.find((m) => m.id === id) || MOBS[0];
+// STORED monsters (owner, 27 Dec: "taruh di level yg belum ada"): art is ready, their zone does not exist yet. Not in ROSTER, so they never spawn and are not listed; move to MOBS with M() at the END of the drop order when z12 is built.
+export const RESERVE = [{ id: "melchia", name: "Melchia", jp: "", art: "melchia", z: "z12", tier: "mob", lv: [101, 105], drops: [] }];
+export const speciesById = (id) => ROSTER.find((m) => m.id === id) || RESERVE.find((m) => m.id === id) || MOBS[0];
 export const TIER_LABEL = { mob: "Mob", sub: "Sub boss", boss: "Boss" };
 // sub bosses and bosses that wear a giant's (or another large atlas's) art take the tint of their zone's ordinary monster: one atlas per giant in memory, not one per tier
 for (const sp of ROSTER) if (sp.tier !== "mob" && (ART[sp.art]?.grow || ART[sp.art]?.oneTint)) { const m = ROSTER.find((o) => o.z === sp.z && o.art === sp.art && o.tier === "mob"); if (m) for (const k of ["hue", "sat", "bri"]) { if (m[k] === undefined) delete sp[k]; else sp[k] = m[k]; } }
