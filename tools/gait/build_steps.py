@@ -323,6 +323,159 @@ def step_frame(body, feet, row, f, g):
     return np.clip(out + 0.5, 0, 255).astype(np.uint8)
 
 
+# ---- alternating arm swing (owner 28 Dec) -------------------------------------------------------------------------------------
+# The art is full-body (no separate upper layer), so the swing is baked into the same 8 frames: each arm moves opposite to the leg on
+# its side.  Profiles (E/W): the sleeve + hand is cut out and rotated about the shoulder (far arm = darker copy behind).  Front / back
+# views: the owner's raised-fist pose is used for the forward arm (run, front) and the sleeves are lifted / dropped for the others.
+def hair_mask(a):
+    return (a[..., 3] > 100) & (a[..., :3].max(2) > 150) & (a[..., :3].min(2) > 110) & (a[..., 0] - a[..., 2] < 14)
+
+
+def poly_mask(pts):
+    im = Image.new("L", (224, 224), 0); ImageDraw.Draw(im).polygon(pts, fill=255)
+    return np.array(im) > 0
+
+
+def coat_colour(a, m):
+    sel = m & robe_mask(a)
+    return np.median(a[sel][:, :3], 0) if sel.sum() > 20 else np.array([86, 34, 56], np.float32)
+
+
+def arm_cut(a, pts, front=None):
+    """-> (arm layer, body without the arm: the torso behind is filled with coat colour up to the front edge)"""
+    hl, hn = ndi.label(hair_mask(a), structure=np.ones((3, 3)))           # tiny white specks are highlights on the sleeve, not hair
+    big = np.isin(hl, [i for i in range(1, hn + 1) if (hl == i).sum() > 12])
+    m = poly_mask(pts) & (a[..., 3] > 30) & ~big
+    arm = np.zeros_like(a); arm[m] = a[m]
+    body = a.copy(); col = coat_colour(a, m) * 0.86; body[m] = 0
+    yy, xx = np.mgrid[0:224, 0:224]
+    if front is not None:
+        fx = np.interp(yy[:, 0], [p[1] for p in front], [p[0] for p in front])
+        inside = (xx - 112) * front[0][2] <= (fx[:, None] - 112) * front[0][2]
+        fill = m & inside
+        body[fill] = (*col, 255)
+        edge = fill & ~ndi.binary_erosion((body[..., 3] > 60), iterations=2)
+        body[edge] = (24, 18, 28, 255)
+    return arm, body
+
+
+def arm_rot(arm, pivot, deg):
+    """rotate the arm layer about the shoulder (deg > 0 = counter-clockwise on screen), done at 4x so the pixel edges stay clean"""
+    im = Image.fromarray(arm.astype(np.uint8), "RGBA").resize((896, 896), Image.NEAREST)
+    im = im.rotate(deg, resample=Image.NEAREST, center=(pivot[0] * 4 + 2, pivot[1] * 4 + 2)).resize((224, 224), Image.NEAREST)
+    return np.array(im, np.float32)
+
+
+def arm_put(body, arm, pivot, behind=False, shade=1.0):
+    arm = arm.copy(); arm[..., :3] *= shade
+    solid = arm[..., 3] > 100
+    yy, xx = np.mgrid[0:224, 0:224]
+    rim = ndi.binary_dilation(solid) & ~solid & (np.hypot(xx - pivot[0], yy - pivot[1]) > 13)
+    if behind:
+        out = np.zeros_like(body); out[rim] = (24, 18, 28, 255); over(out, arm, 0, 0); over(out, body, 0, 0); return out
+    out = body.copy(); out[rim & (out[..., 3] > 100) & ~hair_mask(body)] = (24, 18, 28, 255); hm = hair_mask(body) & (yy < 118)
+    over(out, arm, 0, 0); out[hm] = body[hm]                      # hair falls over the shoulder
+    return out
+
+
+def hand_move(a, box, dx, dy, shade=1.0):
+    """move one hand with its cuff: a smooth local stretch of the sleeve around it (nothing is cut out, so no holes or left-over rings)"""
+    x0, x1, y0, y1 = box
+    sel = np.zeros((224, 224), bool); sel[y0:y1, x0:x1] = True
+    lab, k = ndi.label(skin_mask(a) & sel, structure=np.ones((3, 3)))
+    core = np.isin(lab, [i for i in range(1, k + 1) if (lab == i).sum() > 10])
+    dx, dy = int(round(dx)), int(round(dy))
+    if not core.any() or (not dx and not dy and shade == 1.0): return a
+    hm = hair_mask(a)
+    moved_core = np.roll(np.roll(core, dy, 0), dx, 1)
+    r0 = 4.0; r1 = r0 + 1.7 * np.hypot(dx, dy) + 4          # wide enough falloff that the stretch never folds over itself
+    t = np.clip((r1 - ndi.distance_transform_edt(~moved_core)) / (r1 - r0), 0, 1); w = t * t * (3 - 2 * t)
+    yy, xx = np.mgrid[0:224, 0:224]
+    out = a[np.clip(np.rint(yy - dy * w), 0, 223).astype(int), np.clip(np.rint(xx - dx * w), 0, 223).astype(int)].copy()
+    out[skin_mask(out) & (w > 0.6), :3] *= shade
+    keep = ndi.binary_dilation(hm, iterations=2) & (a[..., 3] > 0) & ~skin_mask(a) & ~robe_mask(a)
+    out[keep] = a[keep]                                        # hair and its outline never move with the hand
+    return out
+
+
+def mir(pts):
+    return [(224 - p[0], p[1]) + tuple(-v for v in p[2:]) for p in pts]
+
+
+E_RUN = [(119, 111), (126, 106), (141, 116), (158, 118), (163, 115), (173, 115), (181, 121), (181, 136), (170, 139), (166, 146), (156, 153), (146, 156), (134, 151), (126, 145), (121, 134), (117, 122)]
+E_RUN_FRONT = [(124, 106, 1), (141, 122, 1), (143, 156, 1)]
+E_IDLE = [(110, 114), (122, 111), (132, 118), (137, 140), (139, 158), (135, 166), (131, 167), (132, 173), (124, 177), (114, 176), (112, 169), (102, 171), (101, 158), (103, 140), (107, 122)]
+E_IDLE_FRONT = [(142, 100, 1), (142, 180, 1)]
+HANDS = {"L": (46, 100, 146, 182), "R": (124, 180, 146, 182)}
+
+
+def despeckle(a):
+    """drop the loose threads and specks below the chest (bits of the source pose's trailing foot, edges of the cut arm)"""
+    solid = a[..., 3] > 100
+    core = ndi.binary_opening(solid, structure=np.ones((5, 5)))
+    lab, k = ndi.label(core, structure=np.ones((3, 3)))
+    if not k: return a
+    main_part = lab == 1 + np.argmax(ndi.sum(core, lab, range(1, k + 1)))
+    reach = ndi.binary_dilation(main_part, structure=np.ones((3, 3)), iterations=4)
+    low = np.zeros((224, 224), bool); low[112:, :] = True
+    tight = ndi.binary_dilation(main_part, structure=np.ones((3, 3)), iterations=1)
+    out = a.copy(); out[low & ~reach & ~hair_mask(a)] = 0
+    out[160:][~tight[160:]] = 0                               # hem level: nothing may stick out as a loose thread
+    faint = low & (out[..., 3] <= 100) & ~ndi.binary_dilation(out[..., 3] > 100)
+    out[faint] = 0
+    return out
+
+
+def swing(body, row, f, run, a):
+    """a = the image-left / far foot's place along its step (-0.5 back .. +0.5 front): the arm on the other side goes with it"""
+    fr, fl = max(0.0, a) * 2, max(0.0, -a) * 2                # how far the image-right / image-left arm is forward
+    if row in ("E", "W"):
+        e = row == "E"; sgn = 1 if e else -1
+        pts, front, pv = (E_RUN, E_RUN_FRONT, (127, 117)) if run else (E_IDLE, E_IDLE_FRONT, (118, 113))
+        if not e: pts, front, pv = mir(pts), mir(front), (224 - pv[0], pv[1])
+        arm, torso = arm_cut(body, pts, front)
+        if run: near, far = -(0.5 - a) * 118 * sgn, -(0.5 + a) * 118 * sgn
+        else: near, far = a * 62 * sgn, -a * 62 * sgn
+        fp = (pv[0] + 4 * sgn, pv[1] - 1)
+        farm = arm_rot(np.roll(np.roll(arm, 4 * sgn, 1), -1, 0), fp, far)
+        out = arm_put(torso, farm, fp, behind=True, shade=0.7)
+        return arm_put(out, arm_rot(arm, pv, near), pv)
+    if row == "S":
+        if run:                                               # the raised fist is already in the frame; the other hand is pulled back
+            out = hand_move(body, HANDS["R"], 0, 0, 0.62 if a < -0.15 else 1.0)
+            return hand_move(out, HANDS["L"], 0, 0, 0.62 if a > 0.15 else 1.0)
+        out = hand_move(body, HANDS["R"], -5 * fr, -13 * fr + 3 * fl, 1.0 - 0.28 * fl)
+        return hand_move(out, HANDS["L"], 5 * fl, -13 * fl + 3 * fr, 1.0 - 0.28 * fr)
+    if row == "N":                                            # seen from behind: forward = away (up, shaded), back = towards us
+        k = 12 if run else 8
+        out = hand_move(body, HANDS["R"], -2 * fr, -k * fr + 0.45 * k * fl, 1.0 - 0.3 * fr)
+        return hand_move(out, HANDS["L"], 2 * fl, -k * fl + 0.45 * k * fr, 1.0 - 0.3 * fl)
+    if row in ("NE", "NW"):
+        e = row == "NE"; sgn = 1 if e else -1
+        fwd, bwd = (fr, fl) if e else (fl, fr)
+        k = 1.4 if run else 1.0
+        box = HANDS["R" if e else "L"]
+        return hand_move(body, box, sgn * k * (4 * fwd - 5 * bwd), k * (-10 * fwd + 4 * bwd), 1.0 - 0.2 * fwd)
+    e = row == "SE"; sgn = 1 if e else -1                     # three-quarter front: forward = down and to the side we face
+    if run:                                                   # the raised fist (facing side) drops to the hip, the other hand comes forward
+        bwd = fl if e else fr
+        fist, other = ((150, 188, 118, 150), (40, 92, 130, 165)) if e else ((36, 74, 118, 150), (132, 184, 130, 165))
+        out = hand_move(body, fist, -sgn * 11 * bwd, 17 * bwd, 1.0 - 0.15 * bwd)
+        return hand_move(out, other, sgn * 11 * bwd, -8 * bwd)
+    near_fwd = fl if e else fr                                # walking: the one hand we see swings across the sleeve
+    near_bwd = fr if e else fl
+    return hand_move(body, (80, 120, 155, 182) if e else (104, 144, 155, 182), sgn * (11 * near_fwd - 10 * near_bwd), -8 * near_fwd - 3 * near_bwd, 1.0 - 0.2 * near_bwd)
+
+
+def front_run_body(sheets, a):
+    """front run: the owner's raised-fist frame gives the forward arm, the hands-at-hip frame the other one"""
+    cell = lambda c: sheets["run"][0:224, c * 224:(c + 1) * 224]
+    out = cell(1).copy()
+    if a > 0.15: out[96:172, 132:200] = cell(3)[96:172, 132:200]
+    elif a < -0.15: out[96:172, 24:94] = cell(3)[96:172, 24:94]
+    return out
+
+
 def main(game, src, preview=None):
     meta = json.load(open(os.path.join(src, "hero_gait.json")))
     sheets = {n: np.array(Image.open(os.path.join(src, f"hero_{n}.webp")).convert("RGBA"), np.float32) for n in ("walk", "run")}
@@ -336,11 +489,17 @@ def main(game, src, preview=None):
             idle = cell("walk", 0); feet = foot_sprites(idle)
             sheet.paste(Image.fromarray(idle.astype(np.uint8), "RGBA"), (0, r * 224))
             for f in range(N):
-                if name == "walk": base = idle                                  # calm upper body, only step and bob
+                a = leg_phase((f / N) % 1, g)[0]
+                if name == "walk": base = idle                                  # calm body; the arms swing with the steps
                 else:
                     base = cell("run", 1 + (f * old) // N)                       # the owner's running pose (hair, arms)
+                    if row == "S": base = front_run_body(sheets, a)
                     if row in ("S", "N", "NE", "NW"): base = swap_skirt(base, idle)
                 body = clean_skirt(base, 3 if name == "walk" else 4)
+                if name == "run" and row in ("E", "W"):                       # what is left of the source pose's trailing foot
+                    bit = skin_mask(body) & (np.mgrid[0:224, 0:224][0] >= 165)
+                    body[ndi.binary_dilation(bit, iterations=2) & ~robe_mask(body) & (skin_mask(body) | (body[..., :3].max(2) < 70)) & ~ndi.binary_erosion(body[..., 3] > 100, iterations=4)] = 0
+                body = despeckle(swing(body, row, f, name == "run", a))
                 sheet.paste(Image.fromarray(step_frame(body, feet, row, f, g), "RGBA"), ((f + 1) * 224, r * 224))
         sheet.save(os.path.join(game, f"hero_{name}.webp"), "WEBP", quality=92, method=6)
         built[name] = sheet
