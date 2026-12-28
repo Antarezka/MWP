@@ -556,7 +556,7 @@ export function createWater() {
     cliffAt(x, y) {
       const e = W.edata; if (!e || !W.world?.waterTypes) return false; const r = W.sample(x, y)[0]; if (r < -52 || r > 22) return false;
       const gx = W.sample(x + 6, y)[0] - W.sample(x - 6, y)[0], gy = W.sample(x, y + 6)[0] - W.sample(x, y - 6)[0], L = Math.hypot(gx, gy); if (!L) return false;
-      const face = clamp(gy / L + Math.max(0, -gx / L) * 0.5, 0, 1), a = e.data[(clamp(Math.floor(y / CS), 0, e.h - 1) * e.w + clamp(Math.floor(x / CS), 0, e.w - 1)) * 4 + 3] / 255, cvis = sstep(0.1, 0.5, face) * a; if (a < 0.5 || (cvis < 0.35 && !W.world.cliffEdge?.size)) return false;   // a path mouth / road is the way in; maps without a river only block their drawn walls
+      const face = clamp(gy / L + Math.max(0, -gx / L) * 0.5, 0, 1), a = e.data[(clamp(Math.floor(y / CS), 0, e.h - 1) * e.w + clamp(Math.floor(x / CS), 0, e.w - 1)) * 4 + 3] / 255, cvis = sstep(0.1, 0.5, face) * a; if (a < 0.5) return false;   // only a path mouth / road is the way in; every other bank of every river, pond or pool is a wall
       const fx = Math.floor(x), fy = Math.floor(y), sd = r + (jvn(fx * 0.045, fy * 0.045) - 0.5) * 20 + (jvn(fx * 0.13 + 7, fy * 0.13 + 7) - 0.5) * 7, Hl = (19 + 11 * jvn(fx * 0.017 + 5, fy * 0.017 + 5)) * cvis * clamp(face + 0.25, 0, 1);
       return sd > -Math.max(Hl + 3, 8) && sd < 3;
     },
