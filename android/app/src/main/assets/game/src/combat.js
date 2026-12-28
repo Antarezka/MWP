@@ -205,7 +205,7 @@ export class Grinder {
       if (m === this.target && this.status === "fight") { m.mv += (0 - m.mv) * Math.min(1, dt * 8); continue; }
       if (ART[m.sp.art]?.rooted) { m.mv = 0; continue; }   // rooted species (Yoren) never leave their spot
       m.wanderT -= dt; if (m.wanderT <= 0) { m.wanderT = 1.5 + Math.random() * 2.5; const a = Math.random() * 6.3, d = Math.random() < (ART[m.sp.art]?.camo ? 0.85 : 0.45) ? 0 : 14 + Math.random() * 20; m.vx = Math.cos(a) * d; m.vy = Math.sin(a) * d * 0.7; }
-      const nx = m.x + m.vx * dt, ny = m.y + m.vy * dt, T = this.e.world.tile; if (Math.hypot(nx - m.hx, ny - m.hy) < 110 && this.e.walkable(Math.floor(nx / T), Math.floor(ny / T))) { m.x = nx; m.y = ny; if (Math.abs(m.vx) > 2) m.face = m.vx > 0 ? 1 : -1; } else { m.vx = -m.vx; m.vy = -m.vy; }
+      const nx = m.x + m.vx * dt, ny = m.y + m.vy * dt, T = this.e.world.tile; if (Math.hypot(nx - m.hx, ny - m.hy) < 110 && (this.e.walkable(Math.floor(nx / T), Math.floor(ny / T)) || (ART[m.sp.art]?.aqua && this.e._wetAt?.(nx, ny)))) { m.x = nx; m.y = ny; if (Math.abs(m.vx) > 2) m.face = m.vx > 0 ? 1 : -1; } else { m.vx = -m.vx; m.vy = -m.vy; }
       m.mv += ((Math.hypot(m.vx, m.vy) > 2 ? 1 : 0) - m.mv) * Math.min(1, dt * 6);
     }
     this.dying = this.dying.filter((d) => this.e.time - d.t0 < 1.0);
