@@ -32,7 +32,7 @@ const VERT = `void main(){ gl_Position = vec4(position.xy, 0.0, 1.0); }`;
 const FRAG = `
 layout(location = 0) out highp vec4 fragColor;
 uniform vec4 uRBox[24]; uniform int uRN;
-uniform sampler2D uData; uniform sampler2D uRefl; uniform sampler2D uFlowMap; uniform float uHeroWL; uniform sampler2D uReflH; uniform vec4 uHeroPic;
+uniform sampler2D uCliff; uniform float uCliffOn; uniform sampler2D uData; uniform sampler2D uRefl; uniform sampler2D uFlowMap; uniform float uHeroWL; uniform sampler2D uReflH; uniform vec4 uHeroPic;
 uniform vec2 uOrigin; uniform vec2 uSize; uniform vec2 uWorld; uniform vec4 uReflXf; uniform vec2 uGL; uniform float uK;   // uGL = the GL canvas in cells, uK = world px per cell (1 = full resolution; 1.5 / 2 = the water pass at 2/3 / 1/2 resolution, nearest-upscaled)
 uniform float uTime; uniform float uFT; uniform float uFK; uniform float uRise; uniform float uRain; uniform float uSun; uniform float uFx; uniform float uRefK;
 uniform vec2 uFlow; uniform vec4 uRip[${MAXRIP}]; uniform vec4 uFish[${MAXFISH*2}]; uniform vec4 uObs[${MAXOBS}]; uniform vec4 uHero; uniform vec4 uHeroD; uniform vec3 uDirt; uniform vec3 uPal[8]; uniform vec4 uTrail[20]; uniform vec4 uTrailBox; uniform vec2 uTrailP; uniform vec4 uPush; uniform vec3 uFoam; uniform float uBands, uDither, uReflS, uReflD, uClar, uFishVis, uStreak, uFoamI, uCaus, uGlint, uStreakF, uTurb, uEddy, uEddyF, uPart;
@@ -47,6 +47,14 @@ float bayer(vec2 p){ ivec2 q = ivec2(mod(p, 4.)); int i = q.x + q.y*4; float m[1
 // the cliff wall's colour at height u (px above its foot) of a wall Hl px tall; used for the wall itself and for its mirror in the water
 vec3 cliffCol(vec2 wp, float u, float Hl) {
   float v = clamp(u/Hl, 0., 1.), toLip = Hl - u; vec2 cp = floor(wp/2.); vec3 dirt = uDirt;
+  if (uCliffOn > .5) {   // PixelLab rock strip (game-art/water/cliff.png, prompt only): one fixed along-shore axis, the wall's height maps to the strip's height
+    vec3 t = texture(uCliff, vec2((wp.x*.85 + wp.y*.5)/128., clamp(1. - v, .015, .985))).rgb;
+    float l = dot(t, vec3(.3, .59, .11)); t = mix(vec3(l), t, .46); t *= mix(vec3(1.), dirt/max(dot(dirt, vec3(.3, .59, .11)), .05), .28)*.9;   // muted like the game's own boulders, tinted towards the area's soil
+    t *= .86 + .2*vn(wp*.021);
+    t = mix(t, t*1.2 + .05, step(toLip, 1.5));                                                                               // sunlit lip
+    t = mix(t, vec3(.27, .41, .17), step(toLip, 4.)*step(1.5, toLip)*step(.46, h21(vec2(floor(wp.x/2.), 5.))));             // grass over the edge
+    return t*(1. - .38*smoothstep(.3, 0., v));
+  }
       vec3 cc = mix(dirt*.40, dirt*.95, smoothstep(0., .9, v));
       cc *= .84 + .16*step(.5, fract(floor(u/3.)*.37 + h11(floor(wp.x/11.))*.6));                                           // strata
       cc = mix(cc, dirt*.28, step(.88, h21(vec2(floor(wp.x/3.), floor(u/6.))))*step(.15, v)*.85);                           // cracks
@@ -88,7 +96,7 @@ void main(){
   vec2 wp = uOrigin + px;                                              // world pixel (integer)
   vec4 dt = texture(uData, (wp + .5) / uWorld);
   float sd = dt.r*255. - 128.;                                         // px, + = inside the water
-  if (sd + 14. + uRise*2.2 + .62*(8. + 14.*(1. + .35*(uFK - 1.))) < -42.) { fragColor = vec4(0.); return; }   // dry land far from any water (most of the view): nothing below can ever reach it (perf: no noise, no normal, no swash for these pixels)
+  if (sd + 14. + uRise*2.2 + .62*(8. + 14.*(1. + .35*(uFK - 1.))) < -52.) { fragColor = vec4(0.); return; }   // dry land far from any water (most of the view): nothing below can ever reach it (perf: no noise, no normal, no swash for these pixels)
   sd += (vn(wp*.045) - .5)*20. + (vn(wp*.13 + 7.) - .5)*7.;           // organic shoreline (tiles are only the coarse shape)
   sd += uRise*2.2*(1. - dt.a);                                        // rain: the river is higher - it creeps far over the gently sloping sand of a path mouth.  Raised ground itself never moves (owner 23 Dec): see the wall rise below
   // ---- SHORELINE SWASH (owner 20 Dec "note 3": the studio's behaviour of water at the edge, rivers only).  Two waves in different phase travel along the shore; their sum moves the WATERLINE itself up the sand and back,
@@ -108,12 +116,12 @@ void main(){
     float spx = clamp(.3 + .9*sp0, 0., 1.4)*(1. + .35*(uFK - 1.)), mb = mob*mob*(3. - 2.*mob), amp = (8. + 10.*spx)*mb;   // run-up range in px: a few px in a calm pool, much more in a swollen river
     sd += (comb - .38)*amp; swW = (wetEnv - .30)*amp;
   }
-  if (sd < -42.) { fragColor = vec4(0.); return; }
+  if (sd < -52.) { fragColor = vec4(0.); return; }
   float cls = dt.g, spd = dt.b;
   // ---- level ground (owner, 16 Dec): the camera only sees the LEFT and the BOTTOM faces of raised ground.  Where the bank faces the camera (water below / left of the land) the higher ground shows a small cliff
   //      and the current's waves lap against its foot; where the face is hidden (water above / right of the land) there is no visible boundary, so no cliff and no waves: the water just thins out over the sand.
   float face = clamp(bn.y + max(0., -bn.x)*.5, 0., 1.), wv = smoothstep(.1, .5, face), cvis = wv*dt.a, hid = dt.a*(1. - wv);   // hid: raised ground whose wall faces away from the camera (ramps / roads have dt.a = 0)
-  float Hl = (19. + 11.*vn(wp*.017 + 5.))*cvis*clamp(face + .25, 0., 1.);   // height of the wall we can see here (0 where it faces away)
+  float Hl = (28. + 14.*vn(wp*.017 + 5.))*cvis*clamp(face + .25, 0., 1.);   // height of the wall we can see here (0 where it faces away)
   // rain on raised ground (owner 23 Dec): only a VISIBLE wall takes the higher water - it climbs the face, over the wall's own shape, and the lip stays put.  A shore whose wall is hidden keeps its line exactly.
   float wr = min(uRise*.62, Hl*.6);
   if (sd >= 0.) sd += wr*(1. - smoothstep(10., 34., sd)); else if (-sd < wr) sd += wr;   // the flooded foot of the wall is ordinary water, with the same depth right in front of it
@@ -135,6 +143,10 @@ void main(){
     if (hid > .35) {
       float uu = u - Hl, nz = .78 + .22*step(.35, vn(vec2(floor(wp.x/2.), 3.))), aE = step(uu, 1.7)*.9*nz, aH = step(1.7, uu)*step(uu, 3.8)*.3, aL = max(aE, aH)*smoothstep(.35, .7, hid);
       vec3 cL = aE > 0. ? uDirt*.34 : vec3(.55, .62, .30);
+      if (uCliffOn > .5 && uu < 3.8) {   // seen from above: a rim of the same rocks' tops, then a thin dark drop line at the water's side of it - no wet, no waves
+        vec3 rk = texture(uCliff, vec2((wp.x*.85 + wp.y*.5)/128., .2 + .14*clamp(uu/3.8, 0., 1.))).rgb; float rl = dot(rk, vec3(.3, .59, .11));
+        rk = mix(vec3(rl), rk, .46)*mix(vec3(1.), uDirt/max(dot(uDirt, vec3(.3, .59, .11)), .05), .28)*(uu < 1. ? .42 : .82);
+        float aR = smoothstep(.35, .7, hid)*(uu < 3. ? .96 : .55); fragColor = vec4(rk*aR, aR); return; }
       fragColor = vec4(cL*aL, aL); return;
     }
     // ramp / road (no cliff): the studio's wet-sand behaviour.  The waterline (sd = 0) already runs up the sand and drains back; the sand it has just left is dark, shiny and wet (the lagging envelope swW),
@@ -261,7 +273,7 @@ void main(){
     if (uHeroPic.z > 0. && hb.x > 22. && hb.x < 170. && hb.y > uHeroWL - 3. && hb.y < 356.) { vec4 mh = mirrorOf(uReflH, hb, uHeroPic.zw, roff, int(min(ceil(hb.y/6.), 42.))); if (mh.w > m.w) m = mh; }   // ... and on the hero's own picture, so a stone in front can never carry the hero's mirror on down the column
     if (m.w > 0.) { vec3 rcol = mix(m.rgb*.84, col*.65, .25); col = mix(col, rcol, clamp(m.w*uReflS*1.25*F, 0., .92)*smoothstep(0., 6., sd)); } }
   if (cvis > .02 && sd < 60.) {   // the cliff wall mirrors too (owner 17 Dec): the water at distance d below its foot shows the wall at height d - strongest at the foot, fading with d
-    float Hr = (19. + 11.*vn(wp*.017 + 5.))*cvis*clamp(face + .25, 0., 1.), ur = sd*.92 + roff.y + 1.;
+    float Hr = (28. + 14.*vn(wp*.017 + 5.))*cvis*clamp(face + .25, 0., 1.), ur = sd*.92 + roff.y + 1.;
     if (ur > 0. && ur < Hr) { vec3 cr = cliffCol(wp + vec2(roff.x, 0.), ur, Hr); col = mix(col, mix(cr*.8, col*.6, .3), clamp((1. - sd/(Hr + 8.))*uReflS*1.3*F, 0., .85)*smoothstep(0., 3., sd)); }
   }
   if (hid > .35 && sd < 9.) {   // the water's edge mirrors the dry raised bank it touches (owner 19 Dec): a rippled strip of its own earth / grass, darkest at the lip, gone by ~14 px
@@ -447,8 +459,10 @@ export function createWater() {
   const reflHTex = new THREE.CanvasTexture(reflH); reflHTex.minFilter = reflHTex.magFilter = THREE.NearestFilter; reflHTex.generateMipmaps = false; reflHTex.flipY = false;
   const reflTex = new THREE.CanvasTexture(refl); reflTex.minFilter = reflTex.magFilter = THREE.NearestFilter; reflTex.generateMipmaps = false; reflTex.flipY = false;
   const trailU = Array.from({ length: 20 }, () => new THREE.Vector4(0, 0, 0, 0)), fishU = Array.from({ length: MAXFISH * 2 }, () => new THREE.Vector4(0, 0, 0, 0)), obsU = Array.from({ length: MAXOBS }, () => new THREE.Vector4(0, 0, 0, 0)), rip = Array.from({ length: MAXRIP }, () => new THREE.Vector4(0, 0, 0, 0)), pal = Array.from({ length: 8 }, () => new THREE.Vector3());
+  const cliffTex = new THREE.TextureLoader().load(new URL("../../game-art/water/cliff.png", import.meta.url).href, () => { uniforms.uCliffOn.value = 1; });
+  cliffTex.minFilter = cliffTex.magFilter = THREE.NearestFilter; cliffTex.generateMipmaps = false; cliffTex.flipY = false; cliffTex.wrapS = THREE.RepeatWrapping; cliffTex.wrapT = THREE.ClampToEdgeWrapping;
   const uniforms = {
-    uData: { value: null }, uRefl: { value: reflTex }, uRBox: { value: Array.from({ length: 24 }, () => new THREE.Vector4()) }, uRN: { value: 0 }, uOrigin: { value: new THREE.Vector2() }, uSize: { value: new THREE.Vector2(1, 1) }, uGL: { value: new THREE.Vector2(1, 1) }, uK: { value: 1 }, uWorld: { value: new THREE.Vector2(1, 1) }, uReflXf: { value: new THREE.Vector4() },
+    uCliff: { value: cliffTex }, uCliffOn: { value: 0 }, uData: { value: null }, uRefl: { value: reflTex }, uRBox: { value: Array.from({ length: 24 }, () => new THREE.Vector4()) }, uRN: { value: 0 }, uOrigin: { value: new THREE.Vector2() }, uSize: { value: new THREE.Vector2(1, 1) }, uGL: { value: new THREE.Vector2(1, 1) }, uK: { value: 1 }, uWorld: { value: new THREE.Vector2(1, 1) }, uReflXf: { value: new THREE.Vector4() },
     uTime: { value: 0 }, uFT: { value: 0 }, uFK: { value: 1 }, uRise: { value: 0 }, uRain: { value: 0 }, uSun: { value: 1 }, uFx: { value: 1 }, uRefK: { value: 2.1 }, uFlow: { value: new THREE.Vector2(1, 0) }, uRip: { value: rip }, uFish: { value: fishU }, uObs: { value: obsU }, uHero: { value: new THREE.Vector4() }, uHeroD: { value: new THREE.Vector4(0, 1, 0, 0) }, uDirt: { value: new THREE.Vector3(0.5, 0.36, 0.22) }, uPal: { value: pal }, uTrail: { value: trailU }, uHeroWL: { value: 200 }, uTrailBox: { value: new THREE.Vector4() }, uTrailP: { value: new THREE.Vector2() }, uPush: { value: new THREE.Vector4() }, uFoam: { value: new THREE.Vector3(1, 1, 1) }, uBands: { value: 7 }, uDither: { value: 1 }, uReflS: { value: 0.66 }, uReflD: { value: 0.34 }, uClar: { value: 0.61 }, uFishVis: { value: 0.68 }, uStreak: { value: 0.76 }, uFoamI: { value: 1 }, uCaus: { value: 0.26 }, uGlint: { value: 0.4 }, uFlowMap: { value: null }, uReflH: { value: reflHTex }, uHeroPic: { value: new THREE.Vector4(0, 0, 0, 0) }, uStreakF: { value: 1.15 }, uTurb: { value: 0.52 }, uEddy: { value: 0.36 }, uEddyF: { value: 1.05 }, uPart: { value: 0.46 },
   };
   const mat = new THREE.ShaderMaterial({ glslVersion: THREE.GLSL3, vertexShader: VERT, fragmentShader: FRAG, uniforms, depthTest: false, depthWrite: false });
@@ -554,10 +568,10 @@ export function createWater() {
     },
     /** owner 28 Dec: every raised river/pond edge is a walking barrier - the drawn wall where we see it, the crisp lip where the face points away.  Only path mouths / roads (gentle swash) let you through. */
     cliffAt(x, y) {
-      const e = W.edata; if (!e || !W.world?.waterTypes) return false; const r = W.sample(x, y)[0]; if (r < -52 || r > 22) return false;
+      const e = W.edata; if (!e || !W.world?.waterTypes) return false; const r = W.sample(x, y)[0]; if (r < -62 || r > 22) return false;
       const gx = W.sample(x + 6, y)[0] - W.sample(x - 6, y)[0], gy = W.sample(x, y + 6)[0] - W.sample(x, y - 6)[0], L = Math.hypot(gx, gy); if (!L) return false;
       const face = clamp(gy / L + Math.max(0, -gx / L) * 0.5, 0, 1), a = e.data[(clamp(Math.floor(y / CS), 0, e.h - 1) * e.w + clamp(Math.floor(x / CS), 0, e.w - 1)) * 4 + 3] / 255, cvis = sstep(0.1, 0.5, face) * a; if (a < 0.5) return false;   // only a path mouth / road is the way in; every other bank of every river, pond or pool is a wall
-      const fx = Math.floor(x), fy = Math.floor(y), sd = r + (jvn(fx * 0.045, fy * 0.045) - 0.5) * 20 + (jvn(fx * 0.13 + 7, fy * 0.13 + 7) - 0.5) * 7, Hl = (19 + 11 * jvn(fx * 0.017 + 5, fy * 0.017 + 5)) * cvis * clamp(face + 0.25, 0, 1);
+      const fx = Math.floor(x), fy = Math.floor(y), sd = r + (jvn(fx * 0.045, fy * 0.045) - 0.5) * 20 + (jvn(fx * 0.13 + 7, fy * 0.13 + 7) - 0.5) * 7, Hl = (28 + 14 * jvn(fx * 0.017 + 5, fy * 0.017 + 5)) * cvis * clamp(face + 0.25, 0, 1);
       return sd > -Math.max(Hl + 3, 8) && sd < 3;
     },
     /** water depth 0..1 at a world point, exactly as the shader computes it (including its organic shoreline) - 0 on dry land */
