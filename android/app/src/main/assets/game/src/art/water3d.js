@@ -550,6 +550,14 @@ export function createWater() {
       const q = (k) => { const a = data[(y0 * w + x0) * 4 + k], b = data[(y0 * w + x0 + 1) * 4 + k], c = data[((y0 + 1) * w + x0) * 4 + k], d = data[((y0 + 1) * w + x0 + 1) * 4 + k], m = a + (b - a) * tx; return m + (c + (d - c) * tx - m) * ty; };
       return [q(0) - 128, q(1) / 255, q(2) / 255];
     },
+    /** owner 28 Dec: the whole cliff line is a walking barrier.  CPU mirror of the shader's wall: true on the drawn face of a raised bank and on its foot line.  Shores whose face is hidden, roads and yards (ramps) are never a barrier. */
+    cliffAt(x, y) {
+      const e = W.edata; if (!e || !W.world?.waterTypes) return false; const r = W.sample(x, y)[0]; if (r < -52 || r > 22) return false;
+      const gx = W.sample(x + 6, y)[0] - W.sample(x - 6, y)[0], gy = W.sample(x, y + 6)[0] - W.sample(x, y - 6)[0], L = Math.hypot(gx, gy); if (!L) return false;
+      const face = clamp(gy / L + Math.max(0, -gx / L) * 0.5, 0, 1), a = e.data[(clamp(Math.floor(y / CS), 0, e.h - 1) * e.w + clamp(Math.floor(x / CS), 0, e.w - 1)) * 4 + 3] / 255, cvis = sstep(0.1, 0.5, face) * a; if (cvis < 0.35) return false;
+      const fx = Math.floor(x), fy = Math.floor(y), sd = r + (jvn(fx * 0.045, fy * 0.045) - 0.5) * 20 + (jvn(fx * 0.13 + 7, fy * 0.13 + 7) - 0.5) * 7, Hl = (19 + 11 * jvn(fx * 0.017 + 5, fy * 0.017 + 5)) * cvis * clamp(face + 0.25, 0, 1);
+      return sd > -(Hl + 3) && sd < 3;
+    },
     /** water depth 0..1 at a world point, exactly as the shader computes it (including its organic shoreline) - 0 on dry land */
     depthAt(x, y, slope = 64) {
       const [r, cls] = W.sample(x, y), fx = Math.floor(x), fy = Math.floor(y); const sd = r + (jvn(fx * 0.045, fy * 0.045) - 0.5) * 20 + (jvn(fx * 0.13 + 7, fy * 0.13 + 7) - 0.5) * 7;
