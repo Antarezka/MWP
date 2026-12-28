@@ -139,7 +139,7 @@ void main(){
     }
     // ramp / road (no cliff): the studio's wet-sand behaviour.  The waterline (sd = 0) already runs up the sand and drains back; the sand it has just left is dark, shiny and wet (the lagging envelope swW),
     // a foam line marks the highest point the water reached, and a lace of foam is left behind while it drains (no lace while it rushes up).
-    float fz = (1. - smoothstep(0., 9., Hl))*(1. - smoothstep(0., .35, hid)), wetD = sd0 + swW;   // wetD > 0: the water has wetted this pixel (px beyond the wet mark = -wetD)
+    float fz = (1. - smoothstep(0., 9., Hl))*(1. - smoothstep(0., .35, hid))*smoothstep(.15, .5, mob), wetD = sd0 + swW;   // wetD > 0: the water has wetted this pixel (px beyond the wet mark = -wetD)
     if (fz < .03 || wetD < -1.5) { fragColor = vec4(0.); return; }
     float wetStr = smoothstep(0., 3.5, wetD)*smoothstep(.04, .35, mob)*fz;
     vec2 lc = vec2(floor(swAx/2.)*.17, floor(u/2.)*.42) + vec2(.2, -.35)*uFT*.5;   // lace cells are longer along the shore than across it, so the foam breaks into dashes, not blocks
@@ -191,16 +191,18 @@ void main(){
   float dcol = min(clamp(sd/30., 0., 1.), .38 + .62*smoothstep(.2, .9, cls));   // depth as the COLOUR ramp sees it (studio: deep within ~25 px of the bank; a ford stays mid-tone); the wade logic keeps using the data texture
   dcol = max(dcol, .55*smoothstep(5., 26., sd));   // owner 21 Dec (yellow marks): the pale colour hid the flow in the light water of the path area - away from the bank the body never gets lighter than the palette's mid slate, so the pale streaks read there too
   dcol = max(dcol, .62*hid*smoothstep(16., 0., sd));   // water at the foot of raised ground is deep and dark (the wall drops straight into it); the path stays pale and shallow
+  float calm = smoothstep(.3, .7, dt.a)*(1. - smoothstep(.6, 1., wv))*(1. - smoothstep(14., 40., sd));   // owner 28 Dec: raised banks have NO gentle rolling water - that band marks the path mouths only (visible north walls keep their own look)
+  dcol = mix(dcol, max(dcol, .68), calm);
   vec2 qc = floor((wp - drift)/3.);
   float n1 = fbm(qc*.045 + ts*.07), n2 = vn(qc*.12 + vec2(ts*.11, 3.));
-  float n3 = fbm(qc*.03 + 40. - ts*.03), nb = uBands, q = dcol*(nb - 1.05) + (n1 - .5)*.7 + (n2 - .5)*.25 + (flowPat - .5)*.09*uStreak*nb, fq = fract(q);
+  float n3 = fbm(qc*.03 + 40. - ts*.03), nb = uBands, q = dcol*(nb - 1.05) + ((n1 - .5)*.7 + (n2 - .5)*.25 + (flowPat - .5)*.09*uStreak*nb)*(1. - .85*calm), fq = fract(q);
   vec3 PS = uPal[0], PD = uPal[int(nb) - 1], PM = uPal[int(nb*.5)];
   float b = clamp(floor(q) + step(mix(.5, bayer(floor(wp/2.)), uDither*.55), smoothstep(.9, 1., fq)), 0., nb - 1.);
   vec3 col = uPal[int(b)];   // ordered dither (above) only in a thin seam at each band edge: it used to stipple whole patches of flat deep water
   col = mix(col, PM*1.1, smoothstep(.6, .8, n3)*.16*(1. - depth*.6));
   // riverbed in the shallows (sand + gravel + pebbles), seen through the water
   float bdep = mix(depth, dcol, smoothstep(.5, .9, cls)), bedA = pow(clamp(1. - bdep/.62, 0., 1.), 1.3)*clamp(uClar*1.4, 0., 1.);   // the bed shows through the same ramp the colour uses (deep tiles go dark within ~30 px; a ford keeps its sand)   // the bed still shows (darker, bluer) in the mid depths, so the water has a floor
-  bedA *= (1. - .9*hid*smoothstep(15., 0., sd))*(1. - .6*smoothstep(8., 30., sd));   // the sandy floor shows near the bank, not as a pale wash over the whole ford
+  bedA *= (1. - .9*hid*smoothstep(15., 0., sd))*(1. - .6*smoothstep(8., 30., sd))*(1. - calm);   // the sandy floor shows near the bank, not as a pale wash over the whole ford
   if (bedA > 0.) {
     vec2 bwp = wp + floor((vec2(vn(wp*.06 + tq*.8), vn(wp*.06 + 31. - tq*.8)) - .5)*depth*8. + .5), bc = floor(bwp/3.); float pb = h21(bc), gv = step(.7, vn(bc*.17)*.65 + pb*.35), peb = step(.93, h21(floor(bwp/5.) + 4.1));
     vec3 bed = mix(vec3(.80, .74, .54), vec3(.55, .52, .43), gv); bed *= .84 + pb*.26; bed = mix(bed, vec3(.40, .38, .34), peb*.7); bed *= mix(1., .5, smoothstep(.3, .62, depth)); bed = mix(bed, PD*1.3, smoothstep(.3, .62, depth)*.5); bed = mix(bed, PM*1.35, .5);
@@ -233,7 +235,7 @@ void main(){
   col += cau*.2*(uCaus/.26)*exp(-depth*3.)*max(uSun, .35);   // studio: caustics fade with exp(-depth), they live in the shallows
   // flow-aligned current highlights (studio: smoothstep(.62,.88,flowPattern)*streak*.26, weighted .4 deep .. 1 shallow = at most ~8 % white in the deep, ~19 % in the shallows)
   float shalW = 1. - clamp(depth, 0., 1.);
-  col = mix(col, uFoam, clamp(smoothstep(.62, .88, flowPat)*uStreak*.26*(1. + .5*(uFK - 1.))*(.4 + .6*shalW)*(1. + .55*smoothstep(8., 30., sd)*shalW), 0., .75));
+  col = mix(col, uFoam, clamp(smoothstep(.62, .88, flowPat)*uStreak*.26*(1. + .5*(uFK - 1.))*(.4 + .6*shalW)*(1. + .55*smoothstep(8., 30., sd)*shalW), 0., .75)*(1. - calm));
   // crisp 1-cell glints, only on the crests of the pattern; suspended particles drifting with the current (the fine white specks of the studio's deep water)
   col = mix(col, uFoam, step(.95, h21(floor(wp/2.) + floor(uTime*7.)*vec2(13.1, 7.7)))*smoothstep(.58, .86, flowPat)*uSun*uGlint*1.2*(1. + .35*(uFK - 1.))*step(.2, depth)*.9);
   { vec2 pg = floor((wp - fl*uFT*6.)/4.); float pr = h21(pg + 71.3); col = mix(col, mix(uPal[0], uFoam, .55), step(1. - uPart*.06, pr)*exp(-depth*1.2)*.68*.45); }
@@ -550,13 +552,13 @@ export function createWater() {
       const q = (k) => { const a = data[(y0 * w + x0) * 4 + k], b = data[(y0 * w + x0 + 1) * 4 + k], c = data[((y0 + 1) * w + x0) * 4 + k], d = data[((y0 + 1) * w + x0 + 1) * 4 + k], m = a + (b - a) * tx; return m + (c + (d - c) * tx - m) * ty; };
       return [q(0) - 128, q(1) / 255, q(2) / 255];
     },
-    /** owner 28 Dec: the whole cliff line is a walking barrier.  CPU mirror of the shader's wall: true on the drawn face of a raised bank and on its foot line.  Shores whose face is hidden, roads and yards (ramps) are never a barrier. */
+    /** owner 28 Dec: every raised river/pond edge is a walking barrier - the drawn wall where we see it, the crisp lip where the face points away.  Only path mouths / roads (gentle swash) let you through. */
     cliffAt(x, y) {
       const e = W.edata; if (!e || !W.world?.waterTypes) return false; const r = W.sample(x, y)[0]; if (r < -52 || r > 22) return false;
       const gx = W.sample(x + 6, y)[0] - W.sample(x - 6, y)[0], gy = W.sample(x, y + 6)[0] - W.sample(x, y - 6)[0], L = Math.hypot(gx, gy); if (!L) return false;
-      const face = clamp(gy / L + Math.max(0, -gx / L) * 0.5, 0, 1), a = e.data[(clamp(Math.floor(y / CS), 0, e.h - 1) * e.w + clamp(Math.floor(x / CS), 0, e.w - 1)) * 4 + 3] / 255, cvis = sstep(0.1, 0.5, face) * a; if (cvis < 0.35) return false;
+      const face = clamp(gy / L + Math.max(0, -gx / L) * 0.5, 0, 1), a = e.data[(clamp(Math.floor(y / CS), 0, e.h - 1) * e.w + clamp(Math.floor(x / CS), 0, e.w - 1)) * 4 + 3] / 255, cvis = sstep(0.1, 0.5, face) * a; if (a < 0.5 || (cvis < 0.35 && !W.world.cliffEdge?.size)) return false;   // a path mouth / road is the way in; maps without a river only block their drawn walls
       const fx = Math.floor(x), fy = Math.floor(y), sd = r + (jvn(fx * 0.045, fy * 0.045) - 0.5) * 20 + (jvn(fx * 0.13 + 7, fy * 0.13 + 7) - 0.5) * 7, Hl = (19 + 11 * jvn(fx * 0.017 + 5, fy * 0.017 + 5)) * cvis * clamp(face + 0.25, 0, 1);
-      return sd > -(Hl + 3) && sd < 3;
+      return sd > -Math.max(Hl + 3, 8) && sd < 3;
     },
     /** water depth 0..1 at a world point, exactly as the shader computes it (including its organic shoreline) - 0 on dry land */
     depthAt(x, y, slope = 64) {

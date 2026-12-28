@@ -71,6 +71,7 @@ export function buildForestTestWorld(sprites, o = {}) {
   const seg = (ax, ay, bx, by, px, py) => { const dx = bx - ax, dy = by - ay, L = dx * dx + dy * dy || 1, k = Math.max(0, Math.min(1, ((px - ax) * dx + (py - ay) * dy) / L)); return Math.hypot(px - ax - dx * k, py - ay - dy * k); };
   for (let r = 0; r < rows; r++) for (let c = 0; c < cols; c++) { const x = c + 0.5, y = r + 0.5; let dm = 9; for (const P of TRAIL) for (let i = 0; i + 1 < P.length; i++) dm = Math.min(dm, seg(P[i][0], P[i][1], P[i + 1][0], P[i + 1][1], x, y)); const i = at(c, r);
     if (dm < 2.2) resv[i] = 1; if (dm < 0.9 && !isWet(tiles[i]) && tiles[i] !== T.FOREST && tiles[i] !== T.BANK) tiles[i] = (r >= rows - 4 && Math.abs(x - 16) < 2.6) ? T.ROAD : T.DIRT; }
+  for (let c = 15; c <= 16; c++) for (let r = Math.floor(rc(c + 0.5)) - 4; r <= Math.floor(rc(c + 0.5)) + 4; r++) { const i = at(c, r); if (!isWet(tiles[i]) && tiles[i] !== T.FOREST) { tiles[i] = T.ROAD; resv[i] = 1; } }   // the ford's path mouth on both banks (the only way across)
   for (const R of RAMPS) for (let r = R.r0 - 1; r <= R.r1 + 1; r++) for (let c = R.c0 - 1; c <= R.c1 + 1; c++) if (inb(c, r)) resv[at(c, r)] = 1;
   for (let r = rows - 4; r < rows; r++) for (let c = 13; c <= 19; c++) { tiles[at(c, r)] = T.ROAD; resv[at(c, r)] = 1; }
   // ---- cliffs: a higher land tile with a lower land neighbour (8-neighbourhood, so nothing slips through a corner) that is not inside a ramp; the tile itself becomes the (blocked) rock face
