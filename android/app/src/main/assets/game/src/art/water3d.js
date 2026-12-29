@@ -48,7 +48,7 @@ float bayer(vec2 p){ ivec2 q = ivec2(mod(p, 4.)); int i = q.x + q.y*4; float m[1
 vec3 cliffCol(vec2 wp, float u, float Hl) {
   float v = clamp(u/Hl, 0., 1.), toLip = Hl - u; vec2 cp = floor(wp/2.); vec3 dirt = uDirt;
   if (uCliffOn > .5) {   // PixelLab rock strip (game-art/water/cliff.png, prompt only): one fixed along-shore axis, the wall's height maps to the strip's height
-    vec3 t = texture(uCliff, vec2((wp.x*.85 + wp.y*.5)/128., clamp(1. - v, .015, .985))).rgb;
+    vec3 t = texture(uCliff, vec2((wp.x*.85 + wp.y*.5)/128., clamp(1. - (u + max(0., 32. - Hl)*.5)/max(Hl, 32.), .015, .985))).rgb;
     float l = dot(t, vec3(.3, .59, .11)); t = mix(vec3(l), t, .46); t *= mix(vec3(1.), dirt/max(dot(dirt, vec3(.3, .59, .11)), .05), .28)*.9;   // muted like the game's own boulders, tinted towards the area's soil
     t *= .86 + .2*vn(wp*.021);
     t = mix(t, t*1.2 + .05, step(toLip, 1.5));                                                                               // sunlit lip
@@ -143,7 +143,7 @@ void main(){
     }
     // raised ground with no face toward us: the camera sees the top of the ground - nothing wet, no sand.  A rim of the same rocks' tops closes the pit all round (owner 29 Dec), with a dark drop line at its inner edge
     if (dt.a > .5) {
-      float RW = bn.y < -.3 ? 7. : 11., lump = 3.*(vn(wp*.11 + 2.) - .5), w0 = RW + lump;
+      float RW = bn.y > 0. ? mix(11., 4.5, smoothstep(.1, .6, bn.y)) : mix(11., 7., smoothstep(.1, .5, -bn.y)), lump = 3.*(vn(wp*.11 + 2.) - .5), w0 = RW + lump;
       if (rd > w0 || sd < -30.) { fragColor = vec4(0.); return; }
       float k = clamp(rd/max(w0, 1.), 0., 1.);
       vec3 rk = uCliffOn > .5 ? texture(uCliff, vec2((wp.x*.85 + wp.y*.5)/128., .12 + .34*k)).rgb : uDirt*.9; float rl = dot(rk, vec3(.3, .59, .11));
@@ -437,13 +437,19 @@ export function buildWall(world, data, w, h) {
     sd[y * ww + x] = q(0) - 128 + (jvn(qx * 0.045, qy * 0.045) - 0.5) * 20 + (jvn(qx * 0.13 + 7, qy * 0.13 + 7) - 0.5) * 7; up[y * ww + x] = q(3) >= 128 ? 1 : 0;
   }
   const vd = new Float32Array(n).fill(255), H = new Float32Array(n), m = new Float32Array(n);
+  // owner 29 Dec (2nd markup): the face of a POOL must be as low as its other edges read - only a water body that holds river tiles gets a taller bank
+  const river = new Uint8Array(n), seen = new Uint8Array(n), q = new Int32Array(n), T = world.tiles, tc = world.cols, ts = world.tile;
+  for (let s0 = 0; s0 < n; s0++) { if (seen[s0] || sd[s0] <= 0) continue; let h0 = 0, t = 1, isR = 0; q[0] = s0; seen[s0] = 1;
+    while (h0 < t) { const i = q[h0++], x = i % ww, y = (i / ww) | 0; if (T[((y * WC + 2) / ts | 0) * tc + ((x * WC + 2) / ts | 0)] === TT.WATER) isR = 1;
+      for (const j of [x ? i - 1 : -1, x < ww - 1 ? i + 1 : -1, i - ww, i + ww]) if (j >= 0 && j < n && !seen[j] && sd[j] > 0) { seen[j] = 1; q[t++] = j; } }
+    if (isR) for (let k = 0; k < t; k++) river[q[k]] = 1; }
   for (let x = 0; x < ww; x++) {
-    let d = 255, hgt = 0;
-    for (let y = hh - 1; y >= 0; y--) { const i = y * ww + x; if (sd[i] > 0) { d = 0; continue; }
-      if (d === 0) hgt = 28 + 14 * jvn(x * WC * 0.017 + 5, y * WC * 0.017 + 5);
+    let d = 255, hgt = 0, wide = 0;
+    for (let y = hh - 1; y >= 0; y--) { const i = y * ww + x; if (sd[i] > 0) { d = 0; wide = river[i]; continue; }
+      if (d === 0) hgt = (wide ? 18 : 10) + (wide ? 8 : 4) * jvn(x * WC * 0.017 + 5, y * WC * 0.017 + 5);
       d = d >= 255 ? 255 : d + WC; if (d >= 255) continue; vd[i] = d; H[i] = hgt; if (d <= hgt && up[i]) m[i] = 1; }
   }
-  const soft = blur(Float32Array.from(m), ww, hh, 2, 2), wall = new Uint8Array(n);
+  const soft = blur(Float32Array.from(m), ww, hh, 1, 2), wall = new Uint8Array(n);
   for (let i = 0; i < n; i++) wall[i] = sd[i] <= 0 && up[i] && vd[i] < 255 && vd[i] <= H[i] + 6 && soft[i] >= 0.42 ? 1 : 0;
   for (let x = 0; x < ww; x++) {   // water side: distance up to the wall above, and its height; one texel of wall reaches into the water so the foot never shows a seam
     let u = 255, hgt = 0, isWall = 0;
