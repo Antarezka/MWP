@@ -2,7 +2,7 @@
 // The halo floats above the head; its parts are layers (rune circle, orbiting rings that stand on the rune circle, light threads, core,
 // dark aura, crown, ground effects).  The golden circles around the body appear only while an Origin is being absorbed.
 // Everything is drawn in two passes, "back" behind the hero and "front" in front of him.
-const RINGS = { 6: 3, 7: 1, 8: 1, 9: 1 };
+const RINGS = { 6: 3, 7: 3, 8: 3, 9: 3 };   // owner, 29 Dec: Emperor, Sovereign and Primordial wear the Ancestor circle with all 3 rings
 /** what each realm wears, in draw order within a pass (owner corrections written in the GIF file names) */
 const TIERS = [null,
   { base: "initiate" }, { base: "adept" },
@@ -10,8 +10,8 @@ const TIERS = [null,
   { core: 1, threads: "threads_king" },
   { core: 1, threads: "threads_king", rune: "rune_king" },
   { core: 1, threads: "threads_ancestor", rune: "rune_king" },
-  { core: 1, threads: "threads_emperor", rune: "rune_emperor" },
-  { core: 1, rune: "rune_sovereign", ground: "ground_sovereign" },
+  { core: 1, threads: "threads_emperor", rune: "rune_king" },
+  { core: 1, threads: "threads_ancestor", rune: "rune_king", ground: "ground_sovereign" },
   { core: 1, threads: "threads_king", rune: "rune_king", ground: "ground_primordial" }];
 
 let assets = null, loading = null;

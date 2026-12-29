@@ -96,16 +96,23 @@ def main():
         amount = np.array([(o[..., 3] > 60).sum() for o in out]); first = int(np.argmax(amount > .35 * amount.max()))
         save(key, out[first:], (319.5, cy), (100, 0, 540, 330))   # loop only the frames where the threads are out
 
-    # crown: the Elder crown, placed exactly as on the Elder
-    f = G["Elder"][24]
-    gold = (f[..., 0] > 110) & (f[..., 1] > 75) & (f[..., 2] < f[..., 1] * .82); gold[100:] = False; gold[:, :280] = False; gold[:, 360:] = False
-    lab, n = ndimage.label(grow(gold, 1)); cm = lab == 1 + np.argmax(ndimage.sum(gold, lab, range(1, n + 1)))
-    cm = (cm & gold) | (grow(cm & gold, 2) & (lum(f) < 75))
+    # crown: the whole Elder crown (front and back points) at the height the owner's picture shows it, between the orb and the halo.
+    # Elder frame 11 is that pose; the points hidden behind the orb stay hidden because only gold and its outline are taken.
+    f = G["Elder"][11]
+    gold = (f[..., 0] > 80) & (f[..., 1] > 52) & (f[..., 2] < f[..., 1] * .9) & (f[..., 0] > f[..., 2] + 25); gold[104:] = False; gold[:, :270] = False; gold[:, 370:] = False
+    lab, n = ndimage.label(grow(gold, 2)); sizes = ndimage.sum(gold, lab, range(1, n + 1))
+    cm = np.isin(lab, 1 + np.nonzero(sizes > 12)[0]) & gold
+    cm = cm | (grow(cm, 2) & (lum(f) < 50))
     crown = np.dstack([f, ndimage.gaussian_filter(cm.astype(np.float32), .55) * 255]); crown[~grow(cm, 1)] = 0
-    ys, xs = np.nonzero(cm); save("crown", [crown], (319.5, 88), (int(xs.min()) - 3, int(ys.min()) - 3, int(xs.max()) + 4, int(ys.max()) + 4))
+    def mid(white):   # height of the halo ring's widest rows = its centre line
+        rows = {y: np.ptp(np.nonzero(white[y])[0]) for y in np.nonzero(white.any(1))[0]}; top = max(rows.values())
+        return float(np.mean([y for y, v in rows.items() if v >= top - 2]))
+    white = f.mean(-1) > 225; white[:60] = False; white[115:] = False; white[:, :230] = False; white[:, 410:] = False
+    cring = (core[..., :3].mean(-1) > 225) & (core[..., 3] > 200)
+    ys, xs = np.nonzero(cm); save("crown", [crown], (319.5, mid(white) - (mid(cring) - 86)), (int(xs.min()) - 3, int(ys.min()) - 3, int(xs.max()) + 4, int(ys.max()) + 4))
 
     # rune circuit rings, flattened back to a true circle so the engine can turn them
-    for name, key, frame, cx, cy, a, b, inner in [("King", "rune_king", 29, 320, 90, 121, 40.5, .66), ("Emperor", "rune_emperor", 29, 319.5, 96, 112, 40.5, .68), ("Sovereign", "rune_sovereign", 12, 319.5, 99, 114.5, 40, .68)]:
+    for name, key, frame, cx, cy, a, b, inner in [("King", "rune_king", 29, 320, 90, 121, 40.5, .66)]:
         f = G[name][frame]; bg = backdrop(f); D = dummy_mask(G[name], top=cy + 22)
         R, Gc, Bl = f[..., 0], f[..., 1], f[..., 2]
         thick = ndimage.binary_opening(lum(f) < lum(bg) - 26, iterations=2)   # wisps (the ring's own dark lines are thinner)
@@ -128,7 +135,7 @@ def main():
         rr = np.hypot(u, v) / a; tex *= (np.clip((rr - inner) / .03, 0, 1) * np.clip((1.065 - rr) / .02, 0, 1))[..., None]
         tex[..., :3] = np.where(tex[..., 3:] > 1, tex[..., :3] * 255 / np.maximum(tex[..., 3:], 1), 0)
         Image.fromarray(u8(tex)).save(OUT / f"{key}.webp", quality=93, method=6)
-        META["layers"][key] = {"w": n, "h": n, "cols": 1, "n": 1, "a": a, "k": round(k, 3), "dy": {"rune_king": 0, "rune_emperor": -5, "rune_sovereign": -5}[key]}
+        META["layers"][key] = {"w": n, "h": n, "cols": 1, "n": 1, "a": a, "k": round(k, 3), "dy": 0}
 
     # standing ring: the Emperor ring, sampled around its ellipse and re-drawn upright on 36 positions of the orbit
     f = G["Emperor"][29]; box = (slice(66, 110), slice(398, 462))
