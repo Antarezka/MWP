@@ -323,8 +323,10 @@ export class GameEngine {
   /** camera shake: amplitude in screen px; decays fast; stacks by taking the larger one (so a swarm of tiny hits never turns into a quake) */
   kick(amp) { if (this.shakeOff) return; this.shake = Math.min(7, Math.max(this.shake || 0, amp)); }
   draw() {
-    const sk = this.shake || 0; if (sk < 0.06) { this.shake = 0; return this._draw(); }
-    const z = this.zoom, ox = (Math.random() - 0.5) * 2 * sk / z, oy = (Math.random() - 0.5) * 2 * sk / z; this.cam.x += ox; this.cam.y += oy; this.shake = sk * Math.exp(-(this.dt || 0.016) * 9);
+    const sk = this.shake || 0, ps = this.shakeOff ? null : this.grind?.pressureShake?.(this); if (sk < 0.06 && !ps) { this.shake = 0; return this._draw(); }
+    const z = this.zoom; let ox = 0, oy = 0; if (sk >= 0.06) { ox = (Math.random() - 0.5) * 2 * sk / z; oy = (Math.random() - 0.5) * 2 * sk / z; this.shake = sk * Math.exp(-(this.dt || 0.016) * 9); }
+    if (ps) { ox -= ps[0] / z; oy -= ps[1] / z; }   // the Pressure GIF's own shake: the picture moves by (dx, dy), so the camera moves the other way
+    this.cam.x += ox; this.cam.y += oy;
     try { this._draw(); } finally { this.cam.x -= ox; this.cam.y -= oy; }
   }
   // ------------------------------------------------------------ water (three.js / WebGL2 layer, art/water3d.js; the 2D art/liquid.js stays as the fallback when WebGL2 is not available)
@@ -395,7 +397,7 @@ export class GameEngine {
     if (this.ghost && w.claim) { const T = w.tile, cl = w.claim; c.save(); c.globalAlpha = 0.22; c.fillStyle = "#f2e08a"; c.fillRect(cl.c0 * T, cl.r0 * T, (cl.c1 - cl.c0 + 1) * T, (cl.r1 - cl.r0 + 1) * T); c.restore(); }
     // soft shadows on the ground: they follow the sun, sway with the canopy and fade at night
     A.drawShadows(c, w, this.time, view, sun, this._waterOn ? (pr) => hidden(pr) || this.water.sub.has(pr) : hidden); if (w.home) { const h0 = this._houseSprite; A.drawSilShadow(c, h0.canvas, w.home.x, w.home.y + 10, h0.w, h0.h, sun, 0.4); for (const f of this.eco.facilities()) { const r = this.facRect(f), sp = r && this.facSprite(f); if (sp) A.drawSilShadow(c, sp.canvas, r.cx, r.y + r.h, r.w, r.h, sun, 0.35); } }
-    pm?.("shadows"); this.grind.drawPressureGround?.(c);   // Pressure rings flat on the floor (ground layer)
+    pm?.("shadows");
     this.grind.drawTelegraphs?.(c); pm?.("telegraph"); this.grind.drawMobShadows?.(c); pm?.("mobShadows");   // red hit area of the monster that is about to strike (ground layer)
     // entity list (y-sorted)
     const list = [], pad = 120, x0 = cam.x - pad, x1 = cam.x + vw + pad, y0 = cam.y - pad, y1 = cam.y + vh + pad + 160;
@@ -433,7 +435,7 @@ export class GameEngine {
   }
   /** the hero: on land as usual; in water the part under the surface is tinted / wobbles, rings lap round the waist and the mirror is flipped at the waterline (see water3d.drawSubmerged) */
   _drawHero(c) {
-    const W = this._waterOn ? this.water : null, k = W?.hero.k || 0, p = this.player; if (k < 2.5) { this.drawPlayer(c); return; }
+    const W = this._waterOn ? this.water : null, k = (W?.hero.k || 0) * (1 - (W?.hero.dry || 0)), p = this.player; if (k < 2.5) { this.drawPlayer(c); return; }
     W.drawSubmerged(c, (sc) => this.drawPlayer(sc, true), p.x, p.y, k, 92, 152, this.time, { ring: { n: 3, rx0: 12, spread: 20, rate: p.moving ? 1.1 : 0.6, a: 0.7 }, wob: p.moving ? 1.4 : 0.9, ghost: 0.2, band: 0.5, bob: k > 10 && p.moving ? Math.sin(this.time * 6.5) * 1.1 : 0 });
   }
   drawPlayer(c, ns) {

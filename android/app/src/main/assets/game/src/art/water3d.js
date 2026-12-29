@@ -507,7 +507,7 @@ export function createWater() {
   };
   const mat = new THREE.ShaderMaterial({ glslVersion: THREE.GLSL3, vertexShader: VERT, fragmentShader: FRAG, uniforms, depthTest: false, depthWrite: false });
   const scene = new THREE.Scene(), cam = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1); scene.add(new THREE.Mesh(new THREE.PlaneGeometry(2, 2), mat));
-  const W = { lvl: 0, K: 1, gx: 0, gy: 0, gw: 0, gh: 0, lock: false, _g: { ema: 0, over: 0, up: 0, hold: 0, wait: 20000, fails: 0, trial: 0, since: 0 }, rbox: [], drawn: false, hadRefl: false, reflNew: true, lost: false, canvas, ox: 0, oy: 0, w: 0, h: 0, world: null, tex: null, trees: [], leaves: [], fish: [], swim: [], sub: new Map(), rocks: [], edata: null, hero: { k: 0, amp: 0, sp: 0, dx: 0, dy: 1 }, sparks: [], trail: [], trailOn: false, prsRef: null, sprayT: 0, S: 1, rise: 0, fk: 1, ft: 0, _bt: null, ripN: 0, stepAcc: 0, nextLeaf: 0.6, nextFish: 2.5, wasWet: false, texCache: new WeakMap() };
+  const W = { lvl: 0, K: 1, gx: 0, gy: 0, gw: 0, gh: 0, lock: false, _g: { ema: 0, over: 0, up: 0, hold: 0, wait: 20000, fails: 0, trial: 0, since: 0 }, rbox: [], drawn: false, hadRefl: false, reflNew: true, lost: false, canvas, ox: 0, oy: 0, w: 0, h: 0, world: null, tex: null, trees: [], leaves: [], fish: [], swim: [], sub: new Map(), rocks: [], edata: null, hero: { k: 0, amp: 0, sp: 0, dx: 0, dy: 1, dry: 0 }, sparks: [], trail: [], trailOn: false, prsRef: null, sprayT: 0, S: 1, rise: 0, fk: 1, ft: 0, _bt: null, ripN: 0, stepAcc: 0, nextLeaf: 0.6, nextFish: 2.5, wasWet: false, texCache: new WeakMap() };
   W.dbg = { mat, renderer };   // test hook (harness): lets a test swap the fragment shader and re-render the same frame
   canvas.addEventListener("webglcontextlost", (e) => { e.preventDefault(); W.lost = true; });
   const rnd = Math.random;
@@ -561,11 +561,13 @@ export function createWater() {
   // ---- Pressure pushes the water away from whoever emits it (player: follows the hero; foe: stays at the foe)
   function updatePush(eng, dt, p, t) {
     const prs = eng.grind?.prs, u = uniforms.uPush.value;
-    if (!prs) { u.w = 0; W.prsRef = null; return; }
-    const a = Math.min(1, prs.t / 0.22), b = Math.min(1, Math.max(0, (prs.dur + 0.7 - prs.t) / 0.7)), env = Math.max(0, Math.min(a, b)), own = prs.by === "player";
+    if (!prs) { u.w = 0; W.prsRef = null; W.hero.dry = Math.max(0, (W.hero.dry || 0) - dt / 0.4); return; }   // the water is back first, then he sinks into it again
+    const a = Math.min(1, prs.t / 0.22), b = Math.min(1, Math.max(0, (prs.dur + 0.5 - prs.t) / 0.5)), env = Math.max(0, Math.min(a, b)), own = prs.by === "player";
     const x = own ? p.x : prs.gx, y = (own ? p.y : prs.gy) - (own && W.hero.k > 0 ? Math.max(0, W.hero.k - 2) * 0.6 : 0);
     const R = (own ? 82 : 66) * (0.55 + 0.45 * a) * (1 + 0.1 * Math.sin(t * 7.3) + 0.06 * Math.sin(t * 12.9));
     u.set(x, y, R, env);
+    // owner 29 Dec: while the water is pushed away the hero's sunk part shows again; he only goes under once the water has closed back over that place
+    W.hero.dry = own ? Math.max(W.hero.dry || 0, clamp(a * 1.6, 0, 1)) : 0;
     if (W.prsRef !== prs) {
       W.prsRef = prs;
       if (wetAt(Math.floor(x / W.world.tile), Math.floor(y / W.world.tile))) for (let i = 0; i < 26; i++) { const q = (i / 26) * 6.2832 + rnd() * 0.2, v = 90 + rnd() * 80; W.sparks.push({ x: x + Math.cos(q) * 16, y: y + Math.sin(q) * 11, vx: Math.cos(q) * v, vy: Math.sin(q) * v * 0.66 - 60, t: 0, life: 0.4 + rnd() * 0.3 }); }
