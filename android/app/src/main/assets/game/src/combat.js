@@ -220,7 +220,7 @@ export class Grinder {
     if (!inTg(z, p.x, p.y)) { this.fx.push({ x: p.x, y: p.y - 130, t: 0, txt: "Dodged", col: "#bfe3d0" }); return false; }
     const r = mobStrike(m, st, { outgoing: m.prov > 0 ? 35 : 0, defMod: this.heroDd > 0 ? -PRS.foe.defDown * 100 : 0 });
     if (!r.hit) { this.fx.push({ x: p.x, y: p.y - 130, t: 0, txt: "Miss", col: "#bfe3d0" }); return false; }
-    const dmg = r.total; h.hp -= dmg; this.e.kick?.(Math.min(6, 2 + 8 * dmg / st.maxHp)); this.fx.push({ x: p.x, y: p.y - 130, t: 0, txt: "-" + dmg, col: "#ff9a8a" });
+    const dmg = r.total; h.hp -= dmg; p.hurtAt = this.e.time; this.e.kick?.(Math.min(6, 2 + 8 * dmg / st.maxHp)); this.fx.push({ x: p.x, y: p.y - 130, t: 0, txt: "-" + dmg, col: "#ff9a8a" });
     if (h.hp <= 0) { this._faint(); return true; } return false;
   }
   /** one blow on mob m; returns true when it killed it */
@@ -298,7 +298,7 @@ export class Grinder {
     for (let L = 8; L <= move; L += 8) { const tc = Math.floor((p.x + s * ux * L) / T0), tr = Math.floor((p.y + s * uy * L) / T0); if (e._cliffBetween?.(p.x + s * ux * (L - 8), p.y + s * uy * (L - 8), p.x + s * ux * L, p.y + s * uy * L)) { cliff = true; ok = Math.max(0, L - 32); break; } if (!e.walkable(tc, tr)) { ok = Math.max(0, L - 32); cliff = !!e.world.cliffTiles?.has(tr * e.world.cols + tc); break; } if ((tc !== pc || tr !== pr) && !e._canStep(pc, pr, tc, tr)) { cliff = true; ok = Math.max(0, L - 32); break; } pc = tc; pr = tr; ok = L; }   // owner 21 Dec: a dash obeys the same water rule as walking - the river is entered over the path only; stopped at the boundary -> the cliff bubble.  It ends ~28 px SHORT of any boundary or obstacle: the bank / cliff face is drawn on the last strip of a tile, and walking (tile centres) never stands there either
     if (ok < DASH.minMove) { this.why = "Path blocked."; if (cliff) e._cliffBubble?.(); return false; }
     if ((h.qi ?? st.qiCap) < DASH.qi) { this.why = `Not enough Qi (${DASH.qi}).`; return false; }
-    h.qi = (h.qi ?? st.qiCap) - DASH.qi; this.dashCd = DASH.cd; p.path = []; p.moving = false; p.dir = e.dirFrom(dx, dy);
+    h.qi = (h.qi ?? st.qiCap) - DASH.qi; this.dashCd = DASH.cd; p.path = []; p.moving = false; p.dashAt = e.time; p.dir = e.dirFrom(dx, dy);
     this.dashTw = { x0: p.x, y0: p.y, x1: p.x + s * ux * ok, y1: p.y + s * uy * ok, t: 0, dur: DASH.dur, cliff, kind, dx: ux * s, dy: uy * s }; this.fx.push({ kind: "dash", x: this.dashTw.x1, y: this.dashTw.y1, px: p.x, py: p.y, t: 0, col: "170,230,255" }); if (kind === "to") e.markers.push({ x: dest.x, y: dest.y, t: 0, plus: true }); e.kick?.(1.2); this._emit(); return true;
   }
   /** Pressure from the HUD button / auto: FIELD = every monster in range; village / town = ONE selected NPC (see the rules above).  Returns true when it was used. */

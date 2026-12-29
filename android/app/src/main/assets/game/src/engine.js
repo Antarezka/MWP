@@ -1,10 +1,9 @@
 // Game-mode engine: Canvas 2D top-down (slightly tilted) renderer, tap-only control, A* movement, gather / build / merchant interaction.
 // Dependency-free. The economy rules live in data/economy.js — this file only drives the world and asks the economy for outcomes.
-import { elementOf } from "./data/realms.js";
 import { occAlpha, drawFaded } from "./occlude.js";
-import { drawGuanghuan, guanghuanItems } from "./art/guanghuan.js";
+import { drawGuanghuan, guanghuanTier, loadGuanghuan } from "./art/guanghuan.js";
 import { buildSheet, drawBreathing } from "./art/anim.js";
-import { loadHeroGait, isDefaultLook, gaitModeOf } from "./art/gait.js";
+import { loadHeroGait, loadServGait, isDefaultLook, gaitModeOf } from "./art/gait.js";
 import { drawHouse, drawFacility, drawConstructionSite, drawCart, drawMarker, facilityFootprint } from "./art/world.js";
 import { minuteOfDay } from "./data/clock.js";
 import * as A from "./art/animate.js";
@@ -33,11 +32,12 @@ export class GameEngine {
     this._bind(); this.resize();
     this.refreshFacilities();
     this.offChange = this.eco.on("change", () => this.refreshFacilities());
-    this.water = null; this._waterOn = false; this.bubble = null; this.critters = null; this._initWater();
+    loadGuanghuan(); this.water = null; this._waterOn = false; this.bubble = null; this.critters = null; this._initWater();
   }
   setAppearanceSheet(spec) {
     this.player.sheet = buildSheet(this.kit, spec, { scale: this.opts?.sheetScale || 0.8 }); this.player.gait = null; this._gaitSpec = spec;
-    if (isDefaultLook(spec)) loadHeroGait().then((g) => { if (g && this._gaitSpec === spec) this.player.gait = g; });   // hand-made walk / run sheets for the default look (owner 16 Dec)
+    if (this.eco?.isDev) loadServGait().then((g) => { if (g && this._gaitSpec === spec) this.player.gait = g; });   // the developer is DEV | Serventhia, whatever the saved look (owner 29 Dec)
+    else if (isDefaultLook(spec)) loadHeroGait().then((g) => { if (g && this._gaitSpec === spec) this.player.gait = g; });   // hand-made walk / run sheets for the default look (owner 16 Dec)
   }
   /** walk in safe areas, run in hunting zones / dungeons (automatic) */
   gaitMode() { return gaitModeOf(this.areaId); }
@@ -298,7 +298,7 @@ export class GameEngine {
       if (!p.path.length) { p.moving = false; const f = p.then; p.then = null; if (f) f(); }
       }
     } else p.moving = false;
-    p.frame += dt * (p.moving ? (p.gait ? (this.gaitMode() === "run" ? 16 : 13) : p.sheet?.stride ? 7.5 : 9) : 1.6);
+    p.frame += dt * (p.moving ? (p.gait ? (p.gait[this.gaitMode()].rate || (this.gaitMode() === "run" ? 16 : 13)) : p.sheet?.stride ? 7.5 : 9) : 1.6);
     const cx = p.x - this.vw / this.zoom / 2, cy = p.y - 40 - this.vh / this.zoom / 2;
     const maxX = w.width - this.vw / this.zoom, maxY = w.height - this.vh / this.zoom;
     this.cam.x += (Math.max(0, Math.min(maxX, cx)) - this.cam.x) * Math.min(1, dt * 7); this.cam.y += (Math.max(0, Math.min(maxY, cy)) - this.cam.y) * Math.min(1, dt * 7);
@@ -439,29 +439,41 @@ export class GameEngine {
   drawPlayer(c, ns) {
     const p = this.player, s = (p.gait && p.gait[this.gaitMode()]) || p.sheet, [row, mirror] = DIR_ROW[p.dir] || DIR_ROW.S, [cw, ch] = s.cell, sc = CHAR_H / (ch * (s.charFrac || 236 / 300)), still = !p.moving && !p.action, T = this.time;
     let col; if (p.moving) col = s.idleFrames + (Math.floor(p.frame) % s.walkFrames); else if (p.action) col = s.idleFrames; else col = 0;
-    const dw = cw * sc, dh = ch * sc, feet = s.feet || 0.973, b = (Math.sin(T * 2.3) + 1) / 2, step = p.moving ? Math.abs(Math.sin(p.frame * (s.stride ? 0.42 : 0.35) * Math.PI)) : 0;
+    // models with their own clips (DEV | Serventhia): animated idle, dash, being hit, aura
+    const act = p.gait?.act; let art = s.canvas;
+    if (act) {
+      const clip = (k, i) => { art = act.canvas; col = act.clips[k][0] + Math.min(act.clips[k][1] - 1, Math.max(0, i)); }, since = (t) => T - (t ?? -9);
+      const d = since(p.dashAt), h = since(p.hurtAt);
+      if (d < (p.moving ? 0.16 : 0.42)) clip("dash", Math.floor(d / 0.42 * act.clips.dash[1]));
+      else if (!p.moving && this.meditating) clip("aura", Math.floor(T * 8) % act.clips.aura[1]);
+      else if (!p.moving && h < 0.5) clip("hit", Math.floor(h * 16));
+      else if (!p.moving && since(p.auraAt) < 1.2) clip("aura", Math.floor(since(p.auraAt) * 8) % act.clips.aura[1]);
+      else if (still) col = Math.floor(T * 5) % s.idleFrames;
+    }
+    const dw = cw * sc, dh = ch * sc, feet = s.feet || 0.973, b = (Math.sin(T * 2.3) + 1) / 2, step = p.moving ? Math.abs(Math.sin(p.frame * (act ? 2 / s.walkFrames : s.stride ? 0.42 : 0.35) * Math.PI)) : 0;
     // soft ground shadow: breathes with the body when standing, pulses with each step when walking
-    this._hd = { hy: p.y - dh * feet + dh * 0.16, u: dh }; c.save(); c.fillStyle = "rgba(30,24,40,0.3)"; c.beginPath(); c.ellipse(p.x, p.y, 22 + b * 0.9 - step * 2.5, 8 + b * 0.25 - step * 0.6, 0, 0, 6.3); if (!ns) c.fill(); this._slots(c, p, "back"); if (this.meditating) this._drawMeditate(c, p);
+    this._hd = { hy: p.y - dh * feet + dh * 0.16, u: dh }; c.save(); c.fillStyle = "rgba(30,24,40,0.3)"; c.beginPath(); c.ellipse(p.x, p.y, 22 + b * 0.9 - step * 2.5, 8 + b * 0.25 - step * 0.6, 0, 0, 6.3); if (!ns) c.fill(); this._slots(c, p, "back");
     const lg = (p.lunge || 0) * 9, lv = { E: [1, 0], W: [-1, 0], S: [0, 1], N: [0, -1], SE: [.7, .7], SW: [-.7, .7], NE: [.7, -.7], NW: [-.7, -.7] }[p.dir] || [0, 0];
     c.translate(p.x + lv[0] * lg, p.y + lv[1] * lg * 0.6 - dh * feet + (p.action ? Math.sin(p.action.t * 12) * 1.5 : 0));
     if (mirror) c.scale(-1, 1);
-    if (still || p.action) drawBreathing(c, s.canvas, col * cw, row * ch, cw, ch, -dw / 2, 0, dw, dh, s.hip || 0.8, T + (p.seed || 0), p.action ? 0.6 : 1);
-    else c.drawImage(s.canvas, col * cw, row * ch, cw, ch, -dw / 2, 0, dw, dh);
+    if (!act && (still || p.action)) drawBreathing(c, art, col * cw, row * ch, cw, ch, -dw / 2, 0, dw, dh, s.hip || 0.8, T + (p.seed || 0), p.action ? 0.6 : 1);
+    else c.drawImage(art, col * cw, row * ch, cw, ch, -dw / 2, 0, dw, dh);
     c.restore(); this._slots(c, p, "front");
+    if (act) {   // the developer model carries its name; lifted above the halo when one is worn
+      const y = p.y - CHAR_H - (this.eco.state.flags?.cult?.innate ? 74 : 12); c.save(); c.font = "600 12px sans-serif"; c.textAlign = "center"; c.lineJoin = "round"; c.lineWidth = 3; c.strokeStyle = "rgba(20,14,30,.85)"; c.strokeText(p.gait.name, p.x, y); c.fillStyle = "#ffe7a6"; c.fillText(p.gait.name, p.x, y); c.restore();
+    }
   }
-  _slots(c, p, half) {   // the Guanghuan (art/guanghuan.js): plain shell above the head once awakened, then one orbital layer per absorbed Origin
-    const cu = this.eco.state.flags?.cult, hd = this._hd; if (!cu?.innate || !hd) return; const a = cu.absorb, prog = a ? Math.min(1, (this.eco.now() - a.t0) / a.dur) : 0, fl = Math.max(0, 1 - (this.time - (this.originFlash ?? -9)) / 1.6);
-    cu.innateCol ||= elementOf(cu.innate).col; drawGuanghuan(c, p.x, hd.hy, hd.u, guanghuanItems(cu, prog), this.time, half, fl);
+  _slots(c, p, half) {   // the Guanghuan (art/guanghuan.js): the owner's realm halo above the head; golden circles only while absorbing
+    const cu = this.eco.state.flags?.cult, hd = this._hd; if (!hd) return;
+    if (this.meditating) this._absorbT ??= this.time; else this._absorbT = null;
+    const ab = this._absorbT == null ? null : this.time - this._absorbT, w = guanghuanTier(cu); if (!w && ab == null) return;
+    const fl = Math.max(0, 1 - (this.time - (this.originFlash ?? -9)) / 1.6);
+    drawGuanghuan(c, p.x, p.y, p.y - CHAR_H * (this.meditating && p.gait?.act ? 0.92 : 1), CHAR_H, w, this.time, half, fl, ab);
   }
 
   // ------------------------------------------------------------ NPCs: standing figures with the idle breathing, tap to talk
   _placeNpcs(w) {
     const T = w.tile; for (const n of w.npcs || []) { if (n.x != null) continue; let best = null; for (let d = 0; d < 9 && !best; d++) for (let dc = -d; dc <= d && !best; dc++) for (let dr = -d; dr <= d && !best; dr++) { if (Math.max(Math.abs(dc), Math.abs(dr)) !== d) continue; const c = n.c + dc, r = n.r + dr; if (this.walkable(c, r)) best = { x: (c + 0.5) * T, y: (r + 0.5) * T }; } if (best) { n.x = best.x; n.y = best.y; } }
-  }
-  _drawMeditate(c, p) {   // glowing slots + rising motes while a Origin is being absorbed
-    const T = this.time; c.save();
-    for (let i = 0; i < 9; i++) { const k = ((T * 0.3 + i * 0.111) % 1), a = i * 2.4 + T * 0.6; c.fillStyle = `rgba(255,236,170,${(1 - k) * 0.85})`; c.beginPath(); c.arc(p.x + Math.cos(a) * (18 + i * 2.5), p.y - k * 120, 1.6 + (1 - k) * 1.4, 0, 6.3); c.fill(); }
-    const g = c.createRadialGradient(p.x, p.y - 40, 4, p.x, p.y - 40, 70); g.addColorStop(0, "rgba(255,214,120,.28)"); g.addColorStop(1, "rgba(255,214,120,0)"); c.fillStyle = g; c.fillRect(p.x - 80, p.y - 120, 160, 160); c.restore();
   }
   drawNpc(c, n) {
     const key = n.id; if (!this._npcCell.has(key)) { if (!this.kit.has(n.model)) return; this._npcCell.set(key, this.kit.render({ model: n.model, colors: n.colors || {}, face: n.face }, n.view || "S")); }

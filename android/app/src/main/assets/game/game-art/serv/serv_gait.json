@@ -1,0 +1,42 @@
+{
+ "name": "DEV | Serventhia",
+ "cw": 160,
+ "ch": 180,
+ "rows": [
+  "S",
+  "SE",
+  "E",
+  "NE",
+  "N",
+  "NW",
+  "W",
+  "SW"
+ ],
+ "feet": 0.9667,
+ "charFrac": 0.9333,
+ "hip": 0.76,
+ "walk": {
+  "idleFrames": 10,
+  "walkFrames": 15,
+  "rate": 22
+ },
+ "run": {
+  "idleFrames": 10,
+  "walkFrames": 10,
+  "rate": 20
+ },
+ "act": {
+  "dash": [
+   0,
+   7
+  ],
+  "hit": [
+   7,
+   8
+  ],
+  "aura": [
+   15,
+   8
+  ]
+ }
+}

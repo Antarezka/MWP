@@ -1,56 +1,82 @@
-// The Guanghuan (V15 section 17): an empty plain halo above the head once Origin Awakening has opened the gateway; it gains patterns, runes, colour, motion and radial reach as Origins
-// are absorbed and the Realm advances, ending as a vast floating orbital crown centred on the head. Each absorbed Origin is one orbital layer; the layers hang at DIFFERENT vertical
-// levels (above and below the head) and always stay clear of the body - they never descend onto or touch the character.  Colour comes from the character's own Origin, never from age.
-// Every layer is drawn in two passes (back half behind the hero, front half in front) so the orbit wraps around the sprite.
-const PATTERNS = ["rune", "bead", "lotus", "kite", "spark", "tomoe"];
-const hash = (s) => { let x = 2166136261; for (let i = 0; i < s.length; i++) { x ^= s.charCodeAt(i); x = Math.imul(x, 16777619); } return x >>> 0; };
-const rgb = (hex, a) => `rgba(${parseInt(hex.slice(1, 3), 16)},${parseInt(hex.slice(3, 5), 16)},${parseInt(hex.slice(5, 7), 16)},${a})`;
-const mix = (hex, to, k) => { const f = (i) => Math.round(parseInt(hex.slice(i, i + 2), 16) * (1 - k) + parseInt(to.slice(i, i + 2), 16) * k); return `rgb(${f(1)},${f(3)},${f(5)})`; };
-export function originLook(origin) { const x = hash(origin.id || "origin"); return { pat: PATTERNS[x % PATTERNS.length], n: 8 + origin.grade + ((x >> 3) % 5), size: 0.85 + ((x >> 7) % 5) * 0.08, phase: ((x >> 11) % 628) / 100 }; }
+// The Guanghuan: the owner's nine realm halos (29 Dec 2026), built by tools/guanghuan/build.py into game-art/guanghuan/.
+// The halo floats above the head; its parts are layers (rune circle, orbiting rings that stand on the rune circle, light threads, core,
+// dark aura, crown, ground effects).  The golden circles around the body appear only while an Origin is being absorbed.
+// Everything is drawn in two passes, "back" behind the hero and "front" in front of him.
+const RINGS = { 6: 3, 7: 1, 8: 1, 9: 1 };
+/** what each realm wears, in draw order within a pass (owner corrections written in the GIF file names) */
+const TIERS = [null,
+  { base: "initiate" }, { base: "adept" },
+  { core: 1 },
+  { core: 1, threads: "threads_king" },
+  { core: 1, threads: "threads_king", rune: "rune_king" },
+  { core: 1, threads: "threads_ancestor", rune: "rune_king" },
+  { core: 1, threads: "threads_emperor", rune: "rune_emperor" },
+  { core: 1, rune: "rune_sovereign", ground: "ground_sovereign" },
+  { core: 1, threads: "threads_king", rune: "rune_king", ground: "ground_primordial" }];
 
-/** vertical level of each layer, in body heights relative to the head centre (negative = above).  Alternating above / below so the stack reads as separate levels in space. */
-const LEVEL = [-0.34, -0.12, -0.6, 0.12, -0.86, 0.34, -1.12, 0.56, -1.38];
-const RADIUS = (k) => 0.36 + 0.17 * k;                    // radial reach grows layer by layer; the low layers are wide enough to clear the shoulders
+let assets = null, loading = null;
+export function loadGuanghuan() {
+  if (loading) return loading;
+  const base = new URL("../../game-art/guanghuan/", import.meta.url).href;
+  loading = fetch(base + "guanghuan.json").then((r) => r.json()).then(async (m) => {
+    const img = {};
+    await Promise.all(Object.keys(m.layers).map((k) => new Promise((res) => { const i = new Image(); i.onload = () => { img[k] = i; res(); }; i.onerror = () => res(); i.src = base + k + ".webp"; })));
+    return (assets = { m, img });
+  }).catch(() => null);
+  return loading;
+}
 
-/** items for the renderer: the plain shell (always, once awakened), the absorbed layers in slot order, and the Origin being absorbed fading in on the next layer */
-export function guanghuanItems(cult, prog = null) {
+/** realm tier worn: the number of Origins absorbed (1..9); an awakened, still empty gateway shows a faint Initiate halo */
+export function guanghuanTier(cult) {
   if (!cult?.innate) return null;
-  const layers = []; let k = 0;
-  for (const o of cult.slots || []) if (o) { layers.push({ origin: o, k, dir: k % 2 ? -1 : 1, alpha: 1 }); k++; }
-  if (cult.absorb) layers.push({ origin: cult.absorb.origin, k, dir: k % 2 ? -1 : 1, alpha: 0.22 + 0.78 * (prog ?? 0), absorbing: true, prog: prog ?? 0 });
-  return { layers, realms: Math.max(0, (cult.slots || []).filter(Boolean).length), col: cult.innateCol || "#ffe9a8" };
+  const n = Math.min(9, (cult.slots || []).filter(Boolean).length);
+  return n ? { tier: n, alpha: 1 } : { tier: 1, alpha: 0.45 };
 }
 
-function shape(c, pat, u, ta, oa, fill, edge) {
-  c.fillStyle = fill; c.strokeStyle = edge; c.lineWidth = 1;
-  if (pat === "rune") { c.rotate(ta); c.fillRect(-u * 1.7, -u * 0.38, u * 3.4, u * 0.76); c.fillRect(-u * 0.3, -u * 0.95, u * 0.6, u * 1.9); }
-  else if (pat === "bead") { c.beginPath(); c.arc(0, 0, u * 0.85, 0, 6.3); c.fill(); c.fillStyle = "rgba(255,255,255,.75)"; c.beginPath(); c.arc(-u * 0.25, -u * 0.3, u * 0.28, 0, 6.3); c.fill(); }
-  else if (pat === "lotus") { c.rotate(oa); c.beginPath(); c.moveTo(0, 0); c.quadraticCurveTo(u * 1.5, -u * 1.15, u * 2.7, 0); c.quadraticCurveTo(u * 1.5, u * 1.15, 0, 0); c.fill(); c.globalAlpha *= 0.7; c.stroke(); }
-  else if (pat === "kite") { c.beginPath(); c.moveTo(0, -u * 1.8); c.lineTo(u * 0.95, 0); c.lineTo(0, u * 1.8); c.lineTo(-u * 0.95, 0); c.closePath(); c.fill(); c.stroke(); }
-  else if (pat === "spark") { c.beginPath(); for (let i = 0; i < 8; i++) { const r = i % 2 ? u * 0.4 : u * 1.7, a = i * Math.PI / 4; c.lineTo(Math.cos(a) * r, Math.sin(a) * r); } c.closePath(); c.fill(); }
-  else { c.beginPath(); c.arc(0, 0, u * 0.7, 0, 6.3); c.fill(); c.beginPath(); c.lineWidth = 1.4; c.arc(0, 0, u * 1.25, ta, ta + 1.9); c.stroke(); }   // tomoe: a bead with a curling tail
+function layer(c, name, i, x, y, s) {
+  const L = assets.m.layers[name], im = assets.img[name]; if (!im) return;
+  const k = ((i % L.n) + L.n) % L.n;
+  c.drawImage(im, (k % L.cols) * L.w, Math.floor(k / L.cols) * L.h, L.w, L.h, x - L.ox * s, y - L.oy * s, L.w * s, L.h * s);
 }
 
-/** (hx, hy) = head centre, unit = body height in world px.  half = "back" | "front".  flare 0..1 brightens everything for a moment (breakthrough, Origin Surge). */
-export function drawGuanghuan(c, hx, hy, unit, items, T, half, flare = 0) {
-  if (!items) return; const base = items.col, R = items.realms;
-  // the plain shell: a thin pale halo above the head; it grows runes (one per absorbed Origin) and a slow shimmer as the Guanghuan matures
-  { const rx = unit * 0.3, ry = rx * 0.3, y = hy + LEVEL[0] * unit * 0.6;
-    c.save(); c.globalAlpha = 0.85 + flare * 0.15; c.lineCap = "round"; c.strokeStyle = rgb("#fff3d0", 0.65 + flare * 0.3); c.lineWidth = Math.max(1, unit * 0.014) + flare * 1.2; c.shadowColor = base; c.shadowBlur = 4 + R * 1.5 + flare * 10;
-    c.beginPath(); if (half === "back") c.ellipse(hx, y, rx, ry, 0, Math.PI, Math.PI * 2); else c.ellipse(hx, y, rx, ry, 0, 0, Math.PI); c.stroke(); c.shadowBlur = 0;
-    for (let j = 0; j < R; j++) { const a = T * 0.5 + j * 6.2832 / Math.max(R, 1), s = Math.sin(a), co = Math.cos(a); if ((s >= 0) !== (half === "front")) continue; c.fillStyle = rgb(base, 0.9); c.fillRect(hx + co * rx - 1.2, y + s * ry - 1.2, 2.4, 2.4); }
-    c.restore(); }
-  for (const it of items.layers) {
-    const o = it.origin, look = originLook(o), rx = RADIUS(it.k) * unit, ry = rx * 0.3, cy = hy + LEVEL[Math.min(8, it.k + 1)] * unit, q = (o.quality || 50) / 100;
-    const speed = (0.8 / (1 + 0.12 * it.k)) * (it.absorbing ? 1 + 1.4 * (1 - it.prog) : 1) * it.dir, a0 = look.phase + T * speed, tint = mix(base, "#ffffff", 0.15 + 0.35 * q), edge = "#ffffff";
-    c.save(); c.globalAlpha = Math.min(1, it.alpha * (1 + flare * 0.3)); c.lineCap = "round";
-    c.strokeStyle = rgb(base, 0.45 + 0.3 * q + flare * 0.3); c.lineWidth = Math.max(1, unit * 0.012) + o.grade * 0.12 + flare * 1.5; c.shadowColor = base; c.shadowBlur = 4 + o.grade * 1.6 + flare * 12;
-    c.beginPath(); if (half === "back") c.ellipse(hx, cy, rx, ry, 0, Math.PI, Math.PI * 2); else c.ellipse(hx, cy, rx, ry, 0, 0, Math.PI); c.stroke(); c.shadowBlur = 0;
-    for (let j = 0; j < look.n; j++) {
-      const a = a0 + j * 6.2832 / look.n, s = Math.sin(a), co = Math.cos(a); if ((s >= 0) !== (half === "front")) continue;
-      c.save(); c.translate(hx + co * rx, cy + s * ry); const u = Math.max(2, unit * 0.03) * look.size * (0.82 + 0.22 * s) * (1 + o.grade * 0.06); c.globalAlpha *= 0.55 + 0.45 * (0.5 + 0.5 * s);
-      shape(c, look.pat, u, Math.atan2(ry * co, -rx * s), Math.atan2(s * ry, co * rx), tint, edge); c.restore();
-    }
-    c.restore();
+/** rune circle + the standing rings threaded on it, one half (back = far side) */
+function orbit(c, t, tier, x, y, s, T, half) {
+  const L = assets.m.layers[t.rune], im = assets.img[t.rune]; if (!im) return;
+  const back = half === "back", cy = y + L.dy * s, R = L.a * s, ring = assets.m.layers.ring, ri = assets.img.ring, count = RINGS[tier] || 0, near = [];
+  for (let j = 0; j < count; j++) {
+    const phi = T * 0.7 + j * 2 * Math.PI / count, sin = Math.sin(phi);
+    if ((sin < 0) === back) near.push({ x: x + Math.cos(phi) * R * ring.band, y: cy + sin * R * ring.band * L.k, i: ((Math.round(phi / (2 * Math.PI) * ring.n) % ring.n) + ring.n) % ring.n });
   }
+  const put = (row) => { for (const p of near) if (ri) c.drawImage(ri, p.i * ring.w, row * ring.h, ring.w, ring.h, p.x - ring.ox * s, p.y - ring.oy * s, ring.w * s, ring.h * s); };
+  put(0);   // the part of each ring under the band
+  c.save(); c.translate(x, cy); c.beginPath(); c.rect(-R * 1.2, back ? -R : -0.4, R * 2.4, R + 0.4); c.clip();
+  c.scale(1, L.k); c.rotate(T * 0.12); c.drawImage(im, -L.w / 2 * s, -L.h / 2 * s, L.w * s, L.h * s); c.restore();
+  put(1);   // the part over it
+}
+
+/**
+ * x, feet = the hero's feet; headTop = y of the top of his head; height = standing body height in world px.
+ * w = { tier, alpha } from guanghuanTier; absorb = null or seconds since the absorption was first seen.
+ */
+export function drawGuanghuan(c, x, feet, headTop, height, w, T, half, flare = 0, absorb = null) {
+  if (!assets) { loadGuanghuan(); return; }
+  const m = assets.m, s = height / m.dummy.height, y = headTop - m.dummy.head * s, f = Math.floor(T * 10);
+  c.save();
+  if (absorb != null) {   // the absorption circles rise once (frames 0-9), then keep turning (10-29)
+    const i = Math.floor(absorb * 10); layer(c, "absorb_" + half, i < 10 ? i : 10 + ((i - 10) % 20), x, feet, s);
+  }
+  if (w) {
+    const t = TIERS[w.tier]; c.globalAlpha = Math.min(1, w.alpha * (1 + flare * 0.3));
+    if (half === "back") {
+      if (t.ground) layer(c, t.ground, f, x, feet, s);
+      if (t.threads) layer(c, t.threads, f, x, y, s);
+    }
+    if (t.rune) orbit(c, t, w.tier, x, y, s, T, half);
+    if (half === "front") {
+      if (t.base) layer(c, t.base, f, x, y, s);
+      if (t.core) { layer(c, "core", 0, x, y, s); layer(c, "wisps", f, x, y, s); layer(c, "crown", 0, x, y, s); }
+      if (flare > 0) { c.globalCompositeOperation = "lighter"; c.globalAlpha = flare; layer(c, t.base || "core", f, x, y, s); }
+    }
+  }
+  c.restore();
 }
