@@ -2,7 +2,7 @@
 // Terrain ids: 0 grass,1 meadow,2 dirt,3 mud,4 water,5 shallows,6 bank,7 pond,8 yard,9 road,10 forest-edge
 import { createCanvas, mulberry32, fbm, hash2, parseHex, TAU, smoothstep } from "./paint.js";
 import { swayOf } from "./animate.js";
-import { spacing, plantTree } from "./trees.js";
+import { spacing, plantTree, settleTrees } from "./trees.js";
 
 export const WORLD = { tile: 64, cols: 28, rows: 42 };
 export const T = { GRASS: 0, MEADOW: 1, DIRT: 2, MUD: 3, WATER: 4, SHALLOW: 5, BANK: 6, POND: 7, YARD: 8, ROAD: 9, FOREST: 10 };
@@ -168,6 +168,9 @@ export function buildHomeWorld(sprites, seed = 1337) {
   for (const e of exits) for (let r = e.r0; r <= e.r1; r++) for (let c = e.c0; c <= e.c1; c++) blocked[at(c, r)] = 0;
   const fishSpots = []; for (let c = 3; c < cols - 3; c += 3) fishSpots.push({ c, r: Math.round(riverCentre(c) + 1.5) });
   const ground = bakeGround(tiles, { riverFn: riverCentre, grit: sprites.grit });
+  // every tree is fitted into the finished terrain (owner 30 Dec); the shack and its yard stay clear
+  settleTrees({ props, tiles, cols, rows, tile, blocked, T, ground, avoid: [{ x0: (home.c - 2) * tile, y0: (home.r - 2) * tile, x1: (home.c + home.w + 2) * tile, y1: (home.r + home.h + 2) * tile }, { x0: 3 * tile, y0: 16 * tile, x1: 25 * tile, y1: rows * tile }] });
+  for (const e of exits) for (let r = e.r0; r <= e.r1; r++) for (let c = e.c0; c <= e.c1; c++) blocked[at(c, r)] = 0;
   // animated-environment data (see art/animate.js): lily pads on the pond, grass tufts per terrain, falling leaves
   const lilies = [[-0.9, -0.5, 13, 0], [0.7, 0.5, 15, 1], [-0.3, 0.9, 11, 0], [1.1, -0.6, 12, 0], [0.1, -0.1, 14, 0], [-1.2, 0.3, 10, 0]].map(([dx, dy, r, fl], i) => ({ x: (21.5 + dx * 0.9) * tile, y: (30 + dy * 0.8) * tile, r, flower: !!fl && i === 1, ph: i * 1.7, rot: i * 0.9 }));
   const lite = (h) => { const [r, g, b] = rgb(h); const m = (v) => Math.min(255, Math.round(v + (255 - v) * 0.22)); return `rgb(${m(r)},${m(g)},${m(b)})`; };

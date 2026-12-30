@@ -1,7 +1,7 @@
 // Animated environment, shared by every map: wind, swaying trees / bushes / grass, moving shadows, flowing water, falling leaves, snow, fog.
 // Everything except a prop's "kick" (lean away from the hero) is a pure function of time, so it costs no per-frame state and survives any frame rate.
 import { sideLit } from "./atmo.js";
-import { TREE_ART } from "./trees.js";
+import { TREE_ART, drawTufts } from "./trees.js";
 const TAU = Math.PI * 2;
 const mk = (w, h) => { if (typeof OffscreenCanvas !== "undefined") return new OffscreenCanvas(w, h); const c = document.createElement("canvas"); c.width = w; c.height = h; return c; };
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
@@ -73,7 +73,7 @@ export function drawProp(c, pr, time, dt, hero) {
   const sw = pr.sway, spr = sideLit(pr.sprite, pr.flip);   // key light from the sun's side
   if (pr.sprite.tree) {   // trunk and branches stand still, the leaves breathe
     if (pr.shake > 0) pr.shake = Math.max(0, pr.shake - dt * 1.3); const sk = (pr.shake || 0) * Math.sin(time * 32) * 4;
-    c.drawImage(spr, -pr.w / 2 + sk * 0.25, -pr.h, pr.w, pr.h); if (pr.sprite.leaf) leaves(c, pr, time, sk);
+    c.drawImage(spr, -pr.w / 2 + sk * 0.25, -pr.h, pr.w, pr.h); drawTufts(c, pr, time); if (pr.sprite.leaf) leaves(c, pr, time, sk);
   } else if (!sw) c.drawImage(spr, -pr.w / 2, -pr.h, pr.w, pr.h);
   else {
     let target = 0; if (hero && sw.n <= 5) { const r = pr.w * 0.45 + 26, dx = pr.x - hero.x, dy = pr.y - hero.y; if (Math.abs(dx) < r && Math.abs(dy) < 34) target = clamp(dx / r, -1, 1) * (1 - Math.abs(dx) / r) * 1.6; }

@@ -3,7 +3,7 @@
 import { createCanvas, mulberry32, fbm, TAU } from "./paint.js";
 import { T, rgb, bakeGround, heightFor, TREE_SHAPES_ALL, WEED_PLANTS, FLOWER_PLANTS, REED_PLANTS } from "./world.js";
 import { swayOf } from "./animate.js";
-import { TREE_BIOMES, spacing, plantTree } from "./trees.js";
+import { TREE_BIOMES, spacing, plantTree, settleTrees } from "./trees.js";
 import { carveTerraces, terraceDecals } from "./pathcliff.js";
 import { BIOMES, BIOME_OF_ZONE } from "../data/biomes.js";
 import { ZONES, exitsOf, AREA_NAMES } from "../data/areas.js";
@@ -122,6 +122,9 @@ export function buildZoneWorld(areaId, sprites, o = {}) {
     const t0 = tt(c, r); if (wetTiles.includes(t0) || t0 === 9 || t0 === 8) continue;
     for (let dr = -1; dr <= 1; dr++) for (let dc = -1; dc <= 1; dc++) { if ((dc || dr) && c + dc >= 0 && r + dr >= 0 && c + dc < cols && r + dr < rows && wetTiles.includes(tt(c + dc, r + dr))) { cliffEdge.add(at(c, r)); dc = dr = 2; } }
   }
+  // every tree is now fitted into the finished terrain (owner 30 Dec): roots on flat dry ground, never over a rock or the cliff edge
+  settleTrees({ props, tiles, cols, rows, tile, blocked, T, ground, decals: tdec.decals });
+  for (const e of exits) for (let r = e.r0; r <= e.r1; r++) for (let c = e.c0; c <= e.c1; c++) blocked[at(c, r)] = 0;
   return {
     areaId, zone, biome: bid, cliffEdge, mood: B.mood, noMobs: !zone, cols, rows, tile, width: W, height: H, ground, tiles, blocked, props, decals: tdec.decals, wetPatches: tdec.wet, cliffTiles: new Set(tdec.block.filter(([bc, br]) => bc >= 0 && br >= 0 && bc < cols && br < rows).map(([bc, br]) => br * cols + bc)), pathOnlyWater: water === "river", home: null, claim: null, exits, entries, spawn: entries.s, fishSpots: [],
     terrainAt: (c, r) => tt(c, r), lilies, grass, waterTypes: [T.WATER, T.SHALLOW, T.POND],
