@@ -14,6 +14,7 @@ import { Bench } from "./bench.js";
 
 const CHAR_H = 118, WALK_SPEED = 95, RUN_SPEED = 190;   // owner 27 Dec: walking and running must differ, running twice as fast
 const DIR_ROW = { S: [0, false], SE: [1, false], E: [2, false], NE: [3, false], N: [4, false], NW: [5, false], W: [6, false], SW: [7, false] };   // every direction is its own traced view
+const DOWN_AUTO = 0.6;   // seconds she lies still before Auto-grind gets her up
 const dirFromVec = (dx, dy) => { const a = Math.atan2(dy, dx), k = (Math.round(a / (Math.PI / 4)) + 8) % 8; return ["E", "SE", "S", "SW", "W", "NW", "N", "NE"][k]; };
 
 export class GameEngine {
@@ -120,8 +121,9 @@ export class GameEngine {
     // 3. gatherable props (closest by pivot, generous box)
     let best = null, bd = 1e9;
     for (const pr of w.props) {
-      if (!pr.node || this.isHidden(pr)) continue; const dx = p.x - pr.x, dy = p.y - (pr.y - pr.h * 0.4);
-      if (Math.abs(dx) < Math.max(34, pr.w * 0.5) && dy > -pr.h * 0.62 && dy < pr.h * 0.62) { const d = Math.hypot(dx, dy); if (d < bd) { bd = d; best = pr; } }
+      // a giant tree is picked by its trunk, so its crown never swallows walking taps
+      if (!pr.node || this.isHidden(pr)) continue; const big = pr.gx !== undefined, dx = p.x - (big ? pr.gx : pr.x), dy = p.y - (big ? pr.y - 70 : pr.y - pr.h * 0.4);
+      if (big ? Math.abs(dx) < Math.max(40, Math.min(80, pr.trunkW * 0.4)) && dy > -110 && dy < 90 : Math.abs(dx) < Math.max(34, pr.w * 0.5) && dy > -pr.h * 0.62 && dy < pr.h * 0.62) { const d = Math.hypot(dx, dy); if (d < bd) { bd = d; best = pr; } }
     }
     if (best) return this.gatherProp(best);
     // 4. water -> fish / draw
@@ -144,7 +146,7 @@ export class GameEngine {
   }
   _indexProps() {
     const w = this.world; this._propTile = new Map(); this._baseBlocked = new Uint8Array(w.cols * w.rows);
-    for (const pr of w.props) if (pr.blocking && pr.c >= 0 && pr.r >= 0 && pr.c < w.cols && pr.r < w.rows) { const k = pr.r * w.cols + pr.c; (this._propTile.get(k) || this._propTile.set(k, []).get(k)).push(pr); }
+    for (const pr of w.props) if (pr.blocking) for (const [c, r] of pr.tiles || [[pr.c, pr.r]]) if (c >= 0 && r >= 0 && c < w.cols && r < w.rows) { const k = r * w.cols + c; (this._propTile.get(k) || this._propTile.set(k, []).get(k)).push(pr); }
     // tiles that are blocked by terrain (water, far bank, home) rather than by props
     const clone = new Uint8Array(w.blocked); for (const [k] of this._propTile) clone[k] = 0; for (let i = 0; i < clone.length; i++) this._baseBlocked[i] = clone[i];
     // `blocked` for prop tiles is only cleared if no terrain reason: recompute from terrain
@@ -216,7 +218,7 @@ export class GameEngine {
     const uid = "p" + pr.uid, plan = this.eco.planGather(pr.node, { propUid: uid, water: "river" });
     if (!plan.ok) { this.ui.toast(this._why(plan)); this.selected = null; return; }
     // stand beside it (on the side facing the camera if possible)
-    const T = this.world.tile, c = Math.floor(pr.x / T), r = Math.floor(pr.y / T), opts = [[0, 1], [-1, 0], [1, 0], [0, -1], [-1, 1], [1, 1], [-1, -1], [1, -1]];
+    const T = this.world.tile, c = Math.floor((pr.gx ?? pr.x) / T), r = Math.floor(pr.y / T), opts = [[0, 1], [-1, 0], [1, 0], [0, -1], [-1, 1], [1, 1], [-1, -1], [1, -1], [-2, 0], [2, 0], [0, 2]];
     let best = null, bd = 1e9; for (const [dc, dr] of opts) { const tc = c + dc, tr = r + dr; if (!this.walkable(tc, tr)) continue; const d = Math.hypot((tc + 0.5) * T - this.player.x, (tr + 0.5) * T - this.player.y); if (d < bd) { bd = d; best = [tc, tr]; } }
     if (!best) { this.ui.toast("No room to reach it."); return; }
     this.selected = pr;
@@ -231,7 +233,7 @@ export class GameEngine {
     this.walkTo(best[0], best[1], () => this.beginAction(plan, null, { kind: "fish", variant: "" }, "anon", water));
   }
   beginAction(plan, pr, node, uid, water) {
-    const p = this.player; p.moving = false; const tx = pr ? pr.x : p.faceTarget?.x ?? p.x, ty = pr ? pr.y : p.faceTarget?.y ?? p.y + 10;
+    const p = this.player; p.moving = false; const tx = pr ? pr.gx ?? pr.x : p.faceTarget?.x ?? p.x, ty = pr ? pr.y : p.faceTarget?.y ?? p.y + 10;
     p.dir = dirFromVec(tx - p.x, ty - p.y); p.action = { plan, pr, node, uid, water, t: 0, dur: plan.seconds, label: plan.label };
   }
   cancelAction() { this.player.action = null; this.player.then = null; }
@@ -268,7 +270,7 @@ export class GameEngine {
       if (this._facBlocked[rr * w.cols + cc]) return false;
       const hc = w.home; if (cc >= hc.c && cc < hc.c + hc.fc && rr >= hc.r && rr < hc.r + hc.fr) return false;
       for (const pr of w.props) if (pr.node && pr.c === cc && pr.r === rr && !this.isHidden(pr)) return false;
-      for (const pr of w.props) if (pr.blocking && pr.c === cc && pr.r === rr && !this.isHidden(pr)) return false;
+      for (const pr of w.props) if (pr.blocking && (pr.tiles ? pr.tiles.some(([c, r]) => c === cc && r === rr) : pr.c === cc && pr.r === rr) && !this.isHidden(pr)) return false;
     }
     return true;
   }
@@ -285,15 +287,16 @@ export class GameEngine {
   cancelPlacing() { this.ghost = null; }
 
   // ------------------------------------------------------------ update / draw
-  /** a heavy blow (owner 29 Dec): the hero collapses and stays down until the screen is tapped, then gets up.  Only models that have the poses (DEV | Serventhia so far) */
+  /** a heavy blow (owner 29 / 30 Dec): the hero collapses.  Playing by hand she stays down until the screen is tapped; with Auto-grind on she gets up by herself.  Only models that have the poses (DEV | Serventhia so far) */
   knockDown() {
     const p = this.player; if (!p.gait?.down || p.down || this.time < (p.downSafe || 0) || this.meditating || this.busy) return false;
-    this.cancelAction(); p.path = []; p.moving = false; p.then = null; if (this.grind) { this.grind.chant = null; } p.down = { t0: this.time, up: null }; this.ui.toast?.("Knocked down — tap the screen to get up."); return true;
+    this.cancelAction(); p.path = []; p.moving = false; p.then = null; if (this.grind) { this.grind.chant = null; } p.down = { t0: this.time, up: null }; if (!this.grind?.on) this.ui.toast?.("Knocked down — tap the screen to get up."); return true;
   }
   getUp() { const p = this.player, d = p.down, dn = p.gait?.down; if (!d || !dn || d.up != null || this.time - d.t0 < dn.clips.collapse[1] / dn.rate) return false; d.up = this.time; return true; }
   _downTick() {
     const p = this.player, d = p.down; if (!d) return; const dn = p.gait?.down; p.path = []; p.moving = false;
-    if (!dn || (d.up != null && this.time - d.up >= dn.clips.recover[1] / dn.rate)) { p.down = null; p.downSafe = this.time + 4; }   // a short grace so one fight cannot floor her twice in a row
+    if (!dn || (d.up != null && this.time - d.up >= dn.clips.recover[1] / dn.rate)) { p.down = null; p.downSafe = this.time + 4; return; }   // a short grace so one fight cannot floor her twice in a row
+    if (this.grind?.on && this.time - d.t0 >= dn.clips.collapse[1] / dn.rate + DOWN_AUTO) this.getUp();
   }
 
   update(dt) {

@@ -2,6 +2,7 @@
 // Terrain ids: 0 grass,1 meadow,2 dirt,3 mud,4 water,5 shallows,6 bank,7 pond,8 yard,9 road,10 forest-edge
 import { createCanvas, mulberry32, fbm, hash2, parseHex, TAU, smoothstep } from "./paint.js";
 import { swayOf } from "./animate.js";
+import { spacing, plantTree } from "./trees.js";
 
 export const WORLD = { tile: 64, cols: 28, rows: 42 };
 export const T = { GRASS: 0, MEADOW: 1, DIRT: 2, MUD: 3, WATER: 4, SHALLOW: 5, BANK: 6, POND: 7, YARD: 8, ROAD: 9, FOREST: 10 };
@@ -114,20 +115,21 @@ export function buildHomeWorld(sprites, seed = 1337) {
   };
   const tileType = (c, r) => (c < 0 || r < 0 || c >= cols || r >= rows ? -1 : tiles[at(c, r)]);
   const pick = (arr) => arr[Math.floor(rnd() * arr.length)];
-  const tree = (x, y, big = 1) => { const shape = rnd() < 0.18 ? "tree_pine" : pick(TREE_SHAPES), way = pick(WAYS); return add(`${shape}_${way}`, x, y, { kind: "tree", s: big * (0.88 + rnd() * 0.3), flip: rnd() < 0.5, blocking: true, node: { kind: "tree", variant: shape === "tree_pine" ? "pine" : "broadleaf" } }); };
   const home = { c: 12, r: 17, w: 5, h: 4 }; // starter shack footprint (tiles)
+  // the owner's trees (29 Dec): the big crowns keep their distance
+  const room = spacing(), plant = (id, x, y, gap, extra) => { if (!room.fits(x, y, gap)) return null; const p = plantTree(id, x, y, { add, sprite: spr, rnd, tile, cols, rows, blocked, ...extra }); if (p) room.take(x, y, gap); return p; };
   const free = (c, r, pad = 0) => { for (let dr = -pad; dr <= pad; dr++) for (let dc = -pad; dc <= pad; dc++) { const t = tileType(c + dc, r + dr); if (t === T.WATER || t === T.POND || t === -1 || occ[at(c + dc, r + dr)]) return false; } return true; };
   const inHome = (c, r, m = 1) => c >= home.c - m && c < home.c + home.w + m && r >= home.r - m && r < home.r + home.h + m + 1;
   // forest wall (north) + far bank trees + river bank trees
   for (let r = 0; r < rows; r++) for (let c = 0; c < cols; c++) {
     const t = tiles[at(c, r)], px = (c + 0.2 + rnd() * 0.6) * tile, py = (r + 0.6 + rnd() * 0.3) * tile;
-    if (t === T.FOREST && rnd() < 0.62) tree(px, py, 1.15);
-    else if (r + 0.5 < riverCentre(c) - 2.9 && r > 3 && (t === T.GRASS || t === T.MEADOW) && rnd() < 0.2) tree(px, py, 1.0);
+    if (t === T.FOREST && rnd() < 0.62) plant(pick(["goldpine", "conifer", "maple", "spruce"]), px, py, 175, { scale: 0.86 });
+    else if (r + 0.5 < riverCentre(c) - 2.9 && r > 3 && (t === T.GRASS || t === T.MEADOW) && rnd() < 0.2) plant(pick(["ginkgo", "goldpine", "maple"]), px, py, 330);
   }
   // trees around the yard / field margins (leave a clear lane in the middle)
   for (let r = 16; r < 38; r++) for (let c = 0; c < cols; c++) {
     const edge = c <= 2 || c >= 25; const t = tileType(c, r); if (t === T.MUD || t === T.ROAD || t === T.POND || t === T.BANK || inHome(c, r, 2)) continue;
-    if (edge && rnd() < 0.34) tree((c + 0.3 + rnd() * 0.4) * tile, (r + 0.8) * tile, 1.05);
+    if (edge && rnd() < 0.34) plant(pick(["ginkgo", "goldpine", "conifer", "maple"]), (c + 0.3 + rnd() * 0.4) * tile, (r + 0.8) * tile, 260, { scale: 0.95 });
   }
   // river: stepping stones from edge to edge, reeds on both banks, boulders
   for (let c = 0; c < cols; c += 1) { const y = riverCentre(c) * tile + (rnd() - 0.5) * 18, name = rnd() < 0.6 ? pick(["rock_s1", "rock_s2", "rock_flat", "pebble_big"]) : "rock_m1"; if (rnd() < 0.55) add(name, (c + rnd()) * tile, y, { kind: "river_rock", blocking: false }); }

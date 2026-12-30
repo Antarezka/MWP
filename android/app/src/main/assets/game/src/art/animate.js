@@ -1,5 +1,6 @@
 // Animated environment, shared by every map: wind, swaying trees / bushes / grass, moving shadows, flowing water, falling leaves, snow, fog.
 // Everything except a prop's "kick" (lean away from the hero) is a pure function of time, so it costs no per-frame state and survives any frame rate.
+import { TREE_ART } from "./trees.js";
 const TAU = Math.PI * 2;
 const mk = (w, h) => { if (typeof OffscreenCanvas !== "undefined") return new OffscreenCanvas(w, h); const c = document.createElement("canvas"); c.width = w; c.height = h; return c; };
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
@@ -12,6 +13,8 @@ export const windAt = (x, y, t) => WIND.k * (0.5 * Math.sin(t * 0.9 - x * 0.006 
 
 /** sway profile by sprite name: a = sway of the top as a fraction of the sprite height, n = bend strips, r = leaf rustle */
 export function swayOf(name = "") {
+  if (name === "tree_art_dead") return { a: 0.004, n: 6, r: 0.1 };
+  if (/^tree_art_/.test(name)) return { a: 0.006, n: 8, r: 1 };   // the owner's trees: only their leaves layer moves (drawProp)
   if (/^(tree_pine|pine_)/.test(name)) return { a: 0.016, n: 9, r: 0.5 };
   if (/willow/.test(name)) return { a: 0.05, n: 12, r: 0.9 };
   if (/(dead_tree|ancient)/.test(name)) return { a: 0.008, n: 8, r: 0.1 };
@@ -46,12 +49,31 @@ function swayFn(pr, time, kick = 0, shake = 0) {
   return (t) => f * A * (lean * Math.pow(t, 1.7) + rr * Math.sin(time * rf + ph + t * 5) * Math.pow(t, 2.5) + 1.6 * kick * Math.pow(t, 1.3) + 0.9 * shake * Math.sin(time * 32) * t * t);
 }
 
+/** gentle breeze in the leaves of the owner's trees: the leaves layer is drawn again in small cells, each drifting a few units on its own beat over the still tree */
+const leafCells = new WeakMap();
+function cellsOf(img) {
+  let v = leafCells.get(img); if (v) return v; const nx = 4, ny = 5, cw = img.width / nx, ch = img.height / ny, small = mk(nx * 8, ny * 8), x = small.getContext("2d", { willReadFrequently: true });
+  x.drawImage(img, 0, 0, nx * 8, ny * 8); const d = x.getImageData(0, 0, nx * 8, ny * 8).data; v = [];
+  for (let j = 0; j < ny; j++) for (let i = 0; i < nx; i++) { let full = false; for (let yy = j * 8; yy < (j + 1) * 8 && !full; yy++) for (let xx = i * 8; xx < (i + 1) * 8; xx++) if (d[(yy * nx * 8 + xx) * 4 + 3] > 40) { full = true; break; } if (full) v.push([i * cw, j * ch, Math.min(cw + 1, img.width - i * cw), Math.min(ch + 1, img.height - j * ch), i * 1.9 + j * 1.3]); }
+  leafCells.set(img, v); return v;
+}
+function leaves(c, pr, time, shake) {
+  const img = pr.sprite.leaf, m = pr.sprite.tree, k = pr.w / m.w, [bx, by] = m.leaf, f = pr.flip ? -1 : 1, wd = windAt(pr.x, pr.y, time), amp = 1.5 + 1.3 * WIND.k + pr.h * 0.0015;
+  for (const [sx, sy, sw, sh, ph0] of cellsOf(img)) {
+    const ph = ph0 + (pr.ph || 0), dx = f * (amp * (0.6 * Math.sin(time * 1.5 + ph) + 0.4 * Math.sin(time * 2.7 + ph * 1.7)) + amp * wd) + shake, dy = amp * 0.4 * Math.sin(time * 1.9 + ph * 0.7);
+    c.drawImage(img, sx, sy, sw, sh, -pr.w / 2 + (bx + sx) * k + dx, -pr.h + (by + sy) * k + dy, sw * k, sh * k);
+  }
+}
+
 /** a prop: swaying if it has a sway profile (trees bend from the root, bushes and grass lean away from the hero) */
 export function drawProp(c, pr, time, dt, hero) {
   if (pr.sway === undefined) pr.sway = swayOf(pr.name);
   c.save(); c.translate(pr.x, pr.y); if (pr.flip) c.scale(-1, 1);
   const sw = pr.sway;
-  if (!sw) c.drawImage(pr.sprite, -pr.w / 2, -pr.h, pr.w, pr.h);
+  if (pr.sprite.tree) {   // trunk and branches stand still, the leaves breathe
+    if (pr.shake > 0) pr.shake = Math.max(0, pr.shake - dt * 1.3); const sk = (pr.shake || 0) * Math.sin(time * 32) * 4;
+    c.drawImage(pr.sprite, -pr.w / 2 + sk * 0.25, -pr.h, pr.w, pr.h); if (pr.sprite.leaf) leaves(c, pr, time, sk);
+  } else if (!sw) c.drawImage(pr.sprite, -pr.w / 2, -pr.h, pr.w, pr.h);
   else {
     let target = 0; if (hero && sw.n <= 5) { const r = pr.w * 0.45 + 26, dx = pr.x - hero.x, dy = pr.y - hero.y; if (Math.abs(dx) < r && Math.abs(dy) < 34) target = clamp(dx / r, -1, 1) * (1 - Math.abs(dx) / r) * 1.6; }
     pr.k = (pr.k || 0) + (target - (pr.k || 0)) * Math.min(1, dt * 9); if (pr.shake > 0) pr.shake = Math.max(0, pr.shake - dt * 1.3);
@@ -72,7 +94,7 @@ export function drawShadows(c, world, time, view, sun, isHidden) {
     if (pr.sway === undefined) pr.sway = swayOf(pr.name);
     const L = pr.shk === "tree" ? 1 : 0.55; c.save(); c.translate(pr.x, pr.y); c.transform(1, 0, sun.shx * L, -sun.shy * L, 0, 0); if (pr.flip) c.scale(-1, 1);
     c.globalAlpha = sun.a * (pr.shk === "tree" ? 0.32 : 0.26) * flick; const sil = silhouette(pr.sprite);
-    if (pr.sway && pr.shk === "tree") strips(c, sil, pr.w, pr.h, pr.sway.n, swayFn(pr, time, 0, pr.shake || 0)); else c.drawImage(sil, -pr.w / 2, -pr.h, pr.w, pr.h);
+    if (pr.sway && pr.shk === "tree" && !pr.sprite.tree) strips(c, sil, pr.w, pr.h, pr.sway.n, swayFn(pr, time, 0, pr.shake || 0)); else c.drawImage(sil, -pr.w / 2, -pr.h, pr.w, pr.h);
     c.restore();
   }
   c.restore();
@@ -115,12 +137,12 @@ export function drawAmbient(c, time, view, amb) {
   c.restore();
 }
 const LEAF_WAY = { orange_light: "#eaa04a", orange_dark: "#d2742c", peach: "#f0b48a", rust: "#b5532f", olive: "#8e9a4a", gold: "#e3b83a", crimson: "#b33a3a", plum: "#8a4a6a", pink: "#f3b4cb", green: "#7fb05a" };
-export const leafColourOf = (name) => { for (const k in LEAF_WAY) if (name.includes(k)) return LEAF_WAY[k]; return /sakura|blossom/.test(name) ? LEAF_WAY.pink : /green|lime/.test(name) ? LEAF_WAY.green : "#d99a44"; };
+export const leafColourOf = (name) => { const t = name.startsWith("tree_art_") && TREE_ART[name.slice(9)]; if (t?.leaf) return t.leaf; for (const k in LEAF_WAY) if (name.includes(k)) return LEAF_WAY[k]; return /sakura|blossom/.test(name) ? LEAF_WAY.pink : /green|lime/.test(name) ? LEAF_WAY.green : "#d99a44"; };
 /** broadleaf trees shed a few leaves that drift to the ground */
 export function drawTreeLeaves(c, world, time, view, isHidden) {
   let n = 0; c.save();
   for (const pr of world.props) {
-    if (!/^tree_(round|dark|bonsai|blossom|amber|fruit|orange|red|sakura|purple|green|lime|gold)/.test(pr.name) || !inView(pr, view, 40, 160, 40)) continue; if (pr.node && isHidden?.(pr)) continue; if (++n > 28) break; const col = leafColourOf(pr.name);
+    if (!/^tree_(art_(?!dead)|round|dark|bonsai|blossom|amber|fruit|orange|red|sakura|purple|green|lime|gold)/.test(pr.name) || !inView(pr, view, 40, 160, 40)) continue; if (pr.node && isHidden?.(pr)) continue; if (++n > 28) break; const col = leafColourOf(pr.name);
     for (let k = 0; k < 2; k++) {
       const P = 7 + hh(pr.uid, k, 3) * 5, u = ((time + hh(pr.uid, k, 4) * P * 3) / P) % 1, g = 0.4 + 0.6 * (0.5 + 0.5 * windAt(pr.x, pr.y, time)), x0 = pr.x + (hh(pr.uid, k, 5) - 0.5) * pr.w * 0.5, y0 = pr.y - pr.h * (0.5 + 0.3 * hh(pr.uid, k, 6));
       c.globalAlpha = u < 0.08 ? u / 0.08 : u > 0.88 ? (1 - u) / 0.12 : 1; drawLeaf(c, x0 + 34 * u * g + 9 * Math.sin(u * 9 + k * 3), y0 + Math.pow(u, 1.25) * (pr.y - 6 - y0), time * 1.5 + u * 8 + k, 0.7, col, Math.cos(time * 2.4 + u * 7));

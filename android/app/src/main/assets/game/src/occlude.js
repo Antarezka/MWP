@@ -37,7 +37,7 @@ export function occAlpha(pr, hero, dt, time) {
 let scratch = null;
 /** draw a partially transparent prop: full-alpha render into the scratch canvas at (near) native sprite resolution, then ONE composite at alpha a */
 export function drawFaded(c, pr, a, time, dt, hero) {
-  const k = Math.min(2.4, Math.max(1, pr.sprite.height / pr.h)), m = pr.h * 0.5, w = Math.ceil((pr.w + 2 * m) * k), h = Math.ceil((pr.h + m) * k);
+  const k = Math.min(1.6, Math.max(1, pr.sprite.height / pr.h)), m = Math.min(pr.h * 0.5, 90), w = Math.ceil((pr.w + 2 * m) * k), h = Math.ceil((pr.h + m) * k);
   if (!scratch) scratch = document.createElement("canvas"); if (scratch.width < w || scratch.height < h) { scratch.width = Math.max(scratch.width, w); scratch.height = Math.max(scratch.height, h); }
   const x = scratch.getContext("2d"); x.setTransform(1, 0, 0, 1, 0, 0); x.clearRect(0, 0, scratch.width, scratch.height);
   x.setTransform(k, 0, 0, k, (pr.w / 2 + m) * k, pr.h * k); x.translate(-pr.x, -pr.y); drawProp(x, pr, time, dt, hero); x.setTransform(1, 0, 0, 1, 0, 0);

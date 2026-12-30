@@ -163,7 +163,10 @@ export class Grinder {
     this._at = (this._at || 0) + dt; if (this._at >= 0.4) { this._acd ||= {}; tickAuto(this.eco, this._acd, this._at, (k, r) => this._autoUsed(k, r)); this._at = 0; }
     if (autoRec(this.eco).stopFull && this.eco.bagUsed() >= this.eco.state.bag.slots) { this.setOn(false); this.e.ui.toast?.("Bag is full — Auto stopped."); return; }
     this._mobsTick(dt);
-    if (p.down) return;   // floored: no walking, no attacks until the player taps her up
+    if (p.down) {   // floored: no walking, no attacks of hers; the monster she was fighting keeps striking while she has HP
+      const m = this.target; if (m && this.mobs.includes(m) && m.hp > 0 && Math.hypot(m.x - p.x, m.y - p.y) <= reachOf(m.sp) + 30) { m.atkT -= dt; this._tgStep(m, dt, true); }
+      return;
+    }
     // resting
     if (this.status === "rest") {
       p.moving = false; p.path = []; h.hp = Math.min(st.maxHp, h.hp + st.maxHp * 0.05 * dt);
@@ -215,7 +218,7 @@ export class Grinder {
   /** a monster's attack: wind-up (the red hit area appears where the blow will land) -> the blow lands only if the player is still inside it.  start = may a new wind-up begin (only while in reach).  true = the hero fainted */
   _tgStep(m, dt, start) {
     const p = this.e.player, h = this.hero, st = this.st;
-    if (m.fear > 0 || p.down) { m.atkT = Math.max(m.atkT, 0.4); m.tg = null; return false; }   // a cowed monster does not strike back, and a floored hero is not struck again
+    if (m.fear > 0) { m.atkT = Math.max(m.atkT, 0.4); m.tg = null; return false; }   // a cowed monster does not strike back
     if (!m.tg && start && m.atkT <= 0) m.tg = makeTg(m, p.x, p.y, ART[m.sp.art]?.kind, hitBody(m.sp));
     if (!m.tg) return false; m.tg.t += dt; if (m.tg.t < m.tg.dur) return false;
     const z = m.tg; m.tg = null; m.atkT = Math.max(0.3, MOB_SWING * (m.prov > 0 ? 0.8 : 1) - z.dur); m.swingAt = this.e.time;

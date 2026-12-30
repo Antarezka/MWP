@@ -3,6 +3,7 @@
 import { createCanvas, mulberry32, fbm, TAU } from "./paint.js";
 import { T, rgb, bakeGround, heightFor, TREE_SHAPES_ALL, WEED_PLANTS, FLOWER_PLANTS, REED_PLANTS } from "./world.js";
 import { swayOf } from "./animate.js";
+import { TREE_BIOMES, spacing, plantTree } from "./trees.js";
 import { carveTerraces, terraceDecals } from "./pathcliff.js";
 import { BIOMES, BIOME_OF_ZONE } from "../data/biomes.js";
 import { ZONES, exitsOf, AREA_NAMES } from "../data/areas.js";
@@ -48,19 +49,24 @@ export function buildZoneWorld(areaId, sprites, o = {}) {
   { const e0 = exitsOf(areaId); for (let r = 18; r <= 24; r++) for (let k = 0; k < 5; k++) { if (e0.east) tiles[at(cols - 1 - k, r)] = k < 2 ? T.ROAD : T.DIRT; if (e0.west) tiles[at(k, r)] = k < 2 ? T.ROAD : T.DIRT; } }
   for (let r = 0; r < rows; r++) for (let c = 0; c < cols; c++) { const t = tiles[at(c, r)]; if (t === T.WATER || t === T.POND || t === T.FOREST) blocked[at(c, r)] = 1; }
   // ---- props
-  const flt = B.trees.filter, bf = B.filter || flt || null, spr = (name) => { const i = sprites[name]; if (!i) return null; const f = /^tree_/.test(name) ? flt : bf; return f ? recolour(i, f, name) : i; };
+  const flt = B.trees.filter, bf = B.filter || flt || null, spr = (name) => { const i = sprites[name]; if (!i) return null; const f = /^tree_/.test(name) ? flt : bf; if (!f) return i; const out = recolour(i, f, name); if (i.tree && out !== i) { out.tree = i.tree; out.leaf = i.leaf && recolour(i.leaf, f, name + "_leaf"); } return out; };
   const add = (name, x, y, o = {}) => {
     const img = spr(name); if (!img) return null; const h = (o.h || heightFor(name)) * (o.s || 1), w = img.width * h / img.height, c = Math.floor(x / tile), r = Math.floor(y / tile);
     const p = { uid: uid++, kind: o.kind || "deco", variant: o.variant || name, name, x, y, w, h, sprite: img, c, r, blocking: !!o.blocking, node: o.node || null, removable: !!o.node, flip: !!o.flip, sway: swayOf(name), ph: ((uid * 2654435761) >>> 0) / 4294967295 * TAU };
     props.push(p); if (p.blocking && c >= 0 && r >= 0 && c < cols && r < rows) blocked[at(c, r)] = 1; return p;
   };
   const tt = (c, r) => (c < 0 || r < 0 || c >= cols || r >= rows ? -1 : tiles[at(c, r)]), pick = (a) => a[Math.floor(rnd() * a.length)];
-  const tree = (x, y, big = 1) => { const shape = pick(B.trees.shapes), way = pick(B.trees.ways); return add(`${shape}_${way}`, x, y, { kind: "tree", s: big * (0.88 + rnd() * 0.3), flip: rnd() < 0.5, blocking: true, node: { kind: "tree", variant: shape === "tree_pine" ? "pine" : "broadleaf" } }); };
   const ex0 = exitsOf(areaId), gate = (c, r) => ((r <= 3 || r >= rows - 4) && Math.abs(c + 0.5 - roadC(r)) < 3.4) || ((ex0.east && c >= cols - 5 || ex0.west && c <= 4) && r >= 17 && r <= 25);
+  // the owner's trees (29 Dec): one landmark, then the forest band, then a few lone trees; they keep their distance from each other and from the road
+  const TB = TREE_BIOMES[bid] || TREE_BIOMES.stream, room = spacing();
+  const plant = (id, x, y, gap, extra) => { if (!room.fits(x, y, gap)) return null; const p = plantTree(id, x, y, { add, sprite: spr, rnd, tile, cols, rows, blocked, ...extra }); if (p) room.take(x, y, gap); return p; };
+  const open = (c, r) => { const t = tt(c, r); return t === T.GRASS || t === T.MEADOW || t === T.DIRT; };
+  { const spots = []; for (let r = 9; r < rows - 8; r++) for (let c = 3; c < cols - 3; c++) if (open(c, r) && open(c - 1, r) && open(c + 1, r) && Math.abs(c + 0.5 - roadC(r)) > 6 && !gate(c, r)) spots.push([c, r]);
+    if (spots.length) { const [c, r] = spots[Math.floor(rnd() * spots.length)]; plant(TB.hero, (c + 0.5) * tile, (r + 0.8) * tile, 520, { size: TB.hero === "spruce" ? "giant" : "x", scale: TB.hero === "spruce" ? 0.9 : 1 }); } }
   for (let r = 0; r < rows; r++) for (let c = 0; c < cols; c++) {
     const t = tt(c, r), px = (c + 0.2 + rnd() * 0.6) * tile, py = (r + 0.6 + rnd() * 0.3) * tile; if (gate(c, r)) continue;
-    if (t === T.FOREST) { if (rnd() < B.trees.wall) tree(px, py, 1.12); }
-    else if (t !== T.ROAD && t !== T.POND && t !== T.WATER && t !== T.BANK && t !== T.SHALLOW && Math.abs(c + 0.5 - roadC(r)) > 2.4 && r > 4 && r < rows - 4 && rnd() < B.trees.inner) tree(px, py, 1.0);
+    if (t === T.FOREST) { if (rnd() < B.trees.wall) plant(pick(TB.wall), px, py, 170, { scale: 0.86 }); }
+    else if (open(c, r) && Math.abs(c + 0.5 - roadC(r)) > 4.2 && r > 5 && r < rows - 5 && rnd() < B.trees.inner) plant(pick(TB.inner), px, py, 340, { scale: 1, size: rnd() < 0.12 ? "mid" : "x" });
   }
   const C = B.clutter, node = (kind, variant) => ({ kind, variant });
   for (let r = 5; r < rows - 3; r++) for (let c = 2; c < cols - 2; c++) {
@@ -86,10 +92,10 @@ export function buildZoneWorld(areaId, sprites, o = {}) {
   // trees never float: a tree whose trunk base (not its crown) stands over water is dropped (owner 20 Dec: "pastikan gk ada pohon mengambang di atas air").  Trees on the dry bank keep their place and reflect.
   const wetT = (t) => t === T.WATER || t === T.SHALLOW || t === T.POND;
   for (let i = props.length - 1; i >= 0; i--) {
-    const p = props[i]; if (p.kind !== "tree") continue; const hw = Math.min(14, p.w * 0.14); let over = false;
-    for (const [dx, dy] of [[-hw, -6], [hw, -6], [-hw, 3], [hw, 3], [0, 0]]) if (wetT(tt(Math.floor((p.x + dx) / tile), Math.floor((p.y + dy) / tile)))) { over = true; break; }
+    const p = props[i]; if (p.kind !== "tree") continue; const hw = Math.min(14, p.w * 0.14), bx = p.gx ?? p.x; let over = false;
+    for (const [dx, dy] of [[-hw, -6], [hw, -6], [-hw, 3], [hw, 3], [0, 0]]) if (wetT(tt(Math.floor((bx + dx) / tile), Math.floor((p.y + dy) / tile)))) { over = true; break; }
     if (!over) continue; props.splice(i, 1);
-    if (!props.some((q) => q.blocking && q.c === p.c && q.r === p.r) && p.c >= 0 && p.r >= 0 && p.c < cols && p.r < rows && ![T.WATER, T.POND, T.FOREST].includes(tt(p.c, p.r))) blocked[at(p.c, p.r)] = 0;   // deep water / forest tiles stay solid
+    for (const [c, r] of p.tiles || [[p.c, p.r]]) if (!props.some((q) => q.blocking && q.c === c && q.r === r) && c >= 0 && r >= 0 && c < cols && r < rows && ![T.WATER, T.POND, T.FOREST].includes(tt(c, r))) blocked[at(c, r)] = 0;   // deep water / forest tiles stay solid
   }
   // ---- exits (south = back, north = onward) and entry points
   const ex = exitsOf(areaId), exits = [], rc0 = Math.round(roadC(rows - 1)), rc1 = Math.round(roadC(0)), entries = { s: { c: Math.round(roadC(rows - 3)), r: rows - 3 }, n: { c: Math.round(roadC(3)), r: 3 }, e: { c: cols - 4, r: 21 }, w: { c: 3, r: 21 } };
@@ -108,7 +114,7 @@ export function buildZoneWorld(areaId, sprites, o = {}) {
   const ground = bakeGround(tiles, { dim: ZONE_DIM, col: colG, colb: colbG, seed: zi });
   const tdec = terraceDecals(terraces, tile, sprites, props); for (const [bc, br] of tdec.block) if (bc >= 0 && br >= 0 && bc < cols && br < rows) blocked[at(bc, br)] = 1;   // the cut-outs from the owner's reference are laid on the carved footprint (art/pathcliff.js); the stone is solid
   // a tree/rock removed from under the artwork must not leave an invisible wall behind
-  for (const p of tdec.removed) if (p.blocking && p.c >= 0 && p.r >= 0 && p.c < cols && p.r < rows && ![T.WATER, T.POND, T.FOREST].includes(tt(p.c, p.r)) && !tdec.block.some(([c, r]) => c === p.c && r === p.r) && !props.some((q) => q.blocking && q.c === p.c && q.r === p.r)) blocked[at(p.c, p.r)] = 0;
+  for (const p of tdec.removed) if (p.blocking) for (const [c, r] of p.tiles || [[p.c, p.r]]) if (c >= 0 && r >= 0 && c < cols && r < rows && ![T.WATER, T.POND, T.FOREST].includes(tt(c, r)) && !tdec.block.some(([bc, br]) => bc === c && br === r) && !props.some((q) => q.blocking && q.c === c && q.r === r)) blocked[at(c, r)] = 0;
   // owner 21 Dec: the CLIFF / BANK BOUNDARY is a rule, not a few marked tiles: in a river zone every land tile that touches water and is not part of the path (ROAD / YARD) is a boundary, wherever it is on the map
   // (inside the camera or far outside it).  The picture bubble "no crossing over the cliff, use the path" belongs to these tiles only - never to the path that leads into the water.
   const cliffEdge = new Set(), wetTiles = [T.WATER, T.SHALLOW, T.POND];
