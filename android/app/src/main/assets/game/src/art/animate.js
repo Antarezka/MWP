@@ -1,5 +1,6 @@
 // Animated environment, shared by every map: wind, swaying trees / bushes / grass, moving shadows, flowing water, falling leaves, snow, fog.
 // Everything except a prop's "kick" (lean away from the hero) is a pure function of time, so it costs no per-frame state and survives any frame rate.
+import { sideLit } from "./atmo.js";
 import { TREE_ART } from "./trees.js";
 const TAU = Math.PI * 2;
 const mk = (w, h) => { if (typeof OffscreenCanvas !== "undefined") return new OffscreenCanvas(w, h); const c = document.createElement("canvas"); c.width = w; c.height = h; return c; };
@@ -58,10 +59,10 @@ function cellsOf(img) {
   leafCells.set(img, v); return v;
 }
 function leaves(c, pr, time, shake) {
-  const img = pr.sprite.leaf, m = pr.sprite.tree, k = pr.w / m.w, [bx, by] = m.leaf, f = pr.flip ? -1 : 1, wd = windAt(pr.x, pr.y, time), amp = 1.5 + 1.3 * WIND.k + pr.h * 0.0015;
+  const img = pr.sprite.leaf, lit = sideLit(img, pr.flip), m = pr.sprite.tree, k = pr.w / m.w, [bx, by] = m.leaf, f = pr.flip ? -1 : 1, wd = windAt(pr.x, pr.y, time), amp = 1.5 + 1.3 * WIND.k + pr.h * 0.0015;
   for (const [sx, sy, sw, sh, ph0] of cellsOf(img)) {
     const ph = ph0 + (pr.ph || 0), dx = f * (amp * (0.6 * Math.sin(time * 1.5 + ph) + 0.4 * Math.sin(time * 2.7 + ph * 1.7)) + amp * wd) + shake, dy = amp * 0.4 * Math.sin(time * 1.9 + ph * 0.7);
-    c.drawImage(img, sx, sy, sw, sh, -pr.w / 2 + (bx + sx) * k + dx, -pr.h + (by + sy) * k + dy, sw * k, sh * k);
+    c.drawImage(lit, sx, sy, sw, sh, -pr.w / 2 + (bx + sx) * k + dx, -pr.h + (by + sy) * k + dy, sw * k, sh * k);
   }
 }
 
@@ -69,15 +70,15 @@ function leaves(c, pr, time, shake) {
 export function drawProp(c, pr, time, dt, hero) {
   if (pr.sway === undefined) pr.sway = swayOf(pr.name);
   c.save(); c.translate(pr.x, pr.y); if (pr.flip) c.scale(-1, 1);
-  const sw = pr.sway;
+  const sw = pr.sway, spr = sideLit(pr.sprite, pr.flip);   // key light from the sun's side
   if (pr.sprite.tree) {   // trunk and branches stand still, the leaves breathe
     if (pr.shake > 0) pr.shake = Math.max(0, pr.shake - dt * 1.3); const sk = (pr.shake || 0) * Math.sin(time * 32) * 4;
-    c.drawImage(pr.sprite, -pr.w / 2 + sk * 0.25, -pr.h, pr.w, pr.h); if (pr.sprite.leaf) leaves(c, pr, time, sk);
-  } else if (!sw) c.drawImage(pr.sprite, -pr.w / 2, -pr.h, pr.w, pr.h);
+    c.drawImage(spr, -pr.w / 2 + sk * 0.25, -pr.h, pr.w, pr.h); if (pr.sprite.leaf) leaves(c, pr, time, sk);
+  } else if (!sw) c.drawImage(spr, -pr.w / 2, -pr.h, pr.w, pr.h);
   else {
     let target = 0; if (hero && sw.n <= 5) { const r = pr.w * 0.45 + 26, dx = pr.x - hero.x, dy = pr.y - hero.y; if (Math.abs(dx) < r && Math.abs(dy) < 34) target = clamp(dx / r, -1, 1) * (1 - Math.abs(dx) / r) * 1.6; }
     pr.k = (pr.k || 0) + (target - (pr.k || 0)) * Math.min(1, dt * 9); if (pr.shake > 0) pr.shake = Math.max(0, pr.shake - dt * 1.3);
-    strips(c, pr.sprite, pr.w, pr.h, sw.n, swayFn(pr, time, pr.k, pr.shake || 0));
+    strips(c, spr, pr.w, pr.h, sw.n, swayFn(pr, time, pr.k, pr.shake || 0));
   }
   c.restore();
 }

@@ -111,7 +111,7 @@ export function buildZoneWorld(areaId, sprites, o = {}) {
   const grass = { [T.GRASS]: [lite(col[0]), colb[0], 3], [T.MEADOW]: [lite(col[1]), colb[1], 3], [T.FOREST]: [lite(col[10]), colb[10], 2], [T.BANK]: [lite(col[6]), colb[6], 1] };
   if (/frozen|ashen|heaven/.test(bid)) for (const k in grass) grass[k][2] = 1;
   const colG = col.map((h, i) => (i === T.BANK ? col[T.GRASS] : h)), colbG = colG.map((h) => dark(h, 0.85));   // the bank is raised ground (its wall is hidden from the camera): the same grass as the area above, not a wet-looking sand strip
-  const ground = bakeGround(tiles, { dim: ZONE_DIM, col: colG, colb: colbG, seed: zi });
+  const ground = bakeGround(tiles, { dim: ZONE_DIM, col: colG, colb: colbG, seed: zi, grit: sprites.grit });
   const tdec = terraceDecals(terraces, tile, sprites, props); for (const [bc, br] of tdec.block) if (bc >= 0 && br >= 0 && bc < cols && br < rows) blocked[at(bc, br)] = 1;   // the cut-outs from the owner's reference are laid on the carved footprint (art/pathcliff.js); the stone is solid
   // a tree/rock removed from under the artwork must not leave an invisible wall behind
   for (const p of tdec.removed) if (p.blocking) for (const [c, r] of p.tiles || [[p.c, p.r]]) if (c >= 0 && r >= 0 && c < cols && r < rows && ![T.WATER, T.POND, T.FOREST].includes(tt(c, r)) && !tdec.block.some(([bc, br]) => bc === c && br === r) && !props.some((q) => q.blocking && q.c === c && q.r === r)) blocked[at(c, r)] = 0;

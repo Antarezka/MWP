@@ -7,6 +7,7 @@ import { loadHeroGait, loadServGait, isDefaultLook, gaitModeOf } from "./art/gai
 import { drawHouse, drawFacility, drawConstructionSite, drawCart, drawMarker, facilityFootprint } from "./art/world.js";
 import { minuteOfDay } from "./data/clock.js";
 import * as A from "./art/animate.js";
+import { KEY, fogDensity, groundMist, highHaze, sideLight } from "./art/atmo.js";
 import { drawLiquid } from "./art/liquid.js";
 import { Grinder } from "./combat.js";
 import { Weather } from "./weather.js";
@@ -407,8 +408,10 @@ export class GameEngine {
     c.imageSmoothingQuality = "low"; c.drawImage(w.ground, cam.x, cam.y, vw, vh, cam.x, cam.y, vw, vh); c.imageSmoothingQuality = "high";
     if (w.decals) for (const d of w.decals) if (d.x < cam.x + vw && d.x + d.w > cam.x && d.y < cam.y + vh && d.y + d.h > cam.y) { if (d.flip) { c.save(); c.translate(d.x + d.w, d.y); c.scale(-1, 1); c.drawImage(d.img, 0, 0, d.w, d.h); c.restore(); } else c.drawImage(d.img, d.x, d.y, d.w, d.h); }   // ground decals cut from the owner's reference (path-mouth landform): crisp, under water and entities
     pm?.("ground");
-    const view = { x0: cam.x, y0: cam.y, x1: cam.x + vw, y1: cam.y + vh }, sun = this.sun(), hidden = (pr) => this.isHidden(pr);
+    const view = { x0: cam.x, y0: cam.y, x1: cam.x + vw, y1: cam.y + vh }, sun = this.sun(), hidden = (pr) => this.isHidden(pr), mist = fogDensity(w, this._hour(), this.weather.s);
+    KEY.side = this._hour() < 12 ? -1 : 1;
     this._drawWater(c, w, view, sun); pm?.("water"); A.drawGrass(c, w, this.time, view); pm?.("grass");
+    groundMist(c, view, this.time, w, mist, this.opts?.quality === "low"); pm?.("mist");
     // tile highlight for build mode
     if (this.ghost && w.claim) { const T = w.tile, cl = w.claim; c.save(); c.globalAlpha = 0.22; c.fillStyle = "#f2e08a"; c.fillRect(cl.c0 * T, cl.r0 * T, (cl.c1 - cl.c0 + 1) * T, (cl.r1 - cl.r0 + 1) * T); c.restore(); }
     // soft shadows on the ground: they follow the sun, sway with the canopy and fade at night
@@ -436,11 +439,12 @@ export class GameEngine {
     // markers
     for (const mk of this.markers) { const k = mk.t / 1.0; c.save(); c.globalAlpha = 1 - k; if (mk.spark) c.drawImage(this._sparkle, mk.x - 20, mk.y - 20 - k * 30, 40, 40); else if (mk.plus) { c.strokeStyle = "#fff4cf"; c.lineWidth = 3; c.shadowColor = "#000"; c.shadowBlur = 4; const a = 9 + k * 6; c.beginPath(); c.moveTo(mk.x - a, mk.y); c.lineTo(mk.x + a, mk.y); c.moveTo(mk.x, mk.y - a); c.lineTo(mk.x, mk.y + a); c.stroke(); } else c.drawImage(this._ping, mk.x - 22 - k * 10, mk.y - 22 - k * 6, 44 + k * 20, 44 + k * 12); c.restore(); }
     if (sun.a > 0.05) A.drawBlobs(c, w, this.time, view, { n: 7, rgb: "36,48,92", a: 0.11 * sun.a, speed: 14, rx: 380, ry: 210, seed: 3 });   // drifting cloud shadows
-    pm?.("markers"); A.drawAmbient(c, this.time, view, w.amb); if (w.amb?.fog) A.drawBlobs(c, w, this.time, view, { n: 20, rgb: w.amb.fogRgb || "226,232,238", a: w.amb.fog, speed: 7, rx: 300, ry: 140, seed: 7 }); pm?.("ambient");
+    pm?.("markers"); A.drawAmbient(c, this.time, view, w.amb); if (this.opts?.quality !== "low") highHaze(c, view, this.time, w, mist); pm?.("ambient");
     this.weather.draw(c, view, this.time, w); pm?.("weather");   // wind is a state (animate.WIND); fog / rain / lightning are drawn here (V20-TEST-02)
     // time-of-day tint
     c.setTransform(dpr, 0, 0, dpr, 0, 0); const t = this.tint(); if (t[0] < 250 || t[2] < 250) { c.save(); c.globalCompositeOperation = "multiply"; c.fillStyle = `rgb(${t[0]},${t[1]},${t[2]})`; c.fillRect(0, 0, this.vw, this.vh); c.restore(); }
     if (w.amb?.tone) { const [tr, tg, tb, ta] = w.amb.tone; c.save(); c.fillStyle = `rgba(${tr},${tg},${tb},${ta})`; c.fillRect(0, 0, this.vw, this.vh); c.restore(); }
+    sideLight(c, this.vw, this.vh, sun);
     this.weather.drawScreen(c, this.vw, this.vh); pm?.("tint");
     // vignette
     const g2 = c.createRadialGradient(this.vw / 2, this.vh / 2, Math.min(this.vw, this.vh) * 0.45, this.vw / 2, this.vh / 2, Math.max(this.vw, this.vh) * 0.75); g2.addColorStop(0, "rgba(20,14,28,0)"); g2.addColorStop(1, "rgba(20,14,28,0.32)"); c.fillStyle = g2; c.fillRect(0, 0, this.vw, this.vh); pm?.("vignette");

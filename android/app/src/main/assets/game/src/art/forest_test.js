@@ -125,7 +125,7 @@ export function buildForestTestWorld(sprites, o = {}) {
   const entries = { s: { c: 16, r: rows - 4 }, n: { c: 16, r: 6 }, e: { c: cols - 4, r: 22 }, w: { c: 3, r: 22 } };
   const lilies = []; for (let r = 0; r < rows; r++) for (let c = 0; c < cols; c++) if (tt(c, r) === T.POND && tt(c - 1, r) === T.POND && tt(c, r - 1) === T.POND && rnd() < 0.5) lilies.push({ x: (c + 0.5) * tile, y: (r + 0.5) * tile, r: 10 + rnd() * 6, flower: rnd() < 0.25, ph: rnd() * 6, rot: rnd() * 6 });
   // ---- ground bake + relief overlay (height tint, grove litter, roots, ramps, cliff faces + foot shadows)
-  const col = PAL, colb = col.map((h) => dk(h, 0.85)), ground = bakeGround(tiles, { dim: FOREST_DIM, col, colb, seed: 5 }), g2 = ground.getContext("2d");
+  const col = PAL, colb = col.map((h) => dk(h, 0.85)), ground = bakeGround(tiles, { dim: FOREST_DIM, col, colb, seed: 5, grit: sprites.grit }), g2 = ground.getContext("2d");
   { const tc = createCanvas(cols, rows), tx = tc.getContext("2d"), im = tx.createImageData(cols, rows);   // soft height tint: hollow cool-dark, terrace warm-light, ridge lighter
     for (let i = 0; i < cols * rows; i++) { const e = elev[i], k = i * 4, [R, G, B, A] = e === 0 ? [30, 52, 80, 40] : e === 2 ? [255, 238, 196, 22] : e === 3 ? [255, 246, 220, 40] : [0, 0, 0, 0]; im.data[k] = R; im.data[k + 1] = G; im.data[k + 2] = B; im.data[k + 3] = A; }
     tx.putImageData(im, 0, 0); g2.save(); g2.imageSmoothingEnabled = true; g2.imageSmoothingQuality = "high"; g2.drawImage(tc, 0, 0, W, H); g2.restore(); }

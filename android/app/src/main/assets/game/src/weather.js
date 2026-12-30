@@ -38,7 +38,10 @@ export class Weather {
     const s = this.s, st = this.stats; st.blobs = 0; st.rainStreaks = 0; st.splashes = 0; st.shafts = 0;
     if (s.shade > 0.01) { drawBlobs(c, world, time, view, { n: 30, rgb: "6,24,30", a: 0.46 * s.shade, speed: 5, rx: 250, ry: 330, seed: 21, wob: 20 }); st.blobs += 30; }   // canopy shadow patches
     if (s.mist > 0.01) { drawBlobs(c, world, time, view, { n: 30, rgb: "150,196,184", a: 0.2 * s.mist, speed: 5, rx: 310, ry: 170, seed: 23 }); st.blobs += 30; }   // teal haze in the shade
-    if (s.light > 0.01) this._shafts(c, view, time, s.light, world);
+    // volumetric light: outdoors only, daylight only, and only when the weather lets the sun through
+    const h = this.e._hour(), day = Math.max(0, Math.min(1, (h - 6) / 1.5, (17.8 - h) / 1.5)), fair = Math.max(0, 1 - 2 * s.rain - 2.5 * s.fogRain);
+    const beam = world.indoor ? 0 : Math.max(s.light, 0.8 * day) * fair;
+    if (beam > 0.01) { const x = this.e.sun().shx; this._shafts(c, view, time, beam, world, (x > 0 ? 1 : -1) * Math.max(0.18, Math.abs(x) * 0.75), s.light > 0.01 ? 2 : 1); }
     if (s.fogDawn > 0.01) {
       drawBlobs(c, world, time, view, { n: 46, rgb: "255,232,206", a: 0.3 * s.fogDawn, speed: 4, rx: 340, ry: 150, seed: 11 });
       const rv = world.test?.river; if (rv) drawBlobs(c, world, time, view, { n: 22, rgb: "255,240,224", a: 0.38 * s.fogDawn, speed: 3, rx: 280, ry: 70, seed: 13, place: (x, i, sy) => rv(x / world.tile) * world.tile + Math.sin(time * 0.2 + i * 1.7) * 26 - 10 });   // mist lies on the river
@@ -53,13 +56,13 @@ export class Weather {
     x.globalCompositeOperation = "destination-in"; g = x.createLinearGradient(0, 0, 0, H); g.addColorStop(0, "rgba(0,0,0,0)"); g.addColorStop(0.22, "rgba(0,0,0,1)"); g.addColorStop(0.7, "rgba(0,0,0,.85)"); g.addColorStop(1, "rgba(0,0,0,0)"); x.fillStyle = g; x.fillRect(0, 0, W, H); return (this._ss = cv);
   }
   /** god rays: world-anchored streaks (a hash grid, ~1-2 per 560 px cell) tilted ~18 deg, drifting slowly and breathing; additive so they glow in the teal shade */
-  _shafts(c, view, time, k, world) {
+  _shafts(c, view, time, k, world, tilt = -0.32, per = 2) {
     const spr = this._shaftSprite(), CELL = 560, c0 = Math.floor((view.x0 - 500) / CELL), c1 = Math.floor(view.x1 / CELL), r0 = Math.floor((view.y0 - 700) / CELL), r1 = Math.floor(view.y1 / CELL); let n = 0;
     c.save(); c.globalCompositeOperation = "lighter";
-    for (let cj = r0; cj <= r1; cj++) for (let ci = c0; ci <= c1; ci++) for (let q = 0; q < 2; q++) {
+    for (let cj = r0; cj <= r1; cj++) for (let ci = c0; ci <= c1; ci++) for (let q = 0; q < per; q++) {
       const h1 = hh(ci * 7 + q, cj * 13 + 1), h2 = hh(ci * 5 + q, cj * 11 + 2), h3 = hh(ci * 3 + q, cj * 17 + 3); if (h1 > 0.78) continue;
       const L = 520 + 460 * h2, Wd = 110 + 150 * h3, x = (ci + h1 * 1.2) * CELL + ((time * (5 + 6 * h2) + h3 * 400) % 320) - 160, y = (cj + h2) * CELL, a = (0.11 + 0.16 * h3) * k * (0.65 + 0.35 * Math.sin(time * 0.23 + ci * 2.1 + cj * 3.7 + q * 1.3));
-      c.globalAlpha = a; c.save(); c.translate(x, y); c.rotate(-0.32); c.drawImage(spr, -Wd / 2, 0, Wd, L); c.restore(); n++;
+      c.globalAlpha = a; c.save(); c.translate(x, y); c.rotate(tilt); c.drawImage(spr, -Wd / 2, 0, Wd, L); c.restore(); n++;
     }
     c.restore(); this.stats.shafts = n;
   }

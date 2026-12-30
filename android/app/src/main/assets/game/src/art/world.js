@@ -93,6 +93,15 @@ export function bakeGround(tiles, o = {}) {
     }
   }
   gx.globalAlpha = 1;
+  if (o.grit) {   // procedural grit (PixelLab prompt picture, neutral grey): sand grain, pebbles, hairline cracks - baked once; faint on grass, clear on bare soil, sand and paths
+    const layer = (g2) => { const pat = g2.createPattern(o.grit, "repeat"); g2.fillStyle = pat; g2.globalAlpha = 1; g2.fillRect(0, 0, W, H); g2.save(); g2.globalAlpha = 0.4; g2.rotate(Math.PI / 2); g2.scale(1.73, 1.73); g2.fillStyle = pat; g2.fillRect(0, -W / 1.73, H / 1.73, W / 1.73); g2.restore(); };
+    const tex = createCanvas(W, H), tx = tex.getContext("2d"); layer(tx);
+    gx.save(); gx.globalCompositeOperation = "soft-light"; gx.globalAlpha = 0.17; gx.drawImage(tex, 0, 0);
+    const small = createCanvas(cols, rows), sx = small.getContext("2d"); sx.fillStyle = "#000";   // bare ground gets more
+    for (let r = 0; r < rows; r++) for (let c = 0; c < cols; c++) { const t = tiles[r * cols + c]; if (t !== T.GRASS && t !== T.MEADOW && t !== T.FOREST && t !== T.BANK) sx.fillRect(c, r, 1, 1); }
+    tx.globalAlpha = 1; tx.globalCompositeOperation = "destination-in"; tx.imageSmoothingEnabled = true; tx.drawImage(small, 0, 0, W, H);
+    gx.globalAlpha = 0.36; gx.drawImage(tex, 0, 0); gx.restore();
+  }
   // pond/river shimmer base lines and darker depth in the middle of the river
   if (o.riverFn) { gx.globalAlpha = 0.18; gx.strokeStyle = "#102c3a"; gx.lineWidth = 26; gx.lineCap = "round"; gx.beginPath();
     for (let c = 0; c <= cols; c += 0.5) { const x = c * tile, y = o.riverFn(c) * tile; c === 0 ? gx.moveTo(x, y) : gx.lineTo(x, y); } gx.stroke(); gx.globalAlpha = 1; }
@@ -158,7 +167,7 @@ export function buildHomeWorld(sprites, seed = 1337) {
   const exits = [{ id: "south", side: "s", to: "village", label: "Village", c0: 9, r0: rows - 1, c1: 18, r1: rows - 1 }];
   for (const e of exits) for (let r = e.r0; r <= e.r1; r++) for (let c = e.c0; c <= e.c1; c++) blocked[at(c, r)] = 0;
   const fishSpots = []; for (let c = 3; c < cols - 3; c += 3) fishSpots.push({ c, r: Math.round(riverCentre(c) + 1.5) });
-  const ground = bakeGround(tiles, { riverFn: riverCentre });
+  const ground = bakeGround(tiles, { riverFn: riverCentre, grit: sprites.grit });
   // animated-environment data (see art/animate.js): lily pads on the pond, grass tufts per terrain, falling leaves
   const lilies = [[-0.9, -0.5, 13, 0], [0.7, 0.5, 15, 1], [-0.3, 0.9, 11, 0], [1.1, -0.6, 12, 0], [0.1, -0.1, 14, 0], [-1.2, 0.3, 10, 0]].map(([dx, dy, r, fl], i) => ({ x: (21.5 + dx * 0.9) * tile, y: (30 + dy * 0.8) * tile, r, flower: !!fl && i === 1, ph: i * 1.7, rot: i * 0.9 }));
   const lite = (h) => { const [r, g, b] = rgb(h); const m = (v) => Math.min(255, Math.round(v + (255 - v) * 0.22)); return `rgb(${m(r)},${m(g)},${m(b)})`; };
