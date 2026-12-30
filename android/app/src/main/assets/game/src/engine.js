@@ -7,6 +7,7 @@ import { loadHeroGait, loadServGait, isDefaultLook, gaitModeOf } from "./art/gai
 import { drawHouse, drawFacility, drawConstructionSite, drawCart, drawMarker, facilityFootprint } from "./art/world.js";
 import { minuteOfDay } from "./data/clock.js";
 import * as A from "./art/animate.js";
+import { applyAces } from "./art/tone.js";
 import { KEY, fogDensity, groundMist, highHaze, sideLight, rockLit } from "./art/atmo.js";
 import { drawLiquid } from "./art/liquid.js";
 import { Grinder } from "./combat.js";
@@ -94,6 +95,7 @@ export class GameEngine {
   resize() {
     const r = this.cv.getBoundingClientRect(), dpr = Math.min(this.opts?.dprCap || 2.5, this._autoCap || 99, window.devicePixelRatio || 1); this.vw = r.width || 390; this.vh = r.height || 780; this.dpr = dpr;
     this.cv.width = Math.round(this.vw * dpr); this.cv.height = Math.round(this.vh * dpr); this.zoom = Math.max(0.8, this.vw / 460);
+    applyAces(this.cv, this.opts?.aces !== false);
   }
   screenToWorld(sx, sy) { return { x: this.cam.x + sx / this.zoom, y: this.cam.y + sy / this.zoom }; }
 

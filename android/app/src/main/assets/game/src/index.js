@@ -17,12 +17,12 @@ import { LOOKS, LOOK_ZONE_LABELS, BODIES, EXPRESSION_LIST, EYE_SHAPE_LIST, SKINS
 
 const OPT_KEY = "mp-game-opts";
 const QUALITY = { high: { dprCap: 2.5, sheetScale: 0.8 }, medium: { dprCap: 1.75, sheetScale: 0.6 }, low: { dprCap: 1.25, sheetScale: 0.45 } };
-const DEFAULT_OPTS = { quality: "high", fps: 60, showFps: false, music: 55, sfx: 80, beatOffset: 0 };
+const DEFAULT_OPTS = { quality: "high", fps: 60, showFps: false, aces: true, music: 55, sfx: 80, beatOffset: 0 };
 const ANIMALS = ["sheep", "bunny", "chick", "cat", "bear"];
 const TIPS = ["The fluffy ones are fetching water…", "Sweeping fallen autumn leaves…", "Counting the stones in the river…", "Waking the little merchant's pony…", "Brewing a very small pot of tea…", "Tying the last knot on the fence…"];
 
 function loadOpts(storage) { try { return { ...DEFAULT_OPTS, ...JSON.parse(storage.getItem(OPT_KEY) || "{}") }; } catch { return { ...DEFAULT_OPTS }; } }
-const q = (o) => ({ ...QUALITY[o.quality] || QUALITY.high, fps: o.fps, showFps: o.showFps });
+const q = (o) => ({ ...QUALITY[o.quality] || QUALITY.high, quality: o.quality, fps: o.fps, showFps: o.showFps, aces: o.aces });
 /** The menu's paper frame (frame.webp 941x1672) as 8 pieces so it can grow without distortion: rows 546-547 (plain border between logo and plates) are stretched down by gy,
  *  columns 720-721 (plain top border, transparent window) are stretched right by gx; everything else keeps its size and is moved. 3-unit overlaps hide the seams. */
 function framePieces(src) {
@@ -171,7 +171,7 @@ export function mountGame(host, { identity, storage = window.localStorage, base 
     const range = (key, onchange) => h("input", { type: "range", class: "gs-range", min: 0, max: 100, value: opts[key], oninput: (e) => { opts[key] = +e.target.value; saveOpts(); onchange?.(); } });
     const row = (t, s, c) => h("div", { class: "gs-row" }, h("div", null, h("b", null, t), s ? h("small", null, s) : null), c);
     const el = h("div", { class: "gs" }, h("div", { class: "gs-head" }, h("button", { class: "gs-back", onclick: () => goBack() }, "‹"), h("h2", null, "OPTIONS")),
-      h("div", { class: "gs-body" }, h("div", { class: "gs-sec" }, "GRAPHICS"), row("Quality", "Sharpness of the world and sprites", seg("quality", [["low", "Low"], ["medium", "Med"], ["high", "High"]])), row("Show FPS", "Frame counter in game", tog("showFps")),
+      h("div", { class: "gs-body" }, h("div", { class: "gs-sec" }, "GRAPHICS"), row("Quality", "Sharpness of the world and sprites", seg("quality", [["low", "Low"], ["medium", "Med"], ["high", "High"]])), row("Filmic tone", "ACES colour grading over the world", tog("aces")), row("Show FPS", "Frame counter in game", tog("showFps")),
         h("div", { class: "gs-sec" }, "PERFORMANCE"), row("Frame limit", "30 saves battery on older phones", seg("fps", [[30, "30"], [60, "60"]])),
         h("div", { class: "gs-sec" }, "AUDIO"), row("Music", "Game music only", range("music")), row("Effects", null, range("sfx", () => audio.tap())), row("Beat timing", "Shift the rhythm event if taps feel early or late (ms)", seg("beatOffset", [[-100, "−100"], [-50, "−50"], [0, "0"], [50, "+50"], [100, "+100"]])),
         h("p", { class: "gc-note" }, "These settings only affect Game Mode. Graphics changes apply when you return to the world.")));
