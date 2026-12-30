@@ -394,10 +394,22 @@ export class GameEngine {
    *  is in the picture, the sunk part can never reflect. */
   _reflectAll(W, view) {
     const w = this.world, p = this.player;
+    // Everything that stands in the world is mirrored by itself (owner 30 Dec): placing it near water is all it takes.  What stands on land is flipped about its own foot (any height);
+    // what stands IN the water keeps the probe picture, cut at its waterline.
+    const still = (img, x, foot, iw, ih, flip = false) => { if (img && W.mirrorSees(x, foot, iw, ih, view)) W.mirror((c) => { c.translate(x, foot); if (flip) c.scale(-1, 1); c.drawImage(W.faded(img), -iw / 2, -ih, iw, ih); }, foot); };
     for (const pr of w.props) {
-      if (pr.h < 12 || pr.x < view.x0 - 100 || pr.x > view.x1 + 100 || pr.y < view.y0 - 300 || pr.y > view.y1 + 20) continue; if (pr.node && this.isHidden(pr)) continue;
-      const s = W.strengthAt(pr.x, pr.y), sub = W.sub.get(pr) || 0; if (s > 0.03) W.above((sc) => A.drawProp(sc, pr, this.time, 0, p), pr.x, pr.y, pr.w, pr.h, sub > 0 ? pr.y - sub - W.rise * 0.8 : null);
+      if (pr.h < 12 || pr.x + pr.w / 2 < view.x0 || pr.x - pr.w / 2 > view.x1 || pr.y < view.y0 - 420 || pr.y - pr.h > view.y1) continue; if (pr.node && this.isHidden(pr)) continue;
+      const sub = W.sub.get(pr) || 0;
+      if (sub > 0) { if (W.strengthAt(pr.x, pr.y) > 0.03) W.above((sc) => A.drawProp(sc, pr, this.time, 0, p), pr.x, pr.y, pr.w, pr.h, pr.y - sub - W.rise * 0.8); }
+      else still(pr.sprite, pr.x, pr.y, pr.w, pr.h, pr.flip);
     }
+    if (w.home) {
+      const hs = this._houseSprite; still(hs.canvas, w.home.x, w.home.y + 10, hs.w, hs.h);
+      for (const f of this.eco.facilities()) { const r = this.facRect(f), sp = r && this.facSprite(f); if (sp) still(sp.canvas, r.x + r.w / 2, r.y + r.h, r.w, r.h); }
+      if (this.eco.merchant().present) still(this._cart.canvas, 17.5 * w.tile, 26.4 * w.tile + 14, this._cart.w, this._cart.h);
+    }
+    for (const n of w.npcs || []) if (n.x != null && W.mirrorSees(n.x, n.y, 110, CHAR_H * 1.3, view)) W.mirror((c) => { c.globalAlpha = 0.85; this.drawNpc(c, n, true); }, n.y);
+    this.grind.mirrorables?.(W, view);
     if (p.y > view.y0 - 300 && p.y < view.y1 + 20) { const s = W.strengthAt(p.x, p.y), k = W.hero.k; if (s > 0.03) W.aboveHero((sc) => this.drawPlayer(sc, true), p.x, p.y, 80, 150, k > 0 ? p.y - k - W.rise * 0.8 : null); }
     if (this.critters) for (const q of this.critters.reflectables(this.time)) { const s = W.strengthAt(q.x, q.y); if (s > 0.15) W.above(q.draw, q.x, q.y, q.w, q.h, null); }
   }
@@ -422,7 +434,7 @@ export class GameEngine {
     this.grind.drawTelegraphs?.(c); pm?.("telegraph"); this.grind.drawMobShadows?.(c); pm?.("mobShadows");   // red hit area of the monster that is about to strike (ground layer)
     // entity list (y-sorted)
     const list = [], pad = 120, x0 = cam.x - pad, x1 = cam.x + vw + pad, y0 = cam.y - pad, y1 = cam.y + vh + pad + 160;
-    for (const pr of w.props) { if (pr.x < x0 || pr.x > x1 || pr.y < y0 || pr.y > y1 + 120) continue; if (pr.node && this.isHidden(pr)) continue; list.push({ y: pr.y, f: () => { const oa = occAlpha(pr, this.player, this.dt || 0.016, this.time), sub = this._waterOn ? this.water.sub.get(pr) : 0;
+    for (const pr of w.props) { if (pr.x + pr.w / 2 < x0 || pr.x - pr.w / 2 > x1 || pr.y < y0 || pr.y - pr.h > y1) continue; if (pr.node && this.isHidden(pr)) continue; list.push({ y: pr.y, f: () => { const oa = occAlpha(pr, this.player, this.dt || 0.016, this.time), sub = this._waterOn ? this.water.sub.get(pr) : 0;
           // a rock standing in the water fades THROUGH the same waterline routine (cut at the surface, thin sunken ghost, rings) - drawing it whole at alpha showed its sunken body as an extra dark shadow (owner 19 Dec)
           if (sub) { c.save(); if (oa < 1) c.globalAlpha *= oa; this.water.drawSubmerged(c, (sc) => A.drawProp(sc, pr, this.time, this.dt || 0.016, this.player), pr.x, pr.y, sub, pr.w, pr.h, this.time, { ring: { n: 3, rx0: pr.w * 0.34, spread: 18, rate: 0.3, a: 0.5 }, wob: 0.7, ghost: 0.16 }); c.restore(); }
           else if (oa < 1) drawFaded(c, pr, oa, this.time, this.dt || 0.016, this.player); else A.drawProp(c, pr, this.time, this.dt || 0.016, this.player); c.save(); c.translate(pr.x, pr.y); if (this.selected === pr) { c.globalAlpha = 0.5; c.strokeStyle = "#fff4cf"; c.lineWidth = 3; c.beginPath(); c.ellipse(0, -4, pr.w * 0.4, 9, 0, 0, 6.3); c.stroke(); } c.restore(); } }); }
@@ -507,11 +519,11 @@ export class GameEngine {
   _placeNpcs(w) {
     const T = w.tile; for (const n of w.npcs || []) { if (n.x != null) continue; let best = null; for (let d = 0; d < 9 && !best; d++) for (let dc = -d; dc <= d && !best; dc++) for (let dr = -d; dr <= d && !best; dr++) { if (Math.max(Math.abs(dc), Math.abs(dr)) !== d) continue; const c = n.c + dc, r = n.r + dr; if (this.walkable(c, r)) best = { x: (c + 0.5) * T, y: (r + 0.5) * T }; } if (best) { n.x = best.x; n.y = best.y; } }
   }
-  drawNpc(c, n) {
+  drawNpc(c, n, bare = false) {
     const key = n.id; if (!this._npcCell.has(key)) { if (!this.kit.has(n.model)) return; this._npcCell.set(key, this.kit.render({ model: n.model, colors: n.colors || {}, face: n.face }, n.view || "S")); }
     const cell = this._npcCell.get(key), sc = CHAR_H / (cell.height * 236 / 300), dw = cell.width * sc, dh = cell.height * sc, T = this.time;
-    c.save(); c.fillStyle = "rgba(30,24,40,0.3)"; c.beginPath(); c.ellipse(n.x, n.y, 22, 8, 0, 0, 6.3); c.fill(); c.translate(n.x, n.y - dh * 0.973); drawBreathing(c, cell, 0, 0, cell.width, cell.height, -dw / 2, 0, dw, dh, this.kit.hipRow(n.model) / cell.height, T + n.x * 0.01, 1); c.restore();
-    this.ui.drawNpcLabel?.(c, n.x, n.y - CHAR_H - 14, n.name);
+    c.save(); if (!bare) { c.fillStyle = "rgba(30,24,40,0.3)"; c.beginPath(); c.ellipse(n.x, n.y, 22, 8, 0, 0, 6.3); c.fill(); } c.translate(n.x, n.y - dh * 0.973); drawBreathing(c, cell, 0, 0, cell.width, cell.height, -dw / 2, 0, dw, dh, this.kit.hipRow(n.model) / cell.height, T + n.x * 0.01, 1); c.restore();
+    if (!bare) this.ui.drawNpcLabel?.(c, n.x, n.y - CHAR_H - 14, n.name);
   }
 
   // ------------------------------------------------------------ areas (fade out -> load -> fade in)

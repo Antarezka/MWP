@@ -462,6 +462,16 @@ export class Grinder {
       m.cm = (m.cm || 0) + ((hide ? 1 : 0) - (m.cm || 0)) * Math.min(1, dt * (hide ? 0.9 : 3));
     }
   }
+  /** every monster's picture for the water's mirror (no rings, shadows or state changes): on land flipped about its feet, wading ones about the waterline */
+  mirrorables(W, view) {
+    const e = this.e, T = e.time;
+    for (const m of this.mobs) {
+      const spr = monsterSprite(m.sp); if (!spr) continue; const sz = sizeOf(m.sp), wade = m.wd > 1.2 ? m.wd : 0, foot = m.y - wade;
+      if (!W.mirrorSees(m.x, foot, sz * 1.6, sz * 1.3, view)) continue;
+      const st = { x: m.x, y: m.y, face: m.face, dir: m.dir ?? 0, ag: this._ag(m), t: m.t, id: m.id, mv: m.mv, swing: -1, wind: -1, hit: 0, flash: 0, born: m.born, dead: 0, art: m.sp.art, tier: m.sp.tier, ds: 1, sh: 1, h: sz };
+      W.mirror((c) => { c.globalAlpha = 0.85 * Math.min(1, m.born ?? 1); if (wade) { c.beginPath(); c.rect(m.x - sz * 2, foot - sz * 3, sz * 4, sz * 3); c.clip(); } drawMonster(c, spr, st); }, foot);
+    }
+  }
   /** ground shadows of every calm visible monster, drawn before any body so no shadow ever lies over another monster; spawning / dying monsters keep their own shadow */
   drawMobShadows(c) {
     const e = this.e, z = e.zoom || 1, pd = 170, x0 = e.cam.x - pd, x1 = e.cam.x + e.vw / z + pd, y0 = e.cam.y - pd, y1 = e.cam.y + e.vh / z + pd + 120;
