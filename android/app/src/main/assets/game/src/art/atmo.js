@@ -63,12 +63,12 @@ export function sideLight(c, vw, vh, sun) {
 const LIT = new WeakMap();
 /** the picture with its key side warmed and its far side shaded (inside its own alpha); `flip` = the caller draws it mirrored */
 export function sideLit(img, flip) {
-  if (!img || !img.width) return img; const side = flip ? -KEY.side : KEY.side; let m = LIT.get(img); if (m && m.side === side) return m.cv;
-  const cv = m ? m.cv : createCanvas(img.width, img.height), x = cv.getContext("2d"), W = cv.width; x.globalCompositeOperation = "source-over"; x.clearRect(0, 0, W, cv.height); x.drawImage(img, 0, 0);
+  if (!img || !img.width) return img; const side = flip ? -KEY.side : KEY.side; let m = LIT.get(img); if (!m) LIT.set(img, m = new Map());
+  let cv = m.get(side); if (cv) return cv;   // one copy per side: mirrored and unmirrored props of a species must not overwrite each other
+  cv = createCanvas(img.width, img.height); const x = cv.getContext("2d"), W = cv.width; x.drawImage(img, 0, 0);
   const g = x.createLinearGradient(side < 0 ? 0 : W, 0, side < 0 ? W : 0, cv.height * 0.18);
   g.addColorStop(0, "rgba(255,216,140,0.20)"); g.addColorStop(0.45, "rgba(255,216,140,0)"); g.addColorStop(0.55, "rgba(20,14,48,0)"); g.addColorStop(1, "rgba(20,14,48,0.30)");
-  x.globalCompositeOperation = "source-atop"; x.fillStyle = g; x.fillRect(0, 0, W, cv.height);
-  if (m) m.side = side; else LIT.set(img, { side, cv }); return cv;
+  x.globalCompositeOperation = "source-atop"; x.fillStyle = g; x.fillRect(0, 0, W, cv.height); m.set(side, cv); return cv;
 }
 
 // ------------------------------------------------------------------ cliff connector pieces (owner 30 Dec): noise, normal map, roughness, ambient occlusion

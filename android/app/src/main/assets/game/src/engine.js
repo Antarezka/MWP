@@ -1,6 +1,6 @@
 // Game-mode engine: Canvas 2D top-down (slightly tilted) renderer, tap-only control, A* movement, gather / build / merchant interaction.
 // Dependency-free. The economy rules live in data/economy.js — this file only drives the world and asks the economy for outcomes.
-import { occAlpha, drawFaded } from "./occlude.js";
+import { Fader, drawGhost } from "./occlude.js";
 import { drawGuanghuan, guanghuanTier, loadGuanghuan } from "./art/guanghuan.js";
 import { buildSheet, drawBreathing } from "./art/anim.js";
 import { loadHeroGait, loadServGait, isDefaultLook, gaitModeOf } from "./art/gait.js";
@@ -434,10 +434,11 @@ export class GameEngine {
     this.grind.drawTelegraphs?.(c); pm?.("telegraph"); this.grind.drawMobShadows?.(c); pm?.("mobShadows");   // red hit area of the monster that is about to strike (ground layer)
     // entity list (y-sorted)
     const list = [], pad = 120, x0 = cam.x - pad, x1 = cam.x + vw + pad, y0 = cam.y - pad, y1 = cam.y + vh + pad + 160;
-    for (const pr of w.props) { if (pr.x + pr.w / 2 < x0 || pr.x - pr.w / 2 > x1 || pr.y < y0 || pr.y - pr.h > y1) continue; if (pr.node && this.isHidden(pr)) continue; list.push({ y: pr.y, f: () => { const oa = occAlpha(pr, this.player, this.dt || 0.016, this.time), sub = this._waterOn ? this.water.sub.get(pr) : 0;
+    (this.fader ||= new Fader()).update(w, this.player, this.dt || 0.016, hidden);
+    for (const pr of w.props) { if (pr.x + pr.w / 2 < x0 || pr.x - pr.w / 2 > x1 || pr.y < y0 || pr.y - pr.h > y1) continue; if (pr.node && this.isHidden(pr)) continue; list.push({ y: pr.y, f: () => { const oa = pr._oa ?? 1, sub = this._waterOn ? this.water.sub.get(pr) : 0;
           // a rock standing in the water fades THROUGH the same waterline routine (cut at the surface, thin sunken ghost, rings) - drawing it whole at alpha showed its sunken body as an extra dark shadow (owner 19 Dec)
           if (sub) { c.save(); if (oa < 1) c.globalAlpha *= oa; this.water.drawSubmerged(c, (sc) => A.drawProp(sc, pr, this.time, this.dt || 0.016, this.player), pr.x, pr.y, sub, pr.w, pr.h, this.time, { ring: { n: 3, rx0: pr.w * 0.34, spread: 18, rate: 0.3, a: 0.5 }, wob: 0.7, ghost: 0.16 }); c.restore(); }
-          else if (oa < 1) drawFaded(c, pr, oa, this.time, this.dt || 0.016, this.player); else A.drawProp(c, pr, this.time, this.dt || 0.016, this.player); c.save(); c.translate(pr.x, pr.y); if (this.selected === pr) { c.globalAlpha = 0.5; c.strokeStyle = "#fff4cf"; c.lineWidth = 3; c.beginPath(); c.ellipse(0, -4, pr.w * 0.4, 9, 0, 0, 6.3); c.stroke(); } c.restore(); } }); }
+          else if (oa < 1) drawGhost(c, pr, oa); else A.drawProp(c, pr, this.time, this.dt || 0.016, this.player); c.save(); c.translate(pr.x, pr.y); if (this.selected === pr) { c.globalAlpha = 0.5; c.strokeStyle = "#fff4cf"; c.lineWidth = 3; c.beginPath(); c.ellipse(0, -4, pr.w * 0.4, 9, 0, 0, 6.3); c.stroke(); } c.restore(); } }); }
     const hs = this._houseSprite; if (w.home) list.push({ y: w.home.y, f: () => c.drawImage(hs.canvas, w.home.x - hs.w / 2, w.home.y - hs.h + 10) });
     if (w.home) for (const f of this.eco.facilities()) { const r = this.facRect(f); if (!r) continue; const spr = this.facSprite(f); list.push({ y: r.by, f: () => { c.drawImage(spr.canvas, r.x, r.y, r.w, r.h); if (f.status === "ready" && (Object.keys(f.buffer || {}).length || f.process?.done)) c.drawImage(this._sparkle, r.cx - 16, r.y - 12, 32, 32); } }); }
     // merchant cart + npc

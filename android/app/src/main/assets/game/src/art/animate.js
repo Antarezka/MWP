@@ -50,19 +50,13 @@ function swayFn(pr, time, kick = 0, shake = 0) {
   return (t) => f * A * (lean * Math.pow(t, 1.7) + rr * Math.sin(time * rf + ph + t * 5) * Math.pow(t, 2.5) + 1.6 * kick * Math.pow(t, 1.3) + 0.9 * shake * Math.sin(time * 32) * t * t);
 }
 
-/** gentle breeze in the leaves of the owner's trees: the leaves layer is drawn again in small cells, each drifting a few units on its own beat over the still tree */
-const leafCells = new WeakMap();
-function cellsOf(img) {
-  let v = leafCells.get(img); if (v) return v; const nx = 4, ny = 5, cw = img.width / nx, ch = img.height / ny, small = mk(nx * 8, ny * 8), x = small.getContext("2d", { willReadFrequently: true });
-  x.drawImage(img, 0, 0, nx * 8, ny * 8); const d = x.getImageData(0, 0, nx * 8, ny * 8).data; v = [];
-  for (let j = 0; j < ny; j++) for (let i = 0; i < nx; i++) { let full = false; for (let yy = j * 8; yy < (j + 1) * 8 && !full; yy++) for (let xx = i * 8; xx < (i + 1) * 8; xx++) if (d[(yy * nx * 8 + xx) * 4 + 3] > 40) { full = true; break; } if (full) v.push([i * cw, j * ch, Math.min(cw + 1, img.width - i * cw), Math.min(ch + 1, img.height - j * ch), i * 1.9 + j * 1.3]); }
-  leafCells.set(img, v); return v;
-}
+/** gentle breeze in the leaves of the owner's trees: the leaves layer is drawn again over the still tree in three bands, the top one drifting most (four draws a tree) */
 function leaves(c, pr, time, shake) {
   const img = pr.sprite.leaf, lit = sideLit(img, pr.flip), m = pr.sprite.tree, k = pr.w / m.w, [bx, by] = m.leaf, f = pr.flip ? -1 : 1, wd = windAt(pr.x, pr.y, time), amp = 1.5 + 1.3 * WIND.k + pr.h * 0.0015;
-  for (const [sx, sy, sw, sh, ph0] of cellsOf(img)) {
-    const ph = ph0 + (pr.ph || 0), dx = f * (amp * (0.6 * Math.sin(time * 1.5 + ph) + 0.4 * Math.sin(time * 2.7 + ph * 1.7)) + amp * wd) + shake, dy = amp * 0.4 * Math.sin(time * 1.9 + ph * 0.7);
-    c.drawImage(lit, sx, sy, sw, sh, -pr.w / 2 + (bx + sx) * k + dx, -pr.h + (by + sy) * k + dy, sw * k, sh * k);
+  const iw = img.width, ih = img.height, sh = ih / 3;
+  for (let i = 0; i < 3; i++) {
+    const near = 1 - i * 0.3, ph = (pr.ph || 0) * 6.28 + i * 1.1, dx = f * amp * near * (0.6 * Math.sin(time * 1.5 + ph) + 0.4 * Math.sin(time * 2.7 + ph * 1.7) + wd) + shake, dy = amp * 0.35 * near * Math.sin(time * 1.9 + ph * 0.7);
+    c.drawImage(lit, 0, i * sh, iw, i === 2 ? ih - 2 * sh : sh + 1, -pr.w / 2 + bx * k + dx, -pr.h + (by + i * sh) * k + dy, iw * k, (i === 2 ? ih - 2 * sh : sh + 1) * k);
   }
 }
 
