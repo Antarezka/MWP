@@ -89,6 +89,7 @@ const SKFX = {
 const REACH = 54, MOB_SWING = 1.7;
 const reachOf = (sp) => ART[sp.art]?.reach || REACH;   // wide bodies are struck from farther out
 // Tunable defaults (RQ — not canon; V15/V19 define no Dash): shared by all dash inputs (Approach button, Retreat button, manual "+" destination)
+const KNOCKDOWN = 0.18;   // share of max HP taken by ONE blow that floors the hero (a Deadly blow always does)
 const DASH = { cd: 3, qi: 6, dur: 0.16, stopAt: REACH * 0.8, retreat: 150, maxMove: 300, maxRange: 360, minMove: 24 }, ATK_WEAVE = 0.5;   // ATK button: allowed once the auto swing timer is below this fraction of the swing interval
 export class Grinder {
   constructor(engine) {
@@ -162,6 +163,7 @@ export class Grinder {
     this._at = (this._at || 0) + dt; if (this._at >= 0.4) { this._acd ||= {}; tickAuto(this.eco, this._acd, this._at, (k, r) => this._autoUsed(k, r)); this._at = 0; }
     if (autoRec(this.eco).stopFull && this.eco.bagUsed() >= this.eco.state.bag.slots) { this.setOn(false); this.e.ui.toast?.("Bag is full — Auto stopped."); return; }
     this._mobsTick(dt);
+    if (p.down) return;   // floored: no walking, no attacks until the player taps her up
     // resting
     if (this.status === "rest") {
       p.moving = false; p.path = []; h.hp = Math.min(st.maxHp, h.hp + st.maxHp * 0.05 * dt);
@@ -213,7 +215,7 @@ export class Grinder {
   /** a monster's attack: wind-up (the red hit area appears where the blow will land) -> the blow lands only if the player is still inside it.  start = may a new wind-up begin (only while in reach).  true = the hero fainted */
   _tgStep(m, dt, start) {
     const p = this.e.player, h = this.hero, st = this.st;
-    if (m.fear > 0) { m.atkT = Math.max(m.atkT, 0.4); m.tg = null; return false; }   // a cowed monster does not strike back
+    if (m.fear > 0 || p.down) { m.atkT = Math.max(m.atkT, 0.4); m.tg = null; return false; }   // a cowed monster does not strike back, and a floored hero is not struck again
     if (!m.tg && start && m.atkT <= 0) m.tg = makeTg(m, p.x, p.y, ART[m.sp.art]?.kind, hitBody(m.sp));
     if (!m.tg) return false; m.tg.t += dt; if (m.tg.t < m.tg.dur) return false;
     const z = m.tg; m.tg = null; m.atkT = Math.max(0.3, MOB_SWING * (m.prov > 0 ? 0.8 : 1) - z.dur); m.swingAt = this.e.time;
@@ -221,7 +223,9 @@ export class Grinder {
     const r = mobStrike(m, st, { outgoing: m.prov > 0 ? 35 : 0, defMod: this.heroDd > 0 ? -PRS.foe.defDown * 100 : 0 });
     if (!r.hit) { this.fx.push({ x: p.x, y: p.y - 130, t: 0, txt: "Miss", col: "#bfe3d0" }); return false; }
     const dmg = r.total; h.hp -= dmg; p.hurtAt = this.e.time; this.e.kick?.(Math.min(6, 2 + 8 * dmg / st.maxHp)); this.fx.push({ x: p.x, y: p.y - 130, t: 0, txt: "-" + dmg, col: "#ff9a8a" });
-    if (h.hp <= 0) { this._faint(); return true; } return false;
+    if (h.hp <= 0) { this._faint(); return true; }
+    if (dmg >= st.maxHp * KNOCKDOWN || r.deadly > 0) this.e.knockDown?.();   // a heavy blow floors her (tap to get up)
+    return false;
   }
   /** one blow on mob m; returns true when it killed it */
   _hit(m, r) {   // r = a combat14 hit result { hit, crit, normal, deadly, total } (data/mobs.js heroStrike)
@@ -276,7 +280,7 @@ export class Grinder {
     const e = this.e, p = e.player, m = this.target, st = this.st; this.why = "";
     if (!this.on) { this.why = "Start Auto-grind first."; return false; }
     if (!m || !this.mobs.includes(m)) { this.why = "No target yet."; return false; }
-    if (e.busy || this.chant || (this.recover || 0) > 0) return false;
+    if (e.busy || this.chant || p.down || (this.recover || 0) > 0) return false;
     if (Math.hypot(m.x - p.x, m.y - p.y) > REACH + 14) { this.why = "Move closer to a target first."; return false; }
     if (this.atkT > st.speed * ATK_WEAVE) return false;
     this.atkT = st.speed; p.dir = e.dirFrom(m.x - p.x, m.y - p.y); const r = this._strike(m, { channel: this.channel() }); this.tapHook?.(); this._hit(m, r); this._emit(); return true;
@@ -287,7 +291,7 @@ export class Grinder {
    *  is computed from target position + hitR, so the Hit Area system can plug in later).  No AGI / END / CDR / Recovery effect is applied (V15/V19 define none; owner: do not invent). */
   dash(kind, dest) {
     const e = this.e, p = e.player, h = this.hero, st = this.st; this.why = "";
-    if (e.busy || this.chant || this.dashTw) return false;
+    if (e.busy || this.chant || this.dashTw || p.down) return false;
     if ((this.dashCd || 0) > 0) { this.why = `Dash ready in ${Math.ceil(this.dashCd)}s.`; return false; }
     if (h.hp <= st.maxHp * 0.08) { this.why = "Too wounded to dash."; return false; }
     let t = dest || (this.on ? this.target : null); if (!t && this.on) { let bd = 1e9; for (const m of this.mobs) { const d = Math.hypot(m.x - p.x, m.y - p.y); if (d < bd) { bd = d; t = m; } } }
@@ -307,7 +311,7 @@ export class Grinder {
   pressure(manual) {
     const e = this.e, p = e.player, h = this.hero, st = this.st, P = this.originPower(), lv = h.lv; this.why = "";
     const no = (t) => { this.why = t; if (manual) e.ui.toast?.(t); return false; };
-    if (P <= 0) return no("Absorb an Origin to use Pressure."); if (e.busy || this.chant) return false;
+    if (P <= 0) return no("Absorb an Origin to use Pressure."); if (e.busy || this.chant || p.down) return false;
     if (this.prs) return no("Pressure is already in the air.");   // one Pressure effect at a time (a foe's and yours never overlap)
     if ((this.cd._aura || 0) > 0) return no(`Pressure — ready in ${Math.ceil(this.cd._aura)}s`);
     const town = !zoneById(e.areaId) && !this.mobs.length, qi = h.qi ?? st.qiCap, need = st.qiCap * (town ? PRS.townQiPct : PRS.qiPct) / 100;
@@ -356,7 +360,7 @@ export class Grinder {
   /** start a skill (manual tap or auto).  Returns false (with a reason in this.why) when it cannot be used right now. */
   cast(id) {
     const e = this.e, p = e.player, h = this.hero, st = this.st, sk = SKILL[id]; this.why = "";
-    const u = usable(this.eco, id); if (!u.ok) { this.why = u.why; return false; } if (e.busy) { this.why = ""; return false; }
+    const u = usable(this.eco, id); if (!u.ok) { this.why = u.why; return false; } if (e.busy || p.down) { this.why = ""; return false; }
     if (this.chant) { this.why = "Already chanting."; return false; } if ((this.cd[id] || 0) > 0) { this.why = "Not ready yet."; return false; }
     if (sk.type === "heal" && h.hp >= st.maxHp) { this.why = "HP is already full."; return false; }
     if (sk.type === "hit") { const m = this.target; if (!this.on || !m || !this.mobs.includes(m) || Math.hypot(m.x - p.x, m.y - p.y) > REACH + 14) { this.why = this.on ? "Move closer to a target first." : "Start Auto-grind first."; return false; } }
@@ -387,7 +391,7 @@ export class Grinder {
     this.status = "rest"; this.fx.push({ x: this.e.player.x, y: this.e.player.y - 140, t: 0, txt: "Resting…", col: "#bfe3d0" }); this._emit();
   }
   _faint() {
-    const e = this.e, h = this.hero; this.setOn(false); this.chant = null; h.hp = Math.round(this.st.maxHp * 0.6); e.ui.toast?.("You fainted and were carried home. Auto-grind stopped.");
+    const e = this.e, h = this.hero; this.setOn(false); this.chant = null; e.player.down = null; h.hp = Math.round(this.st.maxHp * 0.6); e.ui.toast?.("You fainted and were carried home. Auto-grind stopped.");
     e.travel("home", "s", { spot: "homeDoor", force: true });
   }
   /** a kill inside a test map: the monster dies and animates out, nothing is rewarded, saved or queued for respawn (the benchmark spawner replaces it) */

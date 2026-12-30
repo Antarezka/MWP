@@ -66,6 +66,7 @@ export class GameEngine {
     // to see whether a second tap follows (then Auto keeps going and only the dash happens); outside Auto a tap acts at once and the second tap turns into the dash.
     this._lt = null;
     this._pu = (e) => { if (!down) return; const moved = Math.hypot(e.clientX - down.x, e.clientY - down.y); down = null; if (moved > 12) return; const r = this.cv.getBoundingClientRect(), sx = e.clientX - r.left, sy = e.clientY - r.top, now = performance.now(), last = this._lt;
+      if (this.player.down) { if (last) clearTimeout(last.timer); this._lt = null; this.onTap(sx, sy); return; }   // the get-up tap acts at once
       if (last && now - last.t < 330 && Math.hypot(sx - last.x, sy - last.y) < 36) { clearTimeout(last.timer); this._lt = null; this.manualDash(sx, sy); return; }
       if (last) clearTimeout(last.timer);
       if (this.grind.on) { const lt = this._lt = { x: sx, y: sy, t: now, timer: setTimeout(() => { if (this._lt === lt) this._lt = null; this.onTap(sx, sy); }, 330) }; return; }
@@ -96,13 +97,14 @@ export class GameEngine {
 
   /** second tap of a double tap: dash to that spot (or by the NPC / object / monster there) - same Dash rules as the buttons; failures only toast the reason */
   manualDash(sx, sy) {
-    if (this.busy || this.lock || this.ui.blocking?.() || this.ghost) return;
+    if (this.busy || this.lock || this.ui.blocking?.() || this.ghost || this.player.down) return;
     const p = this.screenToWorld(sx, sy), g = this.grind; let dest = { x: p.x, y: p.y, hitR: 0 };
     if (g.on) for (const m of g.mobs) if (Math.hypot(m.x - p.x, m.y - p.y) < 46) { dest = { x: m.x, y: m.y, hitR: 0, mob: true }; break; }
     if (!g.dash("to", dest)) { if (g.why) this.ui.toast?.(g.why); }
   }
   onTap(sx, sy) {
     if (this.busy || this.lock || this.ui.blocking?.()) return;
+    if (this.player.down) { this.getUp(); return; }   // a downed hero only answers with getting up (Auto stays as it was)
     if (this.grind.on) this.grind.setOn(false, "manual");
     const p = this.screenToWorld(sx, sy), w = this.world, T = w.tile;
     if (this.ghost) { this.moveGhost(Math.floor(p.x / T), Math.floor(p.y / T)); return; }
@@ -283,8 +285,19 @@ export class GameEngine {
   cancelPlacing() { this.ghost = null; }
 
   // ------------------------------------------------------------ update / draw
+  /** a heavy blow (owner 29 Dec): the hero collapses and stays down until the screen is tapped, then gets up.  Only models that have the poses (DEV | Serventhia so far) */
+  knockDown() {
+    const p = this.player; if (!p.gait?.down || p.down || this.time < (p.downSafe || 0) || this.meditating || this.busy) return false;
+    this.cancelAction(); p.path = []; p.moving = false; p.then = null; if (this.grind) { this.grind.chant = null; } p.down = { t0: this.time, up: null }; this.ui.toast?.("Knocked down — tap the screen to get up."); return true;
+  }
+  getUp() { const p = this.player, d = p.down, dn = p.gait?.down; if (!d || !dn || d.up != null || this.time - d.t0 < dn.clips.collapse[1] / dn.rate) return false; d.up = this.time; return true; }
+  _downTick() {
+    const p = this.player, d = p.down; if (!d) return; const dn = p.gait?.down; p.path = []; p.moving = false;
+    if (!dn || (d.up != null && this.time - d.up >= dn.clips.recover[1] / dn.rate)) { p.down = null; p.downSafe = this.time + 4; }   // a short grace so one fight cannot floor her twice in a row
+  }
+
   update(dt) {
-    this.time += dt; this.dt = dt; this._tickFade(dt); this.weather.tick(dt); const p = this.player, w = this.world; if (!this.busy && !this.lock) this.grind.update(dt); this.updateParts(dt); this._checkExits(dt); if (this.critters && !this.busy) this.critters.update(dt, this.time, this._actors(), { x0: this.cam.x, y0: this.cam.y, x1: this.cam.x + this.vw / this.zoom, y1: this.cam.y + this.vh / this.zoom }, this._waterOn ? this.water : null);
+    this._downTick(); this.time += dt; this.dt = dt; this._tickFade(dt); this.weather.tick(dt); const p = this.player, w = this.world; if (!this.busy && !this.lock) this.grind.update(dt); this.updateParts(dt); this._checkExits(dt); if (this.critters && !this.busy) this.critters.update(dt, this.time, this._actors(), { x0: this.cam.x, y0: this.cam.y, x1: this.cam.x + this.vw / this.zoom, y1: this.cam.y + this.vh / this.zoom }, this._waterOn ? this.water : null);
     { const pr = p.action?.pr; if (pr?.sway) { pr.shake = 1; this._leafT = (this._leafT || 0) - dt; if (this._leafT <= 0) { this._leafT = 0.32; if (/^tree_/.test(pr.name)) this.burstLeaves(pr, 2); } } }
     if (p.action) {
       p.action.t += dt; p.moving = false;
@@ -452,17 +465,25 @@ export class GameEngine {
       else if (!p.moving && since(p.auraAt) < 1.2) clip("aura", Math.floor(since(p.auraAt) * 8) % act.clips.aura[1]);
       else if (still) col = Math.floor(T * 5) % s.idleFrames;
     }
-    const dw = cw * sc, dh = ch * sc, feet = s.feet || 0.973, b = (Math.sin(T * 2.3) + 1) / 2, step = p.moving ? Math.abs(Math.sin(p.frame * (act ? 2 / s.walkFrames : s.stride ? 0.42 : 0.35) * Math.PI)) : 0;
+    let cellW = cw, sheetRow = row, low = 1;   // low: how far the head (halo, name) has sunk
+    const dn = p.down && p.gait?.down;
+    if (dn) {   // collapse -> lie still -> (tap) recovery
+      const up = p.down.up != null, t = (T - (up ? p.down.up : p.down.t0)) * dn.rate; let [c0, n, off] = dn.clips[up ? "recover" : "collapse"];
+      low = up ? 0.76 + 0.24 * Math.min(1, t / n) : 1 - 0.24 * Math.min(1, t / 6);
+      if (!up && t >= n) [c0, n, off] = dn.clips.down;
+      art = dn.canvas; cellW = dn.cw; sheetRow = row + off; col = c0 + Math.max(0, Math.min(n - 1, Math.floor(t)));
+    }
+    const dw = cellW * sc, dh = ch * sc, feet = s.feet || 0.973, b = (Math.sin(T * 2.3) + 1) / 2, step = p.moving ? Math.abs(Math.sin(p.frame * (act ? 2 / s.walkFrames : s.stride ? 0.42 : 0.35) * Math.PI)) : 0;
     // soft ground shadow: breathes with the body when standing, pulses with each step when walking
-    this._hd = { hy: p.y - dh * feet + dh * 0.16, u: dh }; c.save(); c.fillStyle = "rgba(30,24,40,0.3)"; c.beginPath(); c.ellipse(p.x, p.y, 22 + b * 0.9 - step * 2.5, 8 + b * 0.25 - step * 0.6, 0, 0, 6.3); if (!ns) c.fill(); this._slots(c, p, "back");
+    this._hd = { hy: p.y - dh * feet + dh * 0.16, u: dh, low }; c.save(); c.fillStyle = "rgba(30,24,40,0.3)"; c.beginPath(); c.ellipse(p.x, p.y, 22 + b * 0.9 - step * 2.5, 8 + b * 0.25 - step * 0.6, 0, 0, 6.3); if (!ns) c.fill(); this._slots(c, p, "back");
     const lg = (p.lunge || 0) * 9, lv = { E: [1, 0], W: [-1, 0], S: [0, 1], N: [0, -1], SE: [.7, .7], SW: [-.7, .7], NE: [.7, -.7], NW: [-.7, -.7] }[p.dir] || [0, 0];
     c.translate(p.x + lv[0] * lg, p.y + lv[1] * lg * 0.6 - dh * feet + (p.action ? Math.sin(p.action.t * 12) * 1.5 : 0));
     if (mirror) c.scale(-1, 1);
     if (!act && (still || p.action)) drawBreathing(c, art, col * cw, row * ch, cw, ch, -dw / 2, 0, dw, dh, s.hip || 0.8, T + (p.seed || 0), p.action ? 0.6 : 1);
-    else c.drawImage(art, col * cw, row * ch, cw, ch, -dw / 2, 0, dw, dh);
+    else c.drawImage(art, col * cellW, sheetRow * ch, cellW, ch, -dw / 2, 0, dw, dh);
     c.restore(); this._slots(c, p, "front");
     if (act) {   // the developer model carries its name; lifted above the halo when one is worn
-      const y = p.y - CHAR_H - (this.eco.state.flags?.cult?.innate ? 74 : 12); c.save(); c.font = "600 12px sans-serif"; c.textAlign = "center"; c.lineJoin = "round"; c.lineWidth = 3; c.strokeStyle = "rgba(20,14,30,.85)"; c.strokeText(p.gait.name, p.x, y); c.fillStyle = "#ffe7a6"; c.fillText(p.gait.name, p.x, y); c.restore();
+      const y = p.y - CHAR_H * low - (this.eco.state.flags?.cult?.innate ? 74 : 12); c.save(); c.font = "600 12px sans-serif"; c.textAlign = "center"; c.lineJoin = "round"; c.lineWidth = 3; c.strokeStyle = "rgba(20,14,30,.85)"; c.strokeText(p.gait.name, p.x, y); c.fillStyle = "#ffe7a6"; c.fillText(p.gait.name, p.x, y); c.restore();
     }
   }
   _slots(c, p, half) {   // the Guanghuan (art/guanghuan.js): the owner's realm halo above the head; golden circles only while absorbing
@@ -470,7 +491,7 @@ export class GameEngine {
     if (this.meditating) this._absorbT ??= this.time; else this._absorbT = null;
     const ab = this._absorbT == null ? null : this.time - this._absorbT, w = guanghuanTier(cu); if (!w && ab == null) return;
     const fl = Math.max(0, 1 - (this.time - (this.originFlash ?? -9)) / 1.6);
-    drawGuanghuan(c, p.x, p.y, p.y - CHAR_H * (this.meditating && p.gait?.act ? 0.92 : 1), CHAR_H, w, this.time, half, fl, ab);
+    drawGuanghuan(c, p.x, p.y, p.y - CHAR_H * (this.meditating && p.gait?.act ? 0.92 : hd.low), CHAR_H, w, this.time, half, fl, ab);
   }
 
   // ------------------------------------------------------------ NPCs: standing figures with the idle breathing, tap to talk
@@ -519,7 +540,7 @@ export class GameEngine {
     this.bench.onWorld(world); this.weather.reset(world.test?.weather || "clear");   // every area starts clear; the test map pins its own preset (V20-TEST-02)
     let pos = opts.pos; if (opts.spot === "homeDoor" && world.home) pos = { x: world.home.x, y: world.home.y + 46 };
     if (!pos) { const en = world.entries?.[side] || world.entries?.s || world.spawn; pos = { x: (en.c + 0.5) * T, y: (en.r + 0.5) * T }; }
-    p.x = pos.x; p.y = pos.y; p.path = []; p.moving = false; p.dir = side === "n" ? "S" : side === "s" ? "N" : side === "e" ? "W" : side === "w" ? "E" : p.dir;
+    p.x = pos.x; p.y = pos.y; p.path = []; p.moving = false; p.down = null; p.dir = side === "n" ? "S" : side === "s" ? "N" : side === "e" ? "W" : side === "w" ? "E" : p.dir;
     const z = this.zoom, vw = this.vw / z, vh = this.vh / z; this.cam.x = Math.max(0, Math.min(world.width - vw, p.x - vw / 2)); this.cam.y = Math.max(0, Math.min(world.height - vh, p.y - 40 - vh / 2));
     if (!world.test) { const f = this.eco.state.flags; f.area = areaId; this.eco.state.position = { x: Math.round(p.x), y: Math.round(p.y) }; this.eco.save?.(); }   // a dev/test area is never the saved area (V20-TEST-01)
     this.grind.populate();   // monsters of the hero's hunting zone exist with Auto on or off (Build 434 P0-02); the player position is set above, so spawn spots keep their distance
