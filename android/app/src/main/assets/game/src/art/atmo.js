@@ -70,3 +70,35 @@ export function sideLit(img, flip) {
   x.globalCompositeOperation = "source-atop"; x.fillStyle = g; x.fillRect(0, 0, W, cv.height);
   if (m) m.side = side; else LIT.set(img, { side, cv }); return cv;
 }
+
+// ------------------------------------------------------------------ cliff connector pieces (owner 30 Dec): noise, normal map, roughness, ambient occlusion
+// The owner's artwork file stays untouched; the lit copy is made once per sun side at run time.  Height = the picture's own light and dark + the PixelLab grit.
+const ROCK = new WeakMap(); let GRIT = null;
+function gritData(img) {
+  if (GRIT || !img?.width) return GRIT; const cv = createCanvas(img.width, img.height), x = cv.getContext("2d"); x.drawImage(img, 0, 0);
+  const d = x.getImageData(0, 0, img.width, img.height).data, v = new Float32Array(img.width * img.height); for (let i = 0; i < v.length; i++) v[i] = d[i * 4] / 255;
+  return (GRIT = { v, w: img.width, h: img.height });
+}
+export function rockLit(img, flip, grit) {
+  if (!img || !img.width || (grit && !grit.width)) return img; const side = flip ? -KEY.side : KEY.side; let m = ROCK.get(img); if (!m) ROCK.set(img, m = {}); if (m[side]) return m[side];
+  const W = img.width, H = img.height, cv = createCanvas(W, H), x = cv.getContext("2d"); x.drawImage(img, 0, 0);
+  const im = x.getImageData(0, 0, W, H), d = im.data, g = gritData(grit), gr = (px, py) => (g ? g.v[(py % g.h) * g.w + (px % g.w)] : 0.5);
+  const lum = new Float32Array(W * H), hgt = new Float32Array(W * H);
+  for (let i = 0; i < W * H; i++) lum[i] = d[i * 4 + 3] > 40 ? (d[i * 4] * 0.3 + d[i * 4 + 1] * 0.59 + d[i * 4 + 2] * 0.11) / 255 : 0.5;
+  for (let y = 0; y < H; y++) for (let px = 0; px < W; px++) { const i = y * W + px; hgt[i] = (lum[i] + lum[y * W + Math.max(0, px - 1)] + lum[y * W + Math.min(W - 1, px + 1)] + lum[Math.max(0, y - 1) * W + px] + lum[Math.min(H - 1, y + 1) * W + px]) / 5 + gr(px, y) * 0.3; }
+  const sum = new Float64Array((W + 1) * (H + 1));   // box mean of the height (radius 5) for the occlusion of cavities
+  for (let y = 0; y < H; y++) { let row = 0; for (let px = 0; px < W; px++) { row += hgt[y * W + px]; sum[(y + 1) * (W + 1) + px + 1] = sum[y * (W + 1) + px + 1] + row; } }
+  let lx = side * 0.6, ly = 0.65, lz = 0.6; const ln = Math.hypot(lx, ly, lz); lx /= ln; ly /= ln; lz /= ln; let hx = lx, hy = ly, hz = lz + 1; const hn = Math.hypot(hx, hy, hz); hx /= hn; hy /= hn; hz /= hn;
+  for (let y = 0; y < H; y++) for (let px = 0; px < W; px++) {
+    const i = y * W + px; if (d[i * 4 + 3] === 0) continue;
+    const nx0 = (hgt[y * W + Math.max(0, px - 1)] - hgt[y * W + Math.min(W - 1, px + 1)]) * 1.3, ny0 = (hgt[Math.min(H - 1, y + 1) * W + px] - hgt[Math.max(0, y - 1) * W + px]) * 1.3, n = Math.hypot(nx0, ny0, 1), nx = nx0 / n, ny = ny0 / n, nz = 1 / n;
+    const green = d[i * 4 + 1] > d[i * 4] * 1.08;   // grass: matte, hardly any relief
+    let shade = Math.max(0.72, Math.min(1.32, (nx * lx + ny * ly + nz * lz) / lz)); shade = 1 + (shade - 1) * (green ? 0.25 : 0.65);
+    const x0 = Math.max(0, px - 5), x1 = Math.min(W, px + 6), y0 = Math.max(0, y - 5), y1 = Math.min(H, y + 6), mean = (sum[y1 * (W + 1) + x1] - sum[y0 * (W + 1) + x1] - sum[y1 * (W + 1) + x0] + sum[y0 * (W + 1) + x0]) / ((x1 - x0) * (y1 - y0));
+    let ao = 1 - Math.max(0, Math.min(0.28, (mean - hgt[i]) * 1.1)); if (!green && gr(px, y) < 0.27) ao *= 0.87;
+    const noise = 1 + (hh(px, y, 9) - 0.5) * 0.09, k = shade * ao * noise * 1.03;
+    const wet = Math.max(0, (y / H - 0.82) / 0.18), rough = green ? 1 : 0.9 - 0.7 * wet, gl = Math.pow(Math.max(0, nx * hx + ny * hy + nz * hz), 38 - 33 * rough) * (1 - rough) * (1 - rough) * 150 * ao;   // roughness: damp foot glossy, dry stone matte
+    d[i * 4] = d[i * 4] * k + gl; d[i * 4 + 1] = d[i * 4 + 1] * k + gl * 0.93; d[i * 4 + 2] = d[i * 4 + 2] * k + gl * 0.78;
+  }
+  x.putImageData(im, 0, 0); return (m[side] = cv);
+}

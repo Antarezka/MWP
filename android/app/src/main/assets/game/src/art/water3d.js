@@ -32,7 +32,7 @@ const VERT = `void main(){ gl_Position = vec4(position.xy, 0.0, 1.0); }`;
 const FRAG = `
 layout(location = 0) out highp vec4 fragColor;
 uniform vec4 uRBox[24]; uniform int uRN;
-uniform sampler2D uCliff; uniform float uCliffOn; uniform sampler2D uData; uniform sampler2D uWall; uniform sampler2D uRefl; uniform sampler2D uFlowMap; uniform float uHeroWL; uniform sampler2D uReflH; uniform vec4 uHeroPic;
+uniform sampler2D uCliff; uniform float uCliffOn; uniform sampler2D uGrit; uniform float uGritOn; uniform vec3 uLight; uniform float uSunK; uniform sampler2D uData; uniform sampler2D uWall; uniform sampler2D uRefl; uniform sampler2D uFlowMap; uniform float uHeroWL; uniform sampler2D uReflH; uniform vec4 uHeroPic;
 uniform vec2 uOrigin; uniform vec2 uSize; uniform vec2 uWorld; uniform vec4 uReflXf; uniform vec2 uGL; uniform float uK;   // uGL = the GL canvas in cells, uK = world px per cell (1 = full resolution; 1.5 / 2 = the water pass at 2/3 / 1/2 resolution, nearest-upscaled)
 uniform float uTime; uniform float uFT; uniform float uFK; uniform float uRise; uniform float uRain; uniform float uSun; uniform float uFx; uniform float uRefK;
 uniform vec2 uFlow; uniform vec4 uRip[${MAXRIP}]; uniform vec4 uFish[${MAXFISH*2}]; uniform vec4 uObs[${MAXOBS}]; uniform vec4 uHero; uniform vec4 uHeroD; uniform vec3 uDirt; uniform vec3 uPal[8]; uniform vec4 uTrail[20]; uniform vec4 uTrailBox; uniform vec2 uTrailP; uniform vec4 uPush; uniform vec3 uFoam; uniform float uBands, uDither, uReflS, uReflD, uClar, uFishVis, uStreak, uFoamI, uCaus, uGlint, uStreakF, uTurb, uEddy, uEddyF, uPart;
@@ -64,6 +64,32 @@ vec3 cliffCol(vec2 wp, float u, float Hl) {
       cc = mix(cc, vec3(.27, .41, .17), step(toLip, 4.)*step(1.5, toLip)*step(.42, h21(vec2(floor(wp.x/2.), 5.))));          // grass fringe over the edge
       cc = mix(cc, dirt*.22, smoothstep(.2, 0., v)*.75);                                                                       // wet, dark foot
   return cc;
+}
+// ---- rock surface (owner 30 Dec): procedural noise, normal map, roughness map and ambient occlusion, live, following the sun.  Height = the rock strip's own light and dark + the PixelLab grit (cracks, pebbles) + soft lumps.
+float gritAt(vec2 p){ return uGritOn > .5 ? texture(uGrit, p/96.).r : .5; }
+float rockH(float ax, float u, float Hl) {
+  vec3 t = texture(uCliff, vec2(ax/128., clamp(1. - (u + max(0., 32. - Hl)*.5)/max(Hl, 32.), .015, .985))).rgb;
+  return dot(t, vec3(.3, .59, .11))*uCliffOn + gritAt(vec2(ax, u*1.5))*.55 + vn(vec2(ax, u)*.22)*.35;
+}
+vec3 sandy(vec3 c, vec2 wp) { c *= 1. + (h21(floor(wp)) - .5)*.11; return mix(c, c*1.22 + vec3(.05, .035, .0), step(.955, h21(floor(wp) + 31.))); }   // flat -> sand grain
+// wall face: returns the lit colour; gl = the specular glint (added after the wet darkening).  bx = the face's own lean left/right, wet = height of the wet foot
+vec3 cliffLit(vec3 col, vec2 wp, float u, float Hl, float bx, float wet, out float gl) {
+  float ax = wp.x*.85 + wp.y*.5, toLip = Hl - u;
+  float hc = rockH(ax, u, Hl), hl = rockH(ax - 1., u, Hl), hr = rockH(ax + 1., u, Hl), hd = rockH(ax, u - 1., Hl), hu = rockH(ax, u + 1., Hl);
+  vec3 N = normalize(vec3((hl - hr)*1.1 + bx*.6, (hd - hu)*1.1, 1.));
+  col = sandy(col, wp);
+  col *= mix(1.06, clamp(max(dot(N, uLight), 0.)/uLight.z, .62, 1.5)*1.06, .35 + .55*uSunK);
+  // ambient occlusion: cavities, cracks, the shade under the grass lip, the contact with the water, the ends and joints of a wall
+  float ao = 1. - clamp(((hl + hr + hd + hu)*.25 - hc)*1.4, 0., .4);
+  if (gritAt(vec2(ax, u*1.5)) < .27) ao *= .8;
+  ao *= 1. - .24*step(4., toLip)*(1. - smoothstep(4., 11., toLip));
+  ao *= mix(.76, 1., smoothstep(0., max(8., Hl*.42), u));
+  ao *= 1. - .2*max(step(texture(uWall, (wp + vec2(-5.5, 0.) + .5)/uWorld).a, .5), step(texture(uWall, (wp + vec2(5.5, 0.) + .5)/uWorld).a, .5));
+  col *= ao;
+  // roughness map: the damp foot is smooth and glossy, dry rock is matte, the grass on the lip does not shine at all
+  float damp = 1. - smoothstep(wet, wet + max(7., Hl*.32), u), rough = mix(.9, .14, damp); if (col.g > col.r*1.12) rough = 1.;
+  gl = pow(max(dot(N, normalize(uLight + vec3(0., 0., 1.))), 0.), mix(38., 5., rough))*(1. - rough)*(1. - rough)*.8*max(uSunK, .25)*ao;
+  return col;
 }
 // water creatures as black silhouettes (owner 16 Dec).  l = position in the creature's own frame (x forward), g = grow margin in px (soft shadow edge)
 float crit(vec2 l, float kd, float beat, float g){
@@ -134,9 +160,10 @@ void main(){
     // rain level (uRise); the wave shows as foam flicker at the foot and spray specks above it - alpha only, never a moving edge.
     float rise = comb, sph = floor(uTime*1.3);
     if (wallA > .5) {
-      vec3 cc = cliffCol(wp, u, Hl);
       float hw = wr + min(Hl*.08, 2.4) + clamp(uRise*.1, 0., 1.6);                                                                   // steady wet foot of the wall, just above the water
+      float gl; vec3 cc = cliffLit(cliffCol(wp, u, Hl), wp, u, Hl, clamp(bn.x, -1., 1.), hw, gl);
       cc = mix(cc, cc*.52 + vec3(0., .02, .04), step(u, hw));                                                                    // wet, darker wall under the water
+      cc += vec3(1., .93, .78)*gl;
       cc = mix(cc, uFoam, step(abs(u - hw), 1.2)*step(.42, vn(vec2(floor(wp.x/2.), sph)))*(.45 + .4*rise)*step(.05, rise + .3));   // foam at the waterline: it flickers in place, it does not travel
       cc = mix(cc, uFoam, step(hw, u)*step(u, hw + 4.)*step(.94, h21(floor(wp/2.) + floor(uTime*8.)))*.7*rise);                   // spray specks just above it
       fragColor = vec4(cc, 1.); return;
@@ -148,7 +175,10 @@ void main(){
       float k = clamp(rd/max(w0, 1.), 0., 1.);
       vec3 rk = uCliffOn > .5 ? texture(uCliff, vec2((wp.x*.85 + wp.y*.5)/128., .12 + .34*k)).rgb : uDirt*.9; float rl = dot(rk, vec3(.3, .59, .11));
       rk = mix(vec3(rl), rk, .46)*mix(vec3(1.), uDirt/max(dot(uDirt, vec3(.3, .59, .11)), .05), .28)*.9;
-      rk *= rd < 2. ? .42 : 1.; rk *= k > .78 ? .72 : 1.;
+      rk = sandy(rk, wp);
+      float g0 = gritAt(wp); vec3 Nt = normalize(vec3((g0 - gritAt(wp + vec2(1., 0.)))*2.2, (gritAt(wp + vec2(0., 1.)) - g0)*2.2, 1.));
+      rk *= mix(1., clamp(max(dot(Nt, uLight), 0.)/uLight.z, .65, 1.35), .3 + .5*uSunK); rk *= mix(.7, 1., smoothstep(0., 6., rd));   // occlusion at the inner edge of the rim
+      rk *= rd < 2. ? .5 : 1.; rk *= k > .78 ? .72 : 1.;
       fragColor = vec4(rk, 1.); return;
     }
     // ramp / road (no cliff): the studio's wet-sand behaviour.  The waterline (sd = 0) already runs up the sand and drains back; the sand it has just left is dark, shiny and wet (the lagging envelope swW),
@@ -163,6 +193,7 @@ void main(){
     float backFoam = clamp((highMark*.95 + trail)*uFoamI*(.5 + .5*clamp(.7 + .3*(uFK - 1.), .7, 1.5)), 0., 1.), bF = smoothstep(.32, .68, backFoam);
     vec3 oc = vec3(.30, .22, .14) + .16*step(.94, h21(floor(wp/2.) + floor(uTime*3.)));   // wet sand (about 0.6 of the dry colour) with the odd glint
     float oa = clamp(wetStr*(.62 + clamp(uRain*.22, 0., .25)), 0., .8);
+    oc = sandy(oc, wp);
     oc = mix(oc, uFoam, bF*.9); oa = max(oa, bF*.9*fz);
     fragColor = vec4(oc*oa, oa); return;
   }
@@ -501,7 +532,10 @@ export function createWater() {
   const trailU = Array.from({ length: 20 }, () => new THREE.Vector4(0, 0, 0, 0)), fishU = Array.from({ length: MAXFISH * 2 }, () => new THREE.Vector4(0, 0, 0, 0)), obsU = Array.from({ length: MAXOBS }, () => new THREE.Vector4(0, 0, 0, 0)), rip = Array.from({ length: MAXRIP }, () => new THREE.Vector4(0, 0, 0, 0)), pal = Array.from({ length: 8 }, () => new THREE.Vector3());
   const cliffTex = new THREE.TextureLoader().load(new URL("../../game-art/water/cliff.png", import.meta.url).href, () => { uniforms.uCliffOn.value = 1; });
   cliffTex.minFilter = cliffTex.magFilter = THREE.NearestFilter; cliffTex.generateMipmaps = false; cliffTex.flipY = false; cliffTex.wrapS = THREE.RepeatWrapping; cliffTex.wrapT = THREE.ClampToEdgeWrapping;
+  const gritTex = new THREE.TextureLoader().load(new URL("../../game-art/world/grit.png", import.meta.url).href, () => { uniforms.uGritOn.value = 1; });
+  gritTex.minFilter = gritTex.magFilter = THREE.NearestFilter; gritTex.generateMipmaps = false; gritTex.flipY = false; gritTex.wrapS = gritTex.wrapT = THREE.RepeatWrapping;
   const uniforms = {
+    uGrit: { value: gritTex }, uGritOn: { value: 0 }, uLight: { value: new THREE.Vector3(-0.5, 0.65, 0.57) }, uSunK: { value: 1 },
     uCliff: { value: cliffTex }, uCliffOn: { value: 0 }, uData: { value: null }, uWall: { value: null }, uRefl: { value: reflTex }, uRBox: { value: Array.from({ length: 24 }, () => new THREE.Vector4()) }, uRN: { value: 0 }, uOrigin: { value: new THREE.Vector2() }, uSize: { value: new THREE.Vector2(1, 1) }, uGL: { value: new THREE.Vector2(1, 1) }, uK: { value: 1 }, uWorld: { value: new THREE.Vector2(1, 1) }, uReflXf: { value: new THREE.Vector4() },
     uTime: { value: 0 }, uFT: { value: 0 }, uFK: { value: 1 }, uRise: { value: 0 }, uRain: { value: 0 }, uSun: { value: 1 }, uFx: { value: 1 }, uRefK: { value: 2.1 }, uFlow: { value: new THREE.Vector2(1, 0) }, uRip: { value: rip }, uFish: { value: fishU }, uObs: { value: obsU }, uHero: { value: new THREE.Vector4() }, uHeroD: { value: new THREE.Vector4(0, 1, 0, 0) }, uDirt: { value: new THREE.Vector3(0.5, 0.36, 0.22) }, uPal: { value: pal }, uTrail: { value: trailU }, uHeroWL: { value: 200 }, uTrailBox: { value: new THREE.Vector4() }, uTrailP: { value: new THREE.Vector2() }, uPush: { value: new THREE.Vector4() }, uFoam: { value: new THREE.Vector3(1, 1, 1) }, uBands: { value: 7 }, uDither: { value: 1 }, uReflS: { value: 0.66 }, uReflD: { value: 0.34 }, uClar: { value: 0.61 }, uFishVis: { value: 0.68 }, uStreak: { value: 0.76 }, uFoamI: { value: 1 }, uCaus: { value: 0.26 }, uGlint: { value: 0.4 }, uFlowMap: { value: null }, uReflH: { value: reflHTex }, uHeroPic: { value: new THREE.Vector4(0, 0, 0, 0) }, uStreakF: { value: 1.15 }, uTurb: { value: 0.52 }, uEddy: { value: 0.36 }, uEddyF: { value: 1.05 }, uPart: { value: 0.46 },
   };
@@ -631,7 +665,8 @@ export function createWater() {
       return 0;
     },
     /** size the canvases for this view (origin = floor of the camera, so the water never swims against the world) and start a fresh reflection picture */
-    begin(view, time, sunA, rain) {
+    begin(view, time, sunA, rain, shx = -0.3) {
+      uniforms.uLight.value.set(shx * 1.5, 0.75, 0.62).normalize(); uniforms.uSunK.value = clamp(sunA, 0, 1);   // the cliff's key light comes from the sun's side
       const ox = Math.floor(view.x0), oy = Math.floor(view.y0), w = Math.ceil(view.x1) - ox + 1, h = Math.ceil(view.y1) - oy + 1;
       // the GL cell lattice is locked to the WORLD (origin snapped to a multiple of U px), so a lower-resolution water pass never shimmers while the camera walks
       const K = W.K, U = K === 1.5 ? 3 : Math.max(1, Math.round(K)), gx = Math.floor(ox / U) * U, gy = Math.floor(oy / U) * U, gw = Math.ceil((ox - gx + w) / K) + 1, gh = Math.ceil((oy - gy + h) / K) + 1;

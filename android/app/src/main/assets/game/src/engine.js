@@ -7,7 +7,7 @@ import { loadHeroGait, loadServGait, isDefaultLook, gaitModeOf } from "./art/gai
 import { drawHouse, drawFacility, drawConstructionSite, drawCart, drawMarker, facilityFootprint } from "./art/world.js";
 import { minuteOfDay } from "./data/clock.js";
 import * as A from "./art/animate.js";
-import { KEY, fogDensity, groundMist, highHaze, sideLight } from "./art/atmo.js";
+import { KEY, fogDensity, groundMist, highHaze, sideLight, rockLit } from "./art/atmo.js";
 import { drawLiquid } from "./art/liquid.js";
 import { Grinder } from "./combat.js";
 import { Weather } from "./weather.js";
@@ -20,7 +20,7 @@ const dirFromVec = (dx, dy) => { const a = Math.atan2(dy, dx), k = (Math.round(a
 
 export class GameEngine {
   constructor({ canvas, world, kit, appearance, economy, catalog, ui, spriteFor }) {
-    this.opts = arguments[0].options || {}; this.cv = canvas; this.ctx = canvas.getContext("2d"); this.world = world; this.kit = kit; this.eco = economy; this.catalog = catalog; this.ui = ui;
+    this.opts = arguments[0].options || {}; this.cv = canvas; this.ctx = canvas.getContext("2d"); this.gritImg = new Image(); this.gritImg.src = new URL("../game-art/world/grit.png", import.meta.url).href; this.world = world; this.kit = kit; this.eco = economy; this.catalog = catalog; this.ui = ui;
     this.time = 0; this.running = false; this.cam = { x: 0, y: 0 }; this.zoom = 1; this.vw = 0; this.vh = 0; this.dpr = 1;
     this.player = { x: 0, y: 0, dir: "S", moving: false, path: [], action: null, sheet: null, frame: 0 };
     this.markers = []; this.ghost = null; this.selected = null; this.hidden = new Set();
@@ -384,7 +384,7 @@ export class GameEngine {
     const W = this.water; this._waterOn = false;
     if (!W?.ready) { drawLiquid(c, w, this.time, view); return; }
     if (!W.hasWater(view)) return;
-    W.S = this.dpr * this.zoom; W.begin(view, this.time, sun.a, this.weather.rain); W.update(this, this.dt || 0, this._actors());
+    W.S = this.dpr * this.zoom; W.begin(view, this.time, sun.a, this.weather.rain, sun.shx); W.update(this, this.dt || 0, this._actors());
     this._reflectAll(W, view); W.render(); W.blit(c); this._waterOn = true;
   }
   /** everything that stands at or near the water is drawn UPRIGHT into the above-water picture (owner's studio shader, 16 Dec): the shader looks up from each water pixel for the object's bottom edge and mirrors there,
@@ -406,7 +406,7 @@ export class GameEngine {
     c.fillStyle = "#2a2a22"; c.fillRect(cam.x - 2, cam.y - 2, vw + 4, vh + 4);
     // the ground is a 1 px/unit bake shown at ~2.2x, so the cheap bilinear filter looks the same as "high" (max 3/255 per pixel, measured) but costs far less on a full-screen blit
     c.imageSmoothingQuality = "low"; c.drawImage(w.ground, cam.x, cam.y, vw, vh, cam.x, cam.y, vw, vh); c.imageSmoothingQuality = "high";
-    if (w.decals) for (const d of w.decals) if (d.x < cam.x + vw && d.x + d.w > cam.x && d.y < cam.y + vh && d.y + d.h > cam.y) { if (d.flip) { c.save(); c.translate(d.x + d.w, d.y); c.scale(-1, 1); c.drawImage(d.img, 0, 0, d.w, d.h); c.restore(); } else c.drawImage(d.img, d.x, d.y, d.w, d.h); }   // ground decals cut from the owner's reference (path-mouth landform): crisp, under water and entities
+    if (w.decals) for (const d of w.decals) if (d.x < cam.x + vw && d.x + d.w > cam.x && d.y < cam.y + vh && d.y + d.h > cam.y) { if (d.flip) { c.save(); c.translate(d.x + d.w, d.y); c.scale(-1, 1); c.drawImage(d.land ? rockLit(d.img, true, this.gritImg) : d.img, 0, 0, d.w, d.h); c.restore(); } else c.drawImage(d.land ? rockLit(d.img, false, this.gritImg) : d.img, d.x, d.y, d.w, d.h); }   // ground decals cut from the owner's reference (path-mouth landform): crisp, under water and entities
     pm?.("ground");
     const view = { x0: cam.x, y0: cam.y, x1: cam.x + vw, y1: cam.y + vh }, sun = this.sun(), hidden = (pr) => this.isHidden(pr), mist = fogDensity(w, this._hour(), this.weather.s);
     KEY.side = this._hour() < 12 ? -1 : 1;
