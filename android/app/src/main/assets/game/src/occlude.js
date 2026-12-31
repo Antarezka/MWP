@@ -3,11 +3,12 @@
 //  * spatial hash: the tall props of a map are filed once into cells by the area their picture covers; a check looks only at the cell(s) under the hero
 //  * event driven: the check runs only when the hero has moved; the props that start / stop covering him are the only ones that enter the transition list
 //  * only the props in that list are updated each frame, and they leave it as soon as they reach their target opacity
-//  * per-sprite alpha: a faded prop is ONE drawImage of its still picture with its own globalAlpha (Canvas2D's equivalent of vertex colour alpha) - no offscreen re-render
+//  * LOCAL fade (owner 31 Dec): only a soft oval around the hero turns see-through; the rest of the tree stays solid and keeps moving.  The oval is re-rendered into a small patch the size of the
+//    oval (never the whole tree), so the cost is that of the hero's own area
 //  * never vanishes (minAlpha > 0); collision, isHidden and the y-sort are not touched
-import { sideLit } from "./art/atmo.js";
+import { drawProp } from "./art/animate.js";
 
-export const OCC = { minAlpha: 0.42, hold: 0.18, outRate: 7, inRate: 3.5, minH: 64, maskW: 32, hit: 70, cell: 192, step: 3 };
+export const OCC = { minAlpha: 0.42, hold: 0.18, outRate: 7, inRate: 3.5, minH: 64, maskW: 32, hit: 70, cell: 192, step: 3, rx: 60, ry: 84, cy: -58 };
 const HS = [[0, -104], [0, -72], [0, -38], [0, -8], [-14, -74], [14, -74]];   // hero sample points (world units, relative to the feet)
 const masks = new WeakMap();
 function maskOf(img) {
@@ -67,7 +68,21 @@ export class Fader {
     }
   }
 }
-/** a covering prop: its still picture, once, at its own opacity */
-export function drawGhost(c, pr, a) {
-  c.save(); c.translate(pr.x, pr.y); if (pr.flip) c.scale(-1, 1); c.globalAlpha *= a; c.drawImage(sideLit(pr.sprite, pr.flip), -pr.w / 2, -pr.h, pr.w, pr.h); c.restore();
+let patch = null, soft = null;
+/** the soft oval, drawn once: solid in the middle, nothing at the rim */
+function softOval() {
+  const S = 128, c = document.createElement("canvas"); c.width = c.height = S; const x = c.getContext("2d"), g = x.createRadialGradient(S / 2, S / 2, 0, S / 2, S / 2, S / 2);
+  g.addColorStop(0, "#000"); g.addColorStop(0.55, "#000"); g.addColorStop(1, "rgba(0,0,0,0)"); x.fillStyle = g; x.fillRect(0, 0, S, S); return c;
+}
+/** a covering prop: everything outside the oval around the hero is drawn as usual; inside it the same picture comes from a small patch whose alpha drops to `a` at the middle.
+ *  The patch is cut on whole device pixels so no seam can show.  The second render gets dt = 0, so sway / shake never advance twice. */
+export function drawHoled(c, pr, a, time, dt, hero) {
+  const m = c.getTransform(), x0 = Math.floor(m.a * (hero.x - OCC.rx) + m.e), x1 = Math.ceil(m.a * (hero.x + OCC.rx) + m.e), y0 = Math.floor(m.d * (hero.y + OCC.cy - OCC.ry) + m.f), y1 = Math.ceil(m.d * (hero.y + OCC.cy + OCC.ry) + m.f), w = x1 - x0, h = y1 - y0;
+  if (w <= 0 || h <= 0 || hero.x + OCC.rx < pr.x - pr.w / 2 || hero.x - OCC.rx > pr.x + pr.w / 2) { drawProp(c, pr, time, dt, hero); return; }
+  patch ||= document.createElement("canvas"); soft ||= softOval(); if (patch.width < w || patch.height < h) { patch.width = Math.max(patch.width, w); patch.height = Math.max(patch.height, h); }
+  c.save(); c.setTransform(1, 0, 0, 1, 0, 0); c.beginPath(); c.rect(0, 0, c.canvas.width, c.canvas.height); c.rect(x0, y0, w, h); c.clip("evenodd"); c.setTransform(m); drawProp(c, pr, time, dt, hero); c.restore();
+  const x = patch.getContext("2d"); x.setTransform(1, 0, 0, 1, 0, 0); x.globalCompositeOperation = "source-over"; x.globalAlpha = 1; x.clearRect(0, 0, w, h); x.imageSmoothingEnabled = true; x.imageSmoothingQuality = c.imageSmoothingQuality;
+  x.setTransform(m.a, 0, 0, m.d, m.e - x0, m.f - y0); drawProp(x, pr, time, 0, hero);
+  x.setTransform(1, 0, 0, 1, 0, 0); x.globalCompositeOperation = "destination-out"; x.globalAlpha = 1 - a; x.drawImage(soft, 0, 0, w, h);
+  c.save(); c.setTransform(1, 0, 0, 1, 0, 0); c.drawImage(patch, 0, 0, w, h, x0, y0, w, h); c.restore();
 }
