@@ -2,6 +2,7 @@
 // Dependency-free. The economy rules live in data/economy.js — this file only drives the world and asks the economy for outcomes.
 import { Fader, drawHoled } from "./occlude.js";
 import { PropChunks } from "./chunks.js";
+import { LoadTest } from "./loadtest.js";
 import { drawGuanghuan, guanghuanTier, loadGuanghuan } from "./art/guanghuan.js";
 import { buildSheet, drawBreathing } from "./art/anim.js";
 import { loadHeroGait, loadServGait, isDefaultLook, gaitModeOf } from "./art/gait.js";
@@ -30,7 +31,7 @@ export class GameEngine {
     this.lock = 0; this._npcCell = new Map(); this.areas = arguments[0].areas || null; this.areaId = world.areaId || "home"; this.fade = 0; this.fadeTask = null; this.busy = false;
     this.houseLevel = Math.max(1, Math.min(3, economy.state.flags?.house_level || 1)); this._houseSprite = drawHouse(this.houseLevel); this._cart = drawCart(); this._ping = drawMarker("ping"); this._sparkle = drawMarker("sparkle");
     this._facSprites = new Map(); this._construct = new Map(); this.npc = null;
-    this.setAppearanceSheet(appearance); this.grind = new Grinder(this); this.weather = new Weather(this); this.bench = new Bench(this);   // V20-TEST-03: crowd / survival benchmark + dev panel (test maps only)
+    this.setAppearanceSheet(appearance); this.grind = new Grinder(this); this.weather = new Weather(this); this.bench = new Bench(this); this.loadTest = new LoadTest(this); this.off = null;   // V20-TEST-03: crowd / survival benchmark + dev panel (test maps only)
     const st = this.eco.state, w = this.world, sp = st.position && Number.isFinite(st.position.x) ? st.position : { x: (w.spawn.c + 0.5) * w.tile, y: (w.spawn.r + 0.5) * w.tile };
     this.player.x = sp.x; this.player.y = sp.y;
     this._bind(); this.resize();
@@ -58,9 +59,9 @@ export class GameEngine {
     if (!this._fpsEl) { const el = document.createElement("div"); el.style.cssText = "position:absolute;left:6px;top:38%;z-index:99;pointer-events:none;font:11px/1.3 monospace;color:#fff;background:rgba(0,0,0,.6);padding:3px 6px;border-radius:4px;white-space:pre"; this.cv.parentNode?.appendChild(el); this._fpsEl = el; this._fpsT = ""; }
     const t = this._fs + "\n" + this._fs2 + "\n" + this._fs3; if (t !== this._fpsT) { this._fpsT = t; this._fpsEl.textContent = t; }
   }
-  destroy() { this._dead = true; this.water?.dispose(); this.water = null; this.running = false; cancelAnimationFrame(this._raf); this._fpsEl?.remove(); this.bench?.panel?.destroy(); this.bench && (this.bench.panel = null); this.offChange?.(); this.cv.removeEventListener("pointerdown", this._pd); this.cv.removeEventListener("pointerup", this._pu); clearTimeout(this._lt?.timer); window.removeEventListener("resize", this._rs); this._ro?.disconnect(); }
+  destroy() { this._dead = true; this.water?.dispose(); this.water = null; this.running = false; cancelAnimationFrame(this._raf); this._fpsEl?.remove(); this.bench?.panel?.destroy(); this.bench && (this.bench.panel = null); this.loadTest.stop(); this.loadTest.close(); this.offChange?.(); this.cv.removeEventListener("pointerdown", this._pd); this.cv.removeEventListener("pointerup", this._pu); clearTimeout(this._lt?.timer); window.removeEventListener("resize", this._rs); this._ro?.disconnect(); }
   pauseLoop() { this.running = false; cancelAnimationFrame(this._raf); }   // render + simulation stop together (TV bubble hides the WebView); start() resumes
-  start() { if (this.running) return; this.running = true; this._last = performance.now(); const loop = (t) => { if (!this.running) return; const minDt = 1000 / (this.opts?.fps || 60) - 2; if (t - this._last < minDt) { this._raf = requestAnimationFrame(loop); return; } const ms = t - this._last, dt = Math.min(0.05, ms / 1000); this._last = t; const bn = this.bench, sf = this.opts?.showFps || bn?.active, t0 = sf ? performance.now() : 0; this.update(dt); const t1 = sf ? performance.now() : 0; this.draw(); const t2 = sf ? performance.now() : 0; this._adapt(ms); if (bn?.panel) bn.frame(ms, t1 - t0, t2 - t1); if (this.opts?.showFps) this._fpsTick(dt, t1 - t0, t2 - t1); else if (this._fpsEl) { this._fpsEl.remove(); this._fpsEl = null; } this._raf = requestAnimationFrame(loop); }; this._raf = requestAnimationFrame(loop); this._saveT = 0; }
+  start() { if (this.running) return; this.running = true; this._last = performance.now(); const loop = (t) => { if (!this.running) return; const minDt = 1000 / (this.opts?.fps || 60) - 2; if (t - this._last < minDt) { this._raf = requestAnimationFrame(loop); return; } const ms = t - this._last, dt = Math.min(0.05, ms / 1000); this._last = t; const bn = this.bench, lt = this.loadTest, sf = this.opts?.showFps || bn?.active, t0 = sf ? performance.now() : 0; this.update(dt); const t1 = sf ? performance.now() : 0; this.draw(); if (lt.running) { for (let i = 1; i < lt.k; i++) { lt.flush(this.cv); this.draw(); } lt.frame(ms); } const t2 = sf ? performance.now() : 0; this._adapt(ms); if (bn?.panel) bn.frame(ms, t1 - t0, t2 - t1); if (this.opts?.showFps) this._fpsTick(dt, t1 - t0, t2 - t1); else if (this._fpsEl) { this._fpsEl.remove(); this._fpsEl = null; } this._raf = requestAnimationFrame(loop); }; this._raf = requestAnimationFrame(loop); this._saveT = 0; }
 
   // ------------------------------------------------------------ input
   _bind() {
@@ -82,12 +83,12 @@ export class GameEngine {
    *  for 3 s the canvas resolution steps DOWN (never up, so it cannot flap), at most to the game's own "Medium" level (1.75) - a fast device is never touched. Travel / fades / long stalls (asset decode,
    *  tab switch) are not evidence and reset the timer. opts.autoScale === false turns it off. */
   _adapt(ms) {
-    const o = this.opts || {}, benchLock = this.bench?.active && this.bench.cfg.lockQuality;
-    if (!benchLock && this.water) this.water.govern(ms, 1000 / (o.fps || 60), this._waterOn && !this.busy && this.fade <= 0.01);   // the water pass has its own, faster dynamic-resolution governor (water3d.govern): it is the heaviest single GPU item
+    const o = this.opts || {}, benchLock = this.loadTest.running || (this.bench?.active && this.bench.cfg.lockQuality), cap60 = Math.min(60, o.fps || 60);   // 90 / 120 never lower the picture on a 60 Hz screen
+    if (!benchLock && this.water) this.water.govern(ms, 1000 / cap60, this._waterOn && !this.busy && this.fade <= 0.01);   // the water pass has its own, faster dynamic-resolution governor (water3d.govern): it is the heaviest single GPU item
     if (o.autoScale === false || benchLock) return;   // a benchmark run measures at a fixed canvas scale
     if (this.busy || this.fade > 0.01 || ms > 250) { this._slow = 0; this._ft = 0; return; }
     this._ft = this._ft ? this._ft * 0.9 + ms * 0.1 : ms;
-    const goal = 1000 / (o.fps || 60), cap = this._autoCap || Math.min(o.dprCap || 2.5, window.devicePixelRatio || 1), floor = Math.min(cap, o.dprFloor || 1.75);
+    const goal = 1000 / cap60, cap = this._autoCap || Math.min(o.dprCap || 2.5, window.devicePixelRatio || 1), floor = Math.min(cap, o.dprFloor || 1.75);
     if (cap <= floor + 0.01 || this._ft < goal * 1.6) { this._slow = 0; return; }
     this._slow += ms; if (this._slow < 3000) return;
     const next = Math.max(floor, Math.max(cap - 0.75, Math.min(cap - 0.25, cap * Math.sqrt(goal * 1.2 / this._ft))));
@@ -384,11 +385,11 @@ export class GameEngine {
     c.restore();
   }
   _drawWater(c, w, view, sun) {
-    const W = this.water; this._waterOn = false;
+    const W = this.water; this._waterOn = false; if (this.off?.water) return;
     if (!W?.ready) { drawLiquid(c, w, this.time, view); return; }
     if (!W.hasWater(view)) return;
     W.S = this.dpr * this.zoom; W.begin(view, this.time, sun.a, this.weather.rain, sun.shx); W.update(this, this.dt || 0, this._actors());
-    this._reflectAll(W, view); W.render(); W.blit(c); this._waterOn = true;
+    if (!this.off?.reflect) this._reflectAll(W, view); W.render(); W.blit(c); this._waterOn = true;
   }
   /** everything that stands at or near the water is drawn UPRIGHT into the above-water picture (owner's studio shader, 16 Dec): the shader looks up from each water pixel for the object's bottom edge and mirrors there,
    *  so the mirror is attached to the object and gets weaker the farther the water is below it.  Something that stands IN the water (stone, the wading hero) is cut at its waterline: only the part above the surface
@@ -429,7 +430,7 @@ export class GameEngine {
     if (!this._chunks || this._chunks.props !== w.props || this._chunks.n !== w.props.length) this._chunks = new PropChunks(w.props);
     const near = this._near = this._chunks.query(cam.x - 200, cam.y - 440, cam.x + vw + 200, cam.y + vh + 420);
     this._drawWater(c, w, view, sun); pm?.("water"); A.drawGrass(c, w, this.time, view); pm?.("grass");
-    groundMist(c, view, this.time, w, mist, this.opts?.quality === "low"); pm?.("mist");
+    if (!this.off?.mist) groundMist(c, view, this.time, w, mist, this.opts?.quality === "low"); pm?.("mist");
     // tile highlight for build mode
     if (this.ghost && w.claim) { const T = w.tile, cl = w.claim; c.save(); c.globalAlpha = 0.22; c.fillStyle = "#f2e08a"; c.fillRect(cl.c0 * T, cl.r0 * T, (cl.c1 - cl.c0 + 1) * T, (cl.r1 - cl.r0 + 1) * T); c.restore(); }
     // soft shadows on the ground: they follow the sun, sway with the canopy and fade at night
@@ -458,11 +459,11 @@ export class GameEngine {
     // markers
     for (const mk of this.markers) { const k = mk.t / 1.0; c.save(); c.globalAlpha = 1 - k; if (mk.spark) c.drawImage(this._sparkle, mk.x - 20, mk.y - 20 - k * 30, 40, 40); else if (mk.plus) { c.strokeStyle = "#fff4cf"; c.lineWidth = 3; c.shadowColor = "#000"; c.shadowBlur = 4; const a = 9 + k * 6; c.beginPath(); c.moveTo(mk.x - a, mk.y); c.lineTo(mk.x + a, mk.y); c.moveTo(mk.x, mk.y - a); c.lineTo(mk.x, mk.y + a); c.stroke(); } else c.drawImage(this._ping, mk.x - 22 - k * 10, mk.y - 22 - k * 6, 44 + k * 20, 44 + k * 12); c.restore(); }
     if (sun.a > 0.05) A.drawBlobs(c, w, this.time, view, { n: 7, rgb: "36,48,92", a: 0.11 * sun.a, speed: 14, rx: 380, ry: 210, seed: 3 });   // drifting cloud shadows
-    pm?.("markers"); A.drawAmbient(c, this.time, view, w.amb); if (this.opts?.quality !== "low") highHaze(c, view, this.time, w, mist); pm?.("ambient");
+    pm?.("markers"); A.drawAmbient(c, this.time, view, w.amb); if (this.opts?.quality !== "low" && !this.off?.mist) highHaze(c, view, this.time, w, mist); pm?.("ambient");
     this.weather.draw(c, view, this.time, w); pm?.("weather");   // wind is a state (animate.WIND); fog / rain / lightning are drawn here (V20-TEST-02)
     // time-of-day tint
     c.setTransform(dpr, 0, 0, dpr, 0, 0); const t = this.tint(); if (t[0] < 250 || t[2] < 250) { c.save(); c.globalCompositeOperation = "multiply"; c.fillStyle = `rgb(${t[0]},${t[1]},${t[2]})`; c.fillRect(0, 0, this.vw, this.vh); c.restore(); }
-    pm?.("tint"); this._screen(c, w, sun); pm?.("vignette");
+    pm?.("tint"); if (!this.off?.screen) this._screen(c, w, sun); pm?.("vignette");
     this.grind.drawPressure?.(c, this); pm?.("pressure");   // Pressure: screen-space pass over the WORLD only (the HUD is DOM above this canvas)
     if (this.fade > 0.003) { c.setTransform(dpr, 0, 0, dpr, 0, 0); c.fillStyle = `rgba(8,6,14,${this.fade})`; c.fillRect(0, 0, this.vw, this.vh); }
     // action ring (screen space)

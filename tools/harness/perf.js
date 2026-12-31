@@ -75,6 +75,13 @@ const INIT = `(() => {
       console.log("ab", name, JSON.stringify({ over2pct: r.over2pct, over12pct: r.over12pct, max: r.max }));
       if (process.env.ABONLY) { await f.evaluate(() => { const e = window.__eng; if (e.bench.active) e.bench.stop(); }); continue; }
     }
+    if (process.env.LOADTEST) {   // the in-game phone test, end to end, plus a look at the Options row that starts it
+      await f.evaluate(() => { const e = window.__eng; e.start(); e.loadTest.start(); });
+      for (let i = 0; i < 100; i++) { await page.waitForTimeout(1500); if (!(await f.evaluate(() => window.__eng.loadTest.running))) break; }
+      await page.screenshot({ path: path.join(out, "loadtest.png") });
+      console.log("loadtest", JSON.stringify(await f.evaluate(() => window.__eng.loadTest.result?.cost || null)), "aces", await f.evaluate(() => window.__eng.cv.style.filter), "off", await f.evaluate(() => JSON.stringify(window.__eng.off)));
+      continue;
+    }
     const m = await f.evaluate((N) => {
       const e = window.__eng, K = window.__k, c = e.ctx, phases = {}; let last = {}; const delta = (n) => { const p = (phases[n] ||= {}); for (const k in K.c) { p[k] = (p[k] || 0) + K.c[k] - (last[k] || 0); } last = { ...K.c }; };
       K.c = {}; K.on = true; let tu = 0, td = 0;

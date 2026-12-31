@@ -172,7 +172,7 @@ export function mountGame(host, { identity, storage = window.localStorage, base 
     const row = (t, s, c) => h("div", { class: "gs-row" }, h("div", null, h("b", null, t), s ? h("small", null, s) : null), c);
     const el = h("div", { class: "gs" }, h("div", { class: "gs-head" }, h("button", { class: "gs-back", onclick: () => goBack() }, "‹"), h("h2", null, "OPTIONS")),
       h("div", { class: "gs-body" }, h("div", { class: "gs-sec" }, "GRAPHICS"), row("Quality", "Sharpness of the world and sprites", seg("quality", [["low", "Low"], ["medium", "Med"], ["high", "High"]])), row("Filmic tone", "ACES colour grading over the world", tog("aces")), row("Show FPS", "Frame counter in game", tog("showFps")),
-        h("div", { class: "gs-sec" }, "PERFORMANCE"), row("Frame limit", "30 saves battery on older phones", seg("fps", [[30, "30"], [60, "60"]])),
+        h("div", { class: "gs-sec" }, "PERFORMANCE"), row("Frame limit", "30 saves battery; 90 / 120 need a screen that can show them", seg("fps", [[30, "30"], [60, "60"], [90, "90"], [120, "120"]])), engine ? row("Performance test", "About 50 s, then numbers to screenshot", h("button", { class: "gm-btn alt sm", onclick: () => { audio.tap(); goBack(); setTimeout(() => engine?.loadTest.start(), 600); } }, "Start")) : null,
         h("div", { class: "gs-sec" }, "AUDIO"), row("Music", "Game music only", range("music")), row("Effects", null, range("sfx", () => audio.tap())), row("Beat timing", "Shift the rhythm event if taps feel early or late (ms)", seg("beatOffset", [[-100, "−100"], [-50, "−50"], [0, "0"], [50, "+50"], [100, "+100"]])),
         h("p", { class: "gc-note" }, "These settings only affect Game Mode. Graphics changes apply when you return to the world.")));
     setScreen("options", el);
