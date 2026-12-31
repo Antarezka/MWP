@@ -530,6 +530,7 @@ export function createWater() {
   let renderer; try { renderer = new THREE.WebGLRenderer({ canvas, alpha: true, antialias: false, depth: false, stencil: false, powerPreference: "low-power", premultipliedAlpha: true }); } catch { return null; }
   renderer.setPixelRatio(1); renderer.setClearColor(0x000000, 0);
   const refl = document.createElement("canvas"), rctx = refl.getContext("2d"), scratch = document.createElement("canvas"), sctx = scratch.getContext("2d");
+  const subCache = new WeakMap();   // finished pictures of the still things standing in the water (see drawSubmerged)
   scratch.width = SCR; scratch.height = SCR;
   const reflH = document.createElement("canvas"), hctx = reflH.getContext("2d"); reflH.width = 192; reflH.height = 216;   // the hero's own above-water picture (feet 200 px down, 96 px each side of him)
   const reflHTex = new THREE.CanvasTexture(reflH); reflHTex.minFilter = reflHTex.magFilter = THREE.NearestFilter; reflHTex.generateMipmaps = false; reflHTex.flipY = false;
@@ -728,17 +729,28 @@ export function createWater() {
       const S = clamp(W.S || 1, 1, 3), R = Math.min(Math.floor(SCR / 2 / S) - 2, Math.ceil(w * 0.75) + 8), top = Math.min(Math.floor(SCR / S) - 16, Math.ceil(h) + 8), bot = 8, Hh = top + bot, wl = Math.round(top - sub), cy = y - sub + 1;
       const ghost = opt.ghost ?? 0.2, dx = Math.round((x - R) * S) / S, dy = Math.round((y - top) * S) / S, sw = Math.ceil(2 * R * S), sh = Math.ceil(Hh * S), css = (i) => `${(pal[i].x * 255) | 0},${(pal[i].y * 255) | 0},${(pal[i].z * 255) | 0}`;
       const ring = opt.ring, rings = (front) => { if (!ring) return; c.save(); c.lineWidth = 1.3; c.setLineDash([5, 3]); c.lineDashOffset = -t * 6; for (let i = 0; i < ring.n; i++) { const ph = (t * (ring.rate || 0.8) + i / ring.n) % 1, rx = ring.rx0 + ph * ring.spread, ry = rx * 0.36; c.strokeStyle = `rgba(228,250,246,${((1 - ph) * (ring.a ?? 0.7)).toFixed(3)})`; c.beginPath(); c.ellipse(x, cy, rx, ry, 0, front ? 0 : Math.PI, front ? Math.PI : 2 * Math.PI); c.stroke(); } c.restore(); };
-      sctx.setTransform(1, 0, 0, 1, 0, 0); sctx.clearRect(0, 0, sw + 2, sh + 2); sctx.setTransform(S, 0, 0, S, (R - x) * S, (top - y + (opt.bob || 0)) * S); drawFn(sctx);
-      sctx.setTransform(S, 0, 0, S, 0, 0); sctx.globalCompositeOperation = "source-atop";
-      const g = sctx.createLinearGradient(0, wl, 0, top + bot); g.addColorStop(0, `rgba(${css(2)},.26)`); g.addColorStop(0.5, `rgba(${css(3)},.38)`); g.addColorStop(1, `rgba(${css(5)},.52)`); sctx.fillStyle = g; sctx.fillRect(0, wl, 2 * R, Hh - wl);
-      sctx.fillStyle = "rgba(216,244,240,.62)"; sctx.fillRect(0, wl - 1, 2 * R, 1); sctx.fillStyle = "rgba(255,255,255,.78)"; const fx = Math.floor(x), ft = Math.floor(t * 6); for (let i = 0; i < 2 * R; i += 2) if (jh21(i + fx, ft) > 0.72) sctx.fillRect(i, wl - 2, 2, 1);
-      // the sunk part is only a thin ghost under the surface (the mirror of the part above the water covers it)
-      sctx.globalCompositeOperation = "destination-in"; const gd = sctx.createLinearGradient(0, 0, 0, Hh); gd.addColorStop(0, "rgba(0,0,0,1)"); gd.addColorStop(clamp(wl / Hh, 0, 1), "rgba(0,0,0,1)"); gd.addColorStop(clamp((wl + 2.5) / Hh, 0, 1), `rgba(0,0,0,${opt.band ?? 0.5})`); gd.addColorStop(clamp((wl + 4.5) / Hh, 0, 1), `rgba(0,0,0,${ghost})`); gd.addColorStop(clamp((wl + sub) / Hh, 0, 1), `rgba(0,0,0,${(ghost * 0.5).toFixed(3)})`); gd.addColorStop(1, `rgba(0,0,0,${(ghost * 0.5).toFixed(3)})`); sctx.fillStyle = gd; sctx.fillRect(0, 0, 2 * R, Hh);
-      sctx.globalCompositeOperation = "source-over";
+      const paint = (x2, ft) => {
+        x2.setTransform(1, 0, 0, 1, 0, 0); x2.clearRect(0, 0, sw + 2, sh + 2); x2.setTransform(S, 0, 0, S, (R - x) * S, (top - y + (opt.bob || 0)) * S); drawFn(x2);
+        x2.setTransform(S, 0, 0, S, 0, 0); x2.globalCompositeOperation = "source-atop";
+        const g = x2.createLinearGradient(0, wl, 0, top + bot); g.addColorStop(0, `rgba(${css(2)},.26)`); g.addColorStop(0.5, `rgba(${css(3)},.38)`); g.addColorStop(1, `rgba(${css(5)},.52)`); x2.fillStyle = g; x2.fillRect(0, wl, 2 * R, Hh - wl);
+        x2.fillStyle = "rgba(216,244,240,.62)"; x2.fillRect(0, wl - 1, 2 * R, 1); x2.fillStyle = "rgba(255,255,255,.78)"; const fx = Math.floor(x); for (let i = 0; i < 2 * R; i += 2) if (jh21(i + fx, ft) > 0.72) x2.fillRect(i, wl - 2, 2, 1);
+        // the sunk part is only a thin ghost under the surface (the mirror of the part above the water covers it)
+        x2.globalCompositeOperation = "destination-in"; const gd = x2.createLinearGradient(0, 0, 0, Hh); gd.addColorStop(0, "rgba(0,0,0,1)"); gd.addColorStop(clamp(wl / Hh, 0, 1), "rgba(0,0,0,1)"); gd.addColorStop(clamp((wl + 2.5) / Hh, 0, 1), `rgba(0,0,0,${opt.band ?? 0.5})`); gd.addColorStop(clamp((wl + 4.5) / Hh, 0, 1), `rgba(0,0,0,${ghost})`); gd.addColorStop(clamp((wl + sub) / Hh, 0, 1), `rgba(0,0,0,${(ghost * 0.5).toFixed(3)})`); gd.addColorStop(1, `rgba(0,0,0,${(ghost * 0.5).toFixed(3)})`); x2.fillStyle = gd; x2.fillRect(0, 0, 2 * R, Hh);
+        x2.globalCompositeOperation = "source-over";
+      };
+      // a thing that never moves (a stone in the water) keeps its own finished picture and repaints it only when the sparkle frame changes (6 a second, not every frame):
+      // no switch to another canvas on the frames in between, which is the costly part on a phone
+      let src = scratch;
+      if (opt.cache) {
+        const ft = Math.floor(t * 6 + fr(x * 0.137)), sig = `${S}|${sw}|${sh}|${wl}|${Math.round(x * S)}|${Math.round(y * S)}|${ghost}|${opt.band}|${opt.sig}|${css(2)}|${css(3)}|${css(5)}|${ft}`;
+        let e = subCache.get(opt.cache); if (!e) { const cv = document.createElement("canvas"); subCache.set(opt.cache, e = { cv, x: cv.getContext("2d"), sig: "" }); }
+        if (e.sig !== sig) { if (e.cv.width !== sw + 2 || e.cv.height !== sh + 2) { e.cv.width = sw + 2; e.cv.height = sh + 2; } e.x.imageSmoothingQuality = sctx.imageSmoothingQuality; paint(e.x, ft); e.sig = sig; }
+        src = e.cv;
+      } else paint(sctx, Math.floor(t * 6));
       rings(false);
-      const wlS = Math.round(wl * S); c.drawImage(scratch, 0, 0, sw, wlS, dx, dy, sw / S, wlS / S);
+      const wlS = Math.round(wl * S); c.drawImage(src, 0, 0, sw, wlS, dx, dy, sw / S, wlS / S);
       const amp = opt.wob ?? 0.9, step = Math.max(1, Math.round(3 * S));
-      for (let sy = wlS; sy < sh; sy += step) { const hh = Math.min(step, sh - sy), wob = Math.round(Math.sin(t * 3.1 + (sy / S) * 0.62 + x * 0.11) * amp); c.drawImage(scratch, 0, sy, sw, hh, dx + wob, dy + sy / S, sw / S, hh / S); }
+      for (let sy = wlS; sy < sh; sy += step) { const hh = Math.min(step, sh - sy), wob = Math.round(Math.sin(t * 3.1 + (sy / S) * 0.62 + x * 0.11) * amp); c.drawImage(src, 0, sy, sw, hh, dx + wob, dy + sy / S, sw / S, hh / S); }
       rings(true);
     },
     /** a ring on the water (creatures use it: frog leaps in, dragonfly dips) and a little burst of drops */

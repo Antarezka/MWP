@@ -1,6 +1,7 @@
 // Game-mode engine: Canvas 2D top-down (slightly tilted) renderer, tap-only control, A* movement, gather / build / merchant interaction.
 // Dependency-free. The economy rules live in data/economy.js — this file only drives the world and asks the economy for outcomes.
 import { Fader, drawHoled } from "./occlude.js";
+import { PropChunks } from "./chunks.js";
 import { drawGuanghuan, guanghuanTier, loadGuanghuan } from "./art/guanghuan.js";
 import { buildSheet, drawBreathing } from "./art/anim.js";
 import { loadHeroGait, loadServGait, isDefaultLook, gaitModeOf } from "./art/gait.js";
@@ -397,7 +398,7 @@ export class GameEngine {
     // Everything that stands in the world is mirrored by itself (owner 30 Dec): placing it near water is all it takes.  What stands on land is flipped about its own foot (any height);
     // what stands IN the water keeps the probe picture, cut at its waterline.
     const still = (img, x, foot, iw, ih, flip = false) => { if (img && W.mirrorSees(x, foot, iw, ih, view)) W.mirror((c) => { c.translate(x, foot); if (flip) c.scale(-1, 1); c.drawImage(W.faded(img), -iw / 2, -ih, iw, ih); }, foot); };
-    for (const pr of w.props) {
+    for (const pr of this._near) {
       if (pr.h < 12 || pr.x + pr.w / 2 < view.x0 || pr.x - pr.w / 2 > view.x1 || pr.y < view.y0 - 420 || pr.y - pr.h > view.y1) continue; if (pr.node && this.isHidden(pr)) continue;
       const sub = W.sub.get(pr) || 0;
       if (sub > 0) { if (W.strengthAt(pr.x, pr.y) > 0.03) W.above((sc) => A.drawProp(sc, pr, this.time, 0, p), pr.x, pr.y, pr.w, pr.h, pr.y - sub - W.rise * 0.8); }
@@ -417,27 +418,30 @@ export class GameEngine {
     const c = this.ctx, w = this.world, z = this.zoom, dpr = this.dpr, vw = this.vw / z, vh = this.vh / z, cam = this.cam;
     const P = this.prof, pm = P ? ((n) => { if (P.sync) c.getImageData(0, 0, 1, 1); const t = performance.now(); P.t[n] = (P.t[n] || 0) + t - P.l; P.l = t; }) : null; if (P) { P.n++; P.l = performance.now(); }   // phase profiler (V20-PERF-05): only while a benchmark run records; null otherwise = no cost
     c.setTransform(dpr * z, 0, 0, dpr * z, -cam.x * dpr * z, -cam.y * dpr * z); c.imageSmoothingEnabled = true; c.imageSmoothingQuality = "high";
-    c.fillStyle = "#2a2a22"; c.fillRect(cam.x - 2, cam.y - 2, vw + 4, vh + 4);
+    if (cam.x < 0 || cam.y < 0 || cam.x + vw > w.width || cam.y + vh > w.height) { c.fillStyle = "#2a2a22"; c.fillRect(cam.x - 2, cam.y - 2, vw + 4, vh + 4); }   // the ground picture covers everything else
     // the ground is a 1 px/unit bake shown at ~2.2x, so the cheap bilinear filter looks the same as "high" (max 3/255 per pixel, measured) but costs far less on a full-screen blit
     c.imageSmoothingQuality = "low"; c.drawImage(w.ground, cam.x, cam.y, vw, vh, cam.x, cam.y, vw, vh); c.imageSmoothingQuality = "high";
     if (w.decals) for (const d of w.decals) if (d.x < cam.x + vw && d.x + d.w > cam.x && d.y < cam.y + vh && d.y + d.h > cam.y) { if (d.flip) { c.save(); c.translate(d.x + d.w, d.y); c.scale(-1, 1); c.drawImage(d.land ? rockLit(d.img, true, this.gritImg) : d.img, 0, 0, d.w, d.h); c.restore(); } else c.drawImage(d.land ? rockLit(d.img, false, this.gritImg) : d.img, d.x, d.y, d.w, d.h); }   // ground decals cut from the owner's reference (path-mouth landform): crisp, under water and entities
     pm?.("ground");
     const view = { x0: cam.x, y0: cam.y, x1: cam.x + vw, y1: cam.y + vh }, sun = this.sun(), hidden = (pr) => this.isHidden(pr), mist = fogDensity(w, this._hour(), this.weather.s);
     KEY.side = this._hour() < 12 ? -1 : 1;
+    // only the chunks the camera touches (with room for tall crowns, their reflections and shadows): nothing below walks the whole map
+    if (!this._chunks || this._chunks.props !== w.props || this._chunks.n !== w.props.length) this._chunks = new PropChunks(w.props);
+    const near = this._near = this._chunks.query(cam.x - 200, cam.y - 440, cam.x + vw + 200, cam.y + vh + 420);
     this._drawWater(c, w, view, sun); pm?.("water"); A.drawGrass(c, w, this.time, view); pm?.("grass");
     groundMist(c, view, this.time, w, mist, this.opts?.quality === "low"); pm?.("mist");
     // tile highlight for build mode
     if (this.ghost && w.claim) { const T = w.tile, cl = w.claim; c.save(); c.globalAlpha = 0.22; c.fillStyle = "#f2e08a"; c.fillRect(cl.c0 * T, cl.r0 * T, (cl.c1 - cl.c0 + 1) * T, (cl.r1 - cl.r0 + 1) * T); c.restore(); }
     // soft shadows on the ground: they follow the sun, sway with the canopy and fade at night
-    A.drawShadows(c, w, this.time, view, sun, this._waterOn ? (pr) => hidden(pr) || this.water.sub.has(pr) : hidden); if (w.home) { const h0 = this._houseSprite; A.drawSilShadow(c, h0.canvas, w.home.x, w.home.y + 10, h0.w, h0.h, sun, 0.4); for (const f of this.eco.facilities()) { const r = this.facRect(f), sp = r && this.facSprite(f); if (sp) A.drawSilShadow(c, sp.canvas, r.cx, r.y + r.h, r.w, r.h, sun, 0.35); } }
+    A.drawShadows(c, w, this.time, view, sun, this._waterOn ? (pr) => hidden(pr) || this.water.sub.has(pr) : hidden, near); if (w.home) { const h0 = this._houseSprite; A.drawSilShadow(c, h0.canvas, w.home.x, w.home.y + 10, h0.w, h0.h, sun, 0.4); for (const f of this.eco.facilities()) { const r = this.facRect(f), sp = r && this.facSprite(f); if (sp) A.drawSilShadow(c, sp.canvas, r.cx, r.y + r.h, r.w, r.h, sun, 0.35); } }
     pm?.("shadows");
     this.grind.drawTelegraphs?.(c); pm?.("telegraph"); this.grind.drawMobShadows?.(c); pm?.("mobShadows");   // red hit area of the monster that is about to strike (ground layer)
     // entity list (y-sorted)
     const list = [], pad = 120, x0 = cam.x - pad, x1 = cam.x + vw + pad, y0 = cam.y - pad, y1 = cam.y + vh + pad + 160;
     (this.fader ||= new Fader()).update(w, this.player, this.dt || 0.016, hidden);
-    for (const pr of w.props) { if (pr.x + pr.w / 2 < x0 || pr.x - pr.w / 2 > x1 || pr.y < y0 || pr.y - pr.h > y1) continue; if (pr.node && this.isHidden(pr)) continue; list.push({ y: pr.y, f: () => { const oa = pr._oa ?? 1, sub = this._waterOn ? this.water.sub.get(pr) : 0;
+    for (const pr of near) { if (pr.x + pr.w / 2 < x0 || pr.x - pr.w / 2 > x1 || pr.y < y0 || pr.y - pr.h > y1) continue; if (pr.node && this.isHidden(pr)) continue; list.push({ y: pr.y, f: () => { const oa = pr._oa ?? 1, sub = this._waterOn ? this.water.sub.get(pr) : 0;
           // a rock standing in the water fades THROUGH the same waterline routine (cut at the surface, thin sunken ghost, rings) - drawing it whole at alpha showed its sunken body as an extra dark shadow (owner 19 Dec)
-          if (sub) { c.save(); if (oa < 1) c.globalAlpha *= oa; this.water.drawSubmerged(c, (sc) => A.drawProp(sc, pr, this.time, this.dt || 0.016, this.player), pr.x, pr.y, sub, pr.w, pr.h, this.time, { ring: { n: 3, rx0: pr.w * 0.34, spread: 18, rate: 0.3, a: 0.5 }, wob: 0.7, ghost: 0.16 }); c.restore(); }
+          if (sub) { c.save(); if (oa < 1) c.globalAlpha *= oa; this.water.drawSubmerged(c, (sc) => A.drawProp(sc, pr, this.time, this.dt || 0.016, this.player), pr.x, pr.y, sub, pr.w, pr.h, this.time, { ring: { n: 3, rx0: pr.w * 0.34, spread: 18, rate: 0.3, a: 0.5 }, wob: 0.7, ghost: 0.16, sig: KEY.side, cache: !pr.sprite.tree && !(pr.shake > 0) && !A.swayOf(pr.name) ? pr : null }); c.restore(); }
           else if (oa < 1) drawHoled(c, pr, oa, this.time, this.dt || 0.016, this.player); else A.drawProp(c, pr, this.time, this.dt || 0.016, this.player); c.save(); c.translate(pr.x, pr.y); if (this.selected === pr) { c.globalAlpha = 0.5; c.strokeStyle = "#fff4cf"; c.lineWidth = 3; c.beginPath(); c.ellipse(0, -4, pr.w * 0.4, 9, 0, 0, 6.3); c.stroke(); } c.restore(); } }); }
     const hs = this._houseSprite; if (w.home) list.push({ y: w.home.y, f: () => c.drawImage(hs.canvas, w.home.x - hs.w / 2, w.home.y - hs.h + 10) });
     if (w.home) for (const f of this.eco.facilities()) { const r = this.facRect(f); if (!r) continue; const spr = this.facSprite(f); list.push({ y: r.by, f: () => { c.drawImage(spr.canvas, r.x, r.y, r.w, r.h); if (f.status === "ready" && (Object.keys(f.buffer || {}).length || f.process?.done)) c.drawImage(this._sparkle, r.cx - 16, r.y - 12, 32, 32); } }); }
@@ -445,10 +449,10 @@ export class GameEngine {
     const m = this.eco.merchant(); this.cartRect = null;
     if (w.home && m.present) { const cx = 17.5 * w.tile, cy = 26.4 * w.tile, cw = this._cart.w, ch = this._cart.h, x = cx - cw / 2, y = cy - ch + 14; this.cartRect = { x, y, w: cw, h: ch, cx, cy }; list.push({ y: cy, f: () => { c.drawImage(this._cart.canvas, x, y); this.ui.drawNpcLabel?.(c, cx, y - 6, m.name); } }); }
     if (w.exits?.length) this.drawExits(c, w);
-    for (const n of w.npcs || []) if (n.x != null) list.push({ y: n.y, f: () => this.drawNpc(c, n) });
-    const ge = this.grind.entities(c); if (P) for (const x of ge) x.k = "mobs"; list.push(...ge); list.push({ y: this.player.y, f: () => this._drawHero(c), k: "player" }); if (this.critters) list.push(...this.critters.entities(c, this.time)); pm?.("list");
+    for (const n of w.npcs || []) if (n.x != null && n.x > x0 - 80 && n.x < x1 + 80 && n.y > y0 - 40 && n.y < y1 + 60) list.push({ y: n.y, f: () => this.drawNpc(c, n) });
+    const ge = this.grind.entities(c); if (P) for (const x of ge) x.k = "mobs"; list.push(...ge); list.push({ y: this.player.y, f: () => this._drawHero(c), k: "player" }); if (this.critters) list.push(...this.critters.entities(c, this.time, view)); pm?.("list");
     list.sort((a, b) => a.y - b.y); pm?.("sort"); if (P) for (const e of list) { e.f(); pm(e.k || "props"); } else for (const e of list) e.f();
-    A.drawTreeLeaves(c, w, this.time, view, hidden); if (this._waterOn) this.water.drawOverlay(c, this.time); this.critters?.drawFlyers(c, this.time); this._drawBubble(c); pm?.("leaves"); this.drawParts(c); pm?.("parts"); this.grind.drawBars(c); pm?.("bars"); this.grind.drawFx(c); pm?.("fx");
+    A.drawTreeLeaves(c, w, this.time, view, hidden, near); if (this._waterOn) this.water.drawOverlay(c, this.time); this.critters?.drawFlyers(c, this.time, view); this._drawBubble(c); pm?.("leaves"); this.drawParts(c); pm?.("parts"); this.grind.drawBars(c); pm?.("bars"); this.grind.drawFx(c); pm?.("fx");
     // ghost footprint
     if (this.ghost) { const g = this.ghost, T = w.tile; c.save(); c.globalAlpha = 0.6; c.drawImage(g.spr.canvas, (g.c + g.w / 2) * T - g.spr.w / 2, (g.r + g.h) * T - g.spr.h + 6); c.globalAlpha = 0.45; c.fillStyle = g.ok ? "#6fdc8a" : "#e0584a"; c.fillRect(g.c * T, g.r * T, g.w * T, g.h * T); c.restore(); }
     // markers
@@ -458,15 +462,28 @@ export class GameEngine {
     this.weather.draw(c, view, this.time, w); pm?.("weather");   // wind is a state (animate.WIND); fog / rain / lightning are drawn here (V20-TEST-02)
     // time-of-day tint
     c.setTransform(dpr, 0, 0, dpr, 0, 0); const t = this.tint(); if (t[0] < 250 || t[2] < 250) { c.save(); c.globalCompositeOperation = "multiply"; c.fillStyle = `rgb(${t[0]},${t[1]},${t[2]})`; c.fillRect(0, 0, this.vw, this.vh); c.restore(); }
-    if (w.amb?.tone) { const [tr, tg, tb, ta] = w.amb.tone; c.save(); c.fillStyle = `rgba(${tr},${tg},${tb},${ta})`; c.fillRect(0, 0, this.vw, this.vh); c.restore(); }
-    sideLight(c, this.vw, this.vh, sun);
-    this.weather.drawScreen(c, this.vw, this.vh); pm?.("tint");
-    // vignette
-    const g2 = c.createRadialGradient(this.vw / 2, this.vh / 2, Math.min(this.vw, this.vh) * 0.45, this.vw / 2, this.vh / 2, Math.max(this.vw, this.vh) * 0.75); g2.addColorStop(0, "rgba(20,14,28,0)"); g2.addColorStop(1, "rgba(20,14,28,0.32)"); c.fillStyle = g2; c.fillRect(0, 0, this.vw, this.vh); pm?.("vignette");
+    pm?.("tint"); this._screen(c, w, sun); pm?.("vignette");
     this.grind.drawPressure?.(c, this); pm?.("pressure");   // Pressure: screen-space pass over the WORLD only (the HUD is DOM above this canvas)
     if (this.fade > 0.003) { c.setTransform(dpr, 0, 0, dpr, 0, 0); c.fillStyle = `rgba(8,6,14,${this.fade})`; c.fillRect(0, 0, this.vw, this.vh); }
     // action ring (screen space)
     const a = this.player.action; if (a) { const sx = (this.player.x - cam.x) * z, sy = (this.player.y - 124 - cam.y) * z, k = Math.min(1, a.t / a.dur); c.save(); c.lineWidth = 5; c.strokeStyle = "rgba(20,14,28,0.55)"; c.beginPath(); c.arc(sx, sy, 20, 0, 6.2832); c.stroke(); c.strokeStyle = "#f2d889"; c.beginPath(); c.arc(sx, sy, 20, -1.5708, -1.5708 + 6.2832 * k); c.stroke(); c.fillStyle = "#fff4cf"; c.font = "600 11px system-ui"; c.textAlign = "center"; c.fillText(a.label || "", sx, sy - 28); c.restore(); }
+  }
+  /** the passes that only depend on the light, not on the picture: map tone, side light, weather grade, vignette.  They are all plain source-over layers, so they are baked once into ONE
+   *  screen-sized overlay and blitted, instead of three or four full-screen fills every frame.  Rebaked when the light has visibly changed; while it is changing, or during a
+   *  lightning flash, they are drawn directly as before. */
+  _screen(c, w, sun) {
+    const S = this.weather.s, tone = w.amb?.tone, flash = this.weather.fl > 0, key = flash ? "" : `${c.canvas.width}x${c.canvas.height}|${tone}|${KEY.side}|${sun.a.toFixed(2)}|${sun.shx.toFixed(2)}|${S.light.toFixed(2)}|${S.rain.toFixed(2)}|${S.fogRain.toFixed(2)}`;
+    const paint = (x) => {
+      if (tone) { const [tr, tg, tb, ta] = tone; x.save(); x.fillStyle = `rgba(${tr},${tg},${tb},${ta})`; x.fillRect(0, 0, this.vw, this.vh); x.restore(); }
+      sideLight(x, this.vw, this.vh, sun); this.weather.drawScreen(x, this.vw, this.vh);
+      const g = x.createRadialGradient(this.vw / 2, this.vh / 2, Math.min(this.vw, this.vh) * 0.45, this.vw / 2, this.vh / 2, Math.max(this.vw, this.vh) * 0.75); g.addColorStop(0, "rgba(20,14,28,0)"); g.addColorStop(1, "rgba(20,14,28,0.32)"); x.fillStyle = g; x.fillRect(0, 0, this.vw, this.vh);
+    };
+    const stable = key && key === this._ovSeen; this._ovSeen = key;
+    if (!key || (key !== this._ovKey && !stable)) { paint(c); return; }
+    if (key !== this._ovKey) {
+      const ov = this._ov || (this._ov = document.createElement("canvas")); ov.width = c.canvas.width; ov.height = c.canvas.height; const x = ov.getContext("2d"); x.setTransform(this.dpr, 0, 0, this.dpr, 0, 0); paint(x); this._ovKey = key;
+    }
+    c.save(); c.setTransform(1, 0, 0, 1, 0, 0); c.drawImage(this._ov, 0, 0); c.restore();
   }
   /** the hero: on land as usual; in water the part under the surface is tinted / wobbles, rings lap round the waist and the mirror is flipped at the waterline (see water3d.drawSubmerged) */
   _drawHero(c) {
@@ -531,7 +548,7 @@ export class GameEngine {
   drawExits(c, w) {
     const T = w.tile, t = this.time; c.save(); c.textAlign = "center"; c.lineJoin = "round";
     for (const e of w.exits) {
-      if (!e.to) continue; const x0 = e.c0 * T, y0 = e.r0 * T, x1 = (e.c1 + 1) * T, y1 = (e.r1 + 1) * T, pulse = 0.5 + 0.5 * Math.sin(t * 2.4), L = 96;
+      if (!e.to) continue; const x0 = e.c0 * T, y0 = e.r0 * T, x1 = (e.c1 + 1) * T, y1 = (e.r1 + 1) * T; if (x1 < this.cam.x - 60 || x0 > this.cam.x + this.vw / this.zoom + 60 || y1 < this.cam.y - 60 || y0 > this.cam.y + this.vh / this.zoom + 60) continue; const pulse = 0.5 + 0.5 * Math.sin(t * 2.4), L = 96;
       let rx = x0, ry = y0, rw = x1 - x0, rh = y1 - y0, gx0 = 0, gy0 = 0, gx1 = 0, gy1 = 0, tx = (x0 + x1) / 2, ty = (y0 + y1) / 2;
       if (e.side === "n") { rh = L; gy0 = ry; gy1 = ry + L; ty = ry + 52; } else if (e.side === "s") { ry = y1 - L; rh = L; gy0 = y1; gy1 = ry; ty = y1 - 62; }
       else if (e.side === "w") { rw = L; gx0 = rx; gx1 = rx + L; tx = rx + 56; } else { rx = x1 - L; rw = L; gx0 = x1; gx1 = rx; tx = x1 - 56; }

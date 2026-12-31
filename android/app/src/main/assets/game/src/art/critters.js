@@ -173,9 +173,10 @@ export function createCritters() {
 
   /** ground creatures as y-sorted entries for the engine's entity list */
   C.spawn = spawn;   // (tests / scripted scenes)
-  C.entities = (c, t) => { const out = []; for (const o of C.list) { if (o.kind === "frog") out.push({ y: o.y, f: () => drawFrog(c, o, t) }); else if (o.kind === "snake") out.push({ y: o.y, f: () => drawSnake(c, o, t) }); } return out; };
+  const seen = (o, v) => !v || (o.x > v.x0 - 130 && o.x < v.x1 + 130 && o.y > v.y0 - 60 && o.y < v.y1 + 170);   // flyers hang above their ground point: a wide margin below
+  C.entities = (c, t, v) => { const out = []; for (const o of C.list) { if (!seen(o, v)) continue; if (o.kind === "frog") out.push({ y: o.y, f: () => drawFrog(c, o, t) }); else if (o.kind === "snake") out.push({ y: o.y, f: () => drawSnake(c, o, t) }); } return out; };
   /** flyers: over everything else */
-  C.drawFlyers = (c, t) => { for (const o of C.list) { if (o.kind === "dragonfly") drawDragon(c, o, t); else if (o.kind === "butterfly") drawButterfly(c, o, t); } };
+  C.drawFlyers = (c, t, v) => { for (const o of C.list) { if (!seen(o, v)) continue; if (o.kind === "dragonfly") drawDragon(c, o, t); else if (o.kind === "butterfly") drawButterfly(c, o, t); } };
   /** creatures that mirror in the water: [{x, y, w, h, draw(ctx)}], flipped at (x, y) = where they touch the ground; flyers are drawn z higher so their image hangs lower, like the real thing */
   C.reflectables = (t) => { const out = []; for (const o of C.list) { if (o.kind === "frog" && o.st !== "gone") out.push({ x: o.x, y: o.y, w: 24, h: 16, draw: (c) => drawFrog(c, o, t) }); else if (o.kind === "dragonfly") out.push({ x: o.x, y: o.y, w: 30, h: 40, draw: (c) => dragonBody(c, o, t) }); } return out; };
   return C;

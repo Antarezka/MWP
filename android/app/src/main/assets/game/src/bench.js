@@ -215,5 +215,5 @@ export class Bench {
   }
 
   // ------------------------------------------------------------------ drawing (ground layer, under the sprites): the red hit area of EVERY monster that is winding up
-  drawTelegraphs(c) { const T = this.e.time; for (const m of this.g.mobs) if (m.tg) drawTg(c, m.tg, T); }
+  drawTelegraphs(c) { const e = this.e, T = e.time, x0 = e.cam.x - 220, x1 = e.cam.x + e.vw / e.zoom + 220, y0 = e.cam.y - 220, y1 = e.cam.y + e.vh / e.zoom + 220; for (const m of this.g.mobs) if (m.tg && m.x > x0 && m.x < x1 && m.y > y0 && m.y < y1) drawTg(c, m.tg, T); }
 }

@@ -484,7 +484,7 @@ export class Grinder {
   drawBars(c) {
     const T = this.e.time, testMap = !!this.e.world?.test;
     for (const m of this.mobs) {
-      if (m.born < 0.6) continue; if (testMap && !(m.engT > T)) continue;   // test maps: a bar only on a monster that is attacking you / being attacked (owner video, Q-39)
+      if (m.born < 0.6) continue; if (testMap && !(m.engT > T)) continue; const E = this.e; if (m.x < E.cam.x - 100 || m.x > E.cam.x + E.vw / E.zoom + 100 || m.y < E.cam.y - 60 || m.y > E.cam.y + E.vh / E.zoom + 320) continue;   // nothing for a monster off the screen   // test maps: a bar only on a monster that is attacking you / being attacked (owner video, Q-39)
       const spr = monsterSprite(m.sp), tier = m.sp.tier, isT = m === this.target; let top;
       if (spr) top = topOf({ y: m.y, art: m.sp.art }, sizeOf(m.sp)) + 6; else { const rig = this._rig(m.sp), sz = TIER_SIZE[tier]; top = m.y - sz + 4 + rig.top * sz - (rig.kind === "spirit" ? 10 : 0); }
       if (tier === "mob") barMob(c, m.x, top - 9, m, isT); else if (tier === "sub") barSub(c, m.x, top - 11, m); else barBoss(c, m.x, top - 13, m, T);

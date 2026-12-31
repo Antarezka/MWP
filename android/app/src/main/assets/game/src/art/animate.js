@@ -79,10 +79,10 @@ export function drawProp(c, pr, time, dt, hero) {
 
 // ------------------------------------------------------------------ shadows (they follow the sun and sway with the canopy)
 const inView = (pr, v, padX = 160, padT = 80, padB = 260) => pr.x > v.x0 - padX && pr.x < v.x1 + padX && pr.y > v.y0 - padT && pr.y < v.y1 + padB;
-export function drawShadows(c, world, time, view, sun, isHidden) {
+export function drawShadows(c, world, time, view, sun, isHidden, props = world.props) {
   if (sun.a < 0.02) return;
   c.save();
-  for (const pr of world.props) {
+  for (const pr of props) {
     if (pr.shk === undefined) pr.shk = shadowKindOf(pr.name); if (!pr.shk || !inView(pr, view)) continue; if (pr.node && isHidden?.(pr)) continue;
     const flick = 0.9 + 0.1 * Math.sin(time * 1.7 + (pr.ph || 0));
     if (pr.shk === "blob") { c.globalAlpha = sun.a * 0.2; c.fillStyle = "#1a1424"; c.beginPath(); c.ellipse(pr.x + sun.shx * pr.h * 0.25, pr.y - 1, pr.w * 0.42, Math.max(5, pr.h * 0.09), 0, 0, TAU); c.fill(); continue; }
@@ -134,9 +134,9 @@ export function drawAmbient(c, time, view, amb) {
 const LEAF_WAY = { orange_light: "#eaa04a", orange_dark: "#d2742c", peach: "#f0b48a", rust: "#b5532f", olive: "#8e9a4a", gold: "#e3b83a", crimson: "#b33a3a", plum: "#8a4a6a", pink: "#f3b4cb", green: "#7fb05a" };
 export const leafColourOf = (name) => { const t = name.startsWith("tree_art_") && TREE_ART[name.slice(9)]; if (t?.leaf) return t.leaf; for (const k in LEAF_WAY) if (name.includes(k)) return LEAF_WAY[k]; return /sakura|blossom/.test(name) ? LEAF_WAY.pink : /green|lime/.test(name) ? LEAF_WAY.green : "#d99a44"; };
 /** broadleaf trees shed a few leaves that drift to the ground */
-export function drawTreeLeaves(c, world, time, view, isHidden) {
+export function drawTreeLeaves(c, world, time, view, isHidden, props = world.props) {
   let n = 0; c.save();
-  for (const pr of world.props) {
+  for (const pr of props) {
     if (!/^tree_(art_(?!dead)|round|dark|bonsai|blossom|amber|fruit|orange|red|sakura|purple|green|lime|gold)/.test(pr.name) || !inView(pr, view, 40, 160, 40)) continue; if (pr.node && isHidden?.(pr)) continue; if (++n > 28) break; const col = leafColourOf(pr.name);
     for (let k = 0; k < 2; k++) {
       const P = 7 + hh(pr.uid, k, 3) * 5, u = ((time + hh(pr.uid, k, 4) * P * 3) / P) % 1, g = 0.4 + 0.6 * (0.5 + 0.5 * windAt(pr.x, pr.y, time)), x0 = pr.x + (hh(pr.uid, k, 5) - 0.5) * pr.w * 0.5, y0 = pr.y - pr.h * (0.5 + 0.3 * hh(pr.uid, k, 6));
