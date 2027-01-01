@@ -402,7 +402,7 @@ export class GameEngine {
     for (const pr of this._near) {
       if (pr.h < 12 || pr.x + pr.w / 2 < view.x0 || pr.x - pr.w / 2 > view.x1 || pr.y < view.y0 - 420 || pr.y - pr.h > view.y1) continue; if (pr.node && this.isHidden(pr)) continue;
       const sub = W.sub.get(pr) || 0;
-      if (sub > 0) { if (W.strengthAt(pr.x, pr.y) > 0.03) W.above((sc) => A.drawProp(sc, pr, this.time, 0, p), pr.x, pr.y, pr.w, pr.h, pr.y - sub - W.rise * 0.8); }
+      if (sub > 0) { if (W.strengthAt(pr.x, pr.y) > 0.03) W.above((sc) => A.drawProp(sc, pr, this.time, 0, p), pr.x, pr.y, pr.w, pr.h, pr.y - sub - W.rise * 0.8, !pr.sprite.tree && !(pr.shake > 0) && !A.swayOf(pr.name) ? pr : null); }
       else still(pr.sprite, pr.x, pr.y, pr.w, pr.h, pr.flip);
     }
     if (w.home) {

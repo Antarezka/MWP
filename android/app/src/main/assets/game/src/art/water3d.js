@@ -109,9 +109,10 @@ float crit(vec2 l, float kd, float beat, float g){
 // b = (x0, top of the object, x1, lowest water row its mirror can reach).  Returns how many 6 px steps the probe needs from p (0 = no object can mirror here): the mirror at d below the foot shows the object .92 d above it, so it never
 // reaches farther than about the object's own height, and nothing opaque of it can sit above its top (perf 22 Dec: the probe was about half of the water pass).
 int reflSteps(vec2 p) { float up = 0.; for (int i = 0; i < 24; i++) { if (i >= uRN) break; vec4 b = uRBox[i]; if (p.x > b.x && p.x < b.z && p.y < b.w && p.y - 4. > b.y) up = max(up, p.y - b.y); } return int(min(ceil(up/6.), 42.)); }
-vec4 mirrorOf(sampler2D tx, vec2 bs, vec2 inv, vec2 roff, int steps) {
+uniform sampler2D uCol;   // per column of uRefl: first and last row that holds anything (16 bit each)
+vec4 mirrorOf(sampler2D tx, vec2 bs, vec2 inv, vec2 roff, int first, int steps) {
   float hit = -1.;
-  for (int i = 1; i <= 42; i++) { if (i > steps) break; float dy = float(i)*6.; if (textureLod(tx, (bs + vec2(0., -dy) + .5)*inv, 0.).a > .5) { hit = dy; break; } }
+  for (int i = first; i <= 42; i++) { if (i > steps) break; float dy = float(i)*6.; if (textureLod(tx, (bs + vec2(0., -dy) + .5)*inv, 0.).a > .5) { hit = dy; break; } }
   if (hit < 0.) return vec4(0.);
   for (int j = 0; j < 6; j++) { if (hit > 1. && texture(tx, (bs + vec2(0., -(hit - 1.)) + .5)*inv).a > .5) hit -= 1.; else break; }
   vec4 ms = texture(tx, (bs + vec2(roff.x, -hit*1.92 + roff.y) + .5)*inv);
@@ -289,21 +290,24 @@ void main(){
     vec4 o = uObs[i]; if (o.z <= 0.) continue; vec2 od = wp + .5 - o.xy; float orr = length(vec2(od.x, od.y*1.45)), R = o.z;
     col *= 1. - .24*smoothstep(R*1.6, R*.8, orr);
     float lapO = .5 + .5*sin(orr*.9 - uTime*3. + o.x*.1);
-    col = mix(col, uFoam, step(abs(orr - R*1.06), .55 + .7*lapO)*step(.3, vn(floor(wp/2.)*.4 + ts*.3))*.6);   // thin lapping ring at the waterline
+    if (abs(orr - R*1.06) <= .55 + .7*lapO) col = mix(col, uFoam, step(.3, vn(floor(wp/2.)*.4 + ts*.3))*.6);   // thin lapping ring at the waterline (noise only on the ring itself)
     float ald = dot(od, fl), acr = dot(od, fp), inW = step(R*.6, ald)*step(ald, R*.6 + 80.)*step(abs(acr), R*.85 + ald*.14)*(1. - (ald - R*.6)/80.);
-    col = mix(col, mix(col*.8, uFoam, .55), inW*smoothstep(.55, .8, vn(vec2(ald*.07 - uFT*1.6, acr*.28)))*.5);
+    if (inW > 0.) col = mix(col, mix(col*.8, uFoam, .55), inW*smoothstep(.55, .8, vn(vec2(ald*.07 - uFT*1.6, acr*.28)))*.5);
   }
   vec2 qw = floor(wp/2.)*2. - fl*spd*floor(uFT*8.)/8.*10.;
   vec2 g = vec2(cos(qw.x*.11 + tq*1.9), cos(qw.y*.17 + tq*1.4))*.45 + vec2(cos((qw.x + qw.y)*.06 - tq*1.2), cos((qw.y - qw.x)*.05 + tq*.9))*.35 + (vec2(vn(qw*.08 + tq), vn(qw*.08 + 31. - tq)) - .5)*.9;
   g *= uFx*(.35 + .65*spd); g += rg*.9*step(.5, rb);
   vec2 hd = (wp + .5 - uHero.xy)*vec2(1., 1.5); float hr = length(hd), ha = uHero.z*exp(-hr/17.);   // water around the legs is churned
-  g += (vec2(vn(wp*.35 + uTime*3.), vn(wp*.35 + 17. - uTime*3.)) - .5)*2.6*ha;
+  if (ha > 1e-5) g += (vec2(vn(wp*.35 + uTime*3.), vn(wp*.35 + 17. - uTime*3.)) - .5)*2.6*ha;
   vec3 N = normalize(vec3(g*.7, 1.));
   float F = .02 + .98*pow(1. - clamp(dot(N, vec3(0., 0., 1.)), 0., 1.), 5.);
   F = clamp(F*4. + mix(.5, .26, clamp(px.y/uSize.y, 0., 1.))*uRefK, 0., 1.);
   vec2 roff = floor(N.xy*vec2(5., 2.)*uFx*(uReflD/.34) + .5);   // whole pixels
-  { vec2 bs = wp - uReflXf.xy, hb = wp - uHeroPic.xy; int ns = uRN < 0 ? 42 : reflSteps(wp); vec4 m = ns > 0 ? mirrorOf(uRefl, bs, uReflXf.zw, roff, ns) : vec4(0.);   // owner's probe (studio shader, 16 Dec) on the props / critters picture ...
-    if (uHeroPic.z > 0. && hb.x > 22. && hb.x < 170. && hb.y > uHeroWL - 3. && hb.y < 356.) { vec4 mh = mirrorOf(uReflH, hb, uHeroPic.zw, roff, int(min(ceil(hb.y/6.), 42.))); if (mh.w > m.w) m = mh; }   // ... and on the hero's own picture, so a stone in front can never carry the hero's mirror on down the column
+  { vec2 bs = wp - uReflXf.xy, hb = wp - uHeroPic.xy; int ns = uRN < 0 ? 42 : reflSteps(wp), i0 = 1;
+    if (ns > 0) { vec4 ce = floor(texelFetch(uCol, ivec2(clamp(int(bs.x), 0, textureSize(uCol, 0).x - 1), 0), 0)*255. + .5); float top = ce.r*256. + ce.g, bot = ce.b*256. + ce.a;   // probe rows are bs.y - 6i: skip the ones that cannot hold anything (same picture, far fewer lookups)
+      if (bs.y - 6. < top) ns = 0; else { if (top > 0.) ns = min(ns, int((bs.y - top)/6.)); i0 = max(1, int(ceil((bs.y - bot)/6.))); } }
+    vec4 m = ns >= i0 ? mirrorOf(uRefl, bs, uReflXf.zw, roff, i0, ns) : vec4(0.);   // owner's probe (studio shader, 16 Dec) on the props / critters picture ...
+    if (uHeroPic.z > 0. && hb.x > 22. && hb.x < 170. && hb.y > uHeroWL - 3. && hb.y < 356.) { vec4 mh = mirrorOf(uReflH, hb, uHeroPic.zw, roff, 1, int(min(ceil(hb.y/6.), 42.))); if (mh.w > m.w) m = mh; }   // ... and on the hero's own picture, so a stone in front can never carry the hero's mirror on down the column
     if (m.w > 0.) { vec3 rcol = mix(m.rgb*.84, col*.65, .25); col = mix(col, rcol, clamp(m.w*uReflS*1.25*F, 0., .92)*smoothstep(0., 6., sd)); } }
   if (uMirOn > .5) {   // everything standing on land, already flipped about its own foot (owner 30 Dec: whatever is near water is mirrored by itself); rows shimmer with the ripples
     vec2 mp = wp - uReflXf.xy + roff + vec2(floor(sin(wp.y*.23 + uTime*2.1)*1.8 + sin(wp.y*.071 - uTime*1.3)*2.), 0.);
@@ -385,9 +389,9 @@ void main(){
   float alpha = 1., alphaLip = 0.;
   if (sd < 0.) { float k = smoothstep(-5., 0., sd); alpha = k*k*.16; col = vec3(.15, .12, .07); }
   else {
-    float lap = .5 + .5*sin(wp.x*.13 + uTime*1.6 + vn(wp*.05)*6.);
-    col = mix(col, uFoam, step(sd, 1.2 + 2.6*lap)*step(.5, vn(floor(wp/2.)*.35 + ts*.2))*.8*wa*step(vd, 6.)*uFoamI*(1. - mob));   // the current's waves lap at the foot of the visible bank only
-    if (mob > .04) {   // the studio's leading lip of the swash: a contiguous foam rim on the moving waterline (wider and brighter while it advances), lace behind it
+    if (sd < 3.81 && wa > 0. && vd <= 6. && mob < 1.) { float lap = .5 + .5*sin(wp.x*.13 + uTime*1.6 + vn(wp*.05)*6.);
+    col = mix(col, uFoam, step(sd, 1.2 + 2.6*lap)*step(.5, vn(floor(wp/2.)*.35 + ts*.2))*.8*wa*step(vd, 6.)*uFoamI*(1. - mob)); }   // the current's waves lap at the foot of the visible bank only
+    if (mob > .04 && sd < 9.1) {   // the studio's leading lip of the swash: a contiguous foam rim on the moving waterline (wider and brighter while it advances), lace behind it
       vec2 lcw = vec2(floor(swAx/2.)*.2, floor(sd/2.)*.4) + vec2(.3, -.2)*uFT*.5;
       float lace = vn(lcw), lipW = 1.6 + 2.4*swAdv, lip = (1. - smoothstep(0., lipW, sd))*(.65 + .35*smoothstep(.2, .65, lace))*(.55 + .65*swAdv);
       float band = (1. - smoothstep(0., 9., sd))*smoothstep(.4, .76, vn(lcw*1.8 + 8.)*.65 + lace*.55)*.7;
@@ -397,7 +401,7 @@ void main(){
     col = mix(col, uPal[0]*1.05, smoothstep(4., 0., sd)*.22*(1. - hid));
     col *= 1. - .26*smoothstep(5., 0., sd)*hid; col = mix(col, PD*.6, smoothstep(2.5, 0., sd)*hid*.22);   // the hidden wall's foot: shade on the water, no wet rim
   }
-  if (sd > 0.) {   // ripples that travel to the shore (contour lines of the distance field, broken up by noise)
+  if (sd >= 2.5 && sd < 38. && wa > 0. && mob < 1.) {   // ripples that travel to the shore (contour lines of the distance field, broken up by noise)
     float lp = fract(floor(sd)/7. + uTime*.42 + vn(wp*.035)*2.), lq = fract(floor(sd)/11. + uTime*.27 + 3.1 + vn(wp*.03 + 9.)*2.);
     float lapL = max(step(lp, .11)*step(.42, vn(floor(wp/2.)*.27 + 5.)), step(lq, .08)*.7*step(.5, vn(floor(wp/2.)*.22 + 12.)))*step(2.5, sd)*smoothstep(38., 10., sd)*wa*(1. - mob);
     col = mix(col, uFoam, lapL*.55);
@@ -530,6 +534,21 @@ export function createWater() {
   let renderer; try { renderer = new THREE.WebGLRenderer({ canvas, alpha: true, antialias: false, depth: false, stencil: false, powerPreference: "low-power", premultipliedAlpha: true }); } catch { return null; }
   renderer.setPixelRatio(1); renderer.setClearColor(0x000000, 0);
   const refl = document.createElement("canvas"), rctx = refl.getContext("2d"), scratch = document.createElement("canvas"), sctx = scratch.getContext("2d");
+  const spans = new WeakMap(), spanCv = document.createElement("canvas"), spanX = spanCv.getContext("2d", { willReadFrequently: true });
+  let colTop = null, colBot = null, colTex = null;
+  /** rows that hold anything, per column, of a thing that never moves: drawn once into a small canvas and read back (one time per thing) */
+  const spanOf = (key, drawFn, x, y, w, h) => {
+    let s = spans.get(key); if (s && s.sprite === key.sprite && s.x === x && s.y === y) return s;
+    const pw = w * 0.75 + 50, x0 = Math.floor(x - pw), y0 = Math.floor(y - h * 1.3 - 90), cw = Math.ceil(x + pw) - x0 + 1, ch = Math.ceil(y + 82) - y0 + 1;
+    if (!(cw > 0 && ch > 0 && cw <= 1024 && ch <= 1024)) return null;
+    spanCv.width = cw; spanCv.height = ch; spanX.setTransform(1, 0, 0, 1, -x0, -y0); drawFn(spanX);
+    const a = spanX.getImageData(0, 0, cw, ch).data, rt = new Int16Array(cw).fill(ch), rb = new Int16Array(cw).fill(-1); let any = false;
+    for (let r = 0, i = 3; r < ch; r++) for (let c = 0; c < cw; c++, i += 4) if (a[i]) { any = true; if (r < rt[c]) rt[c] = r; rb[c] = r; }
+    if (!any) return null;   // the artwork is not there yet: try again next frame
+    const top = new Int16Array(cw).fill(ch), bot = new Int16Array(cw).fill(-1);   // one texel of slack all round
+    for (let c = 0; c < cw; c++) for (let d = -1; d <= 1; d++) { const k = c + d; if (k < 0 || k >= cw || rb[k] < 0) continue; if (rt[k] - 1 < top[c]) top[c] = Math.max(0, rt[k] - 1); if (rb[k] + 1 > bot[c]) bot[c] = Math.min(ch - 1, rb[k] + 1); }
+    spans.set(key, s = { x0, y0, top, bot, x, y, sprite: key.sprite }); return s;
+  };
   const subCache = new WeakMap();   // finished pictures of the still things standing in the water (see drawSubmerged)
   scratch.width = SCR; scratch.height = SCR;
   const reflH = document.createElement("canvas"), hctx = reflH.getContext("2d"); reflH.width = 192; reflH.height = 216;   // the hero's own above-water picture (feet 200 px down, 96 px each side of him)
@@ -544,13 +563,13 @@ export function createWater() {
   gritTex.minFilter = gritTex.magFilter = THREE.NearestFilter; gritTex.generateMipmaps = false; gritTex.flipY = false; gritTex.wrapS = gritTex.wrapT = THREE.RepeatWrapping;
   const uniforms = {
     uGrit: { value: gritTex }, uGritOn: { value: 0 }, uLight: { value: new THREE.Vector3(-0.5, 0.65, 0.57) }, uSunK: { value: 1 },
-    uCliff: { value: cliffTex }, uCliffOn: { value: 0 }, uData: { value: null }, uWall: { value: null }, uRefl: { value: reflTex }, uMir: { value: mirTex }, uMirK: { value: new THREE.Vector2() }, uMirOn: { value: 0 }, uRBox: { value: Array.from({ length: 24 }, () => new THREE.Vector4()) }, uRN: { value: 0 }, uOrigin: { value: new THREE.Vector2() }, uSize: { value: new THREE.Vector2(1, 1) }, uGL: { value: new THREE.Vector2(1, 1) }, uK: { value: 1 }, uWorld: { value: new THREE.Vector2(1, 1) }, uReflXf: { value: new THREE.Vector4() },
+    uCliff: { value: cliffTex }, uCliffOn: { value: 0 }, uData: { value: null }, uWall: { value: null }, uRefl: { value: reflTex }, uMir: { value: mirTex }, uCol: { value: null }, uMirK: { value: new THREE.Vector2() }, uMirOn: { value: 0 }, uRBox: { value: Array.from({ length: 24 }, () => new THREE.Vector4()) }, uRN: { value: 0 }, uOrigin: { value: new THREE.Vector2() }, uSize: { value: new THREE.Vector2(1, 1) }, uGL: { value: new THREE.Vector2(1, 1) }, uK: { value: 1 }, uWorld: { value: new THREE.Vector2(1, 1) }, uReflXf: { value: new THREE.Vector4() },
     uTime: { value: 0 }, uFT: { value: 0 }, uFK: { value: 1 }, uRise: { value: 0 }, uRain: { value: 0 }, uSun: { value: 1 }, uFx: { value: 1 }, uRefK: { value: 2.1 }, uFlow: { value: new THREE.Vector2(1, 0) }, uRip: { value: rip }, uFish: { value: fishU }, uObs: { value: obsU }, uHero: { value: new THREE.Vector4() }, uHeroD: { value: new THREE.Vector4(0, 1, 0, 0) }, uDirt: { value: new THREE.Vector3(0.5, 0.36, 0.22) }, uPal: { value: pal }, uTrail: { value: trailU }, uHeroWL: { value: 200 }, uTrailBox: { value: new THREE.Vector4() }, uTrailP: { value: new THREE.Vector2() }, uPush: { value: new THREE.Vector4() }, uFoam: { value: new THREE.Vector3(1, 1, 1) }, uBands: { value: 7 }, uDither: { value: 1 }, uReflS: { value: 0.66 }, uReflD: { value: 0.34 }, uClar: { value: 0.61 }, uFishVis: { value: 0.68 }, uStreak: { value: 0.76 }, uFoamI: { value: 1 }, uCaus: { value: 0.26 }, uGlint: { value: 0.4 }, uFlowMap: { value: null }, uReflH: { value: reflHTex }, uHeroPic: { value: new THREE.Vector4(0, 0, 0, 0) }, uStreakF: { value: 1.15 }, uTurb: { value: 0.52 }, uEddy: { value: 0.36 }, uEddyF: { value: 1.05 }, uPart: { value: 0.46 },
   };
   const mat = new THREE.ShaderMaterial({ glslVersion: THREE.GLSL3, vertexShader: VERT, fragmentShader: FRAG, uniforms, depthTest: false, depthWrite: false });
   const scene = new THREE.Scene(), cam = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1); scene.add(new THREE.Mesh(new THREE.PlaneGeometry(2, 2), mat));
   const W = { lvl: 0, K: 1, gx: 0, gy: 0, gw: 0, gh: 0, lock: false, _g: { ema: 0, over: 0, up: 0, hold: 0, wait: 20000, fails: 0, trial: 0, since: 0 }, rbox: [], drawn: false, hadRefl: false, reflNew: true, lost: false, canvas, ox: 0, oy: 0, w: 0, h: 0, world: null, tex: null, trees: [], leaves: [], fish: [], swim: [], sub: new Map(), rocks: [], edata: null, hero: { k: 0, amp: 0, sp: 0, dx: 0, dy: 1, dry: 0 }, sparks: [], trail: [], trailOn: false, prsRef: null, sprayT: 0, S: 1, rise: 0, fk: 1, ft: 0, _bt: null, ripN: 0, stepAcc: 0, nextLeaf: 0.6, nextFish: 2.5, wasWet: false, texCache: new WeakMap() };
-  W.dbg = { mat, renderer };   // test hook (harness): lets a test swap the fragment shader and re-render the same frame
+  W.dbg = { mat, renderer, scene };   // test hook (harness): lets a test swap the fragment shader and re-render the same frame
   canvas.addEventListener("webglcontextlost", (e) => { e.preventDefault(); W.lost = true; });
   const rnd = Math.random;
 
@@ -679,7 +698,7 @@ export function createWater() {
       // the GL cell lattice is locked to the WORLD (origin snapped to a multiple of U px), so a lower-resolution water pass never shimmers while the camera walks
       const K = W.K, U = K === 1.5 ? 3 : Math.max(1, Math.round(K)), gx = Math.floor(ox / U) * U, gy = Math.floor(oy / U) * U, gw = Math.ceil((ox - gx + w) / K) + 1, gh = Math.ceil((oy - gy + h) / K) + 1;
       if (gw !== W.gw || gh !== W.gh) { W.gw = gw; W.gh = gh; renderer.setSize(gw, gh, false); uniforms.uGL.value.set(gw, gh); }
-      if (w !== W.w || h !== W.h) { W.w = w; W.h = h; refl.width = w + 2 * PAD; refl.height = h + 2 * PAD; reflTex.dispose(); W.reflNew = true; mir.width = Math.ceil(refl.width / 2); mir.height = Math.ceil(refl.height / 2); mirTex.dispose(); uniforms.uMirK.value.set(0.5 / mir.width, 0.5 / mir.height); uniforms.uSize.value.set(w, h); uniforms.uReflXf.value.z = 1 / refl.width; uniforms.uReflXf.value.w = 1 / refl.height; }
+      if (w !== W.w || h !== W.h) { W.w = w; W.h = h; refl.width = w + 2 * PAD; refl.height = h + 2 * PAD; reflTex.dispose(); colTop = new Int32Array(refl.width); colBot = new Int32Array(refl.width); colTex?.dispose(); colTex = new THREE.DataTexture(new Uint8Array(refl.width * 4), refl.width, 1, THREE.RGBAFormat, THREE.UnsignedByteType); colTex.minFilter = colTex.magFilter = THREE.NearestFilter; colTex.generateMipmaps = false; uniforms.uCol.value = colTex; W.reflNew = true; mir.width = Math.ceil(refl.width / 2); mir.height = Math.ceil(refl.height / 2); mirTex.dispose(); uniforms.uMirK.value.set(0.5 / mir.width, 0.5 / mir.height); uniforms.uSize.value.set(w, h); uniforms.uReflXf.value.z = 1 / refl.width; uniforms.uReflXf.value.w = 1 / refl.height; }
       uniforms.uK.value = K; W.gx = gx; W.gy = gy;
       W.ox = ox; W.oy = oy; W.time = time; uniforms.uOrigin.value.set(gx, gy); uniforms.uReflXf.value.x = ox - PAD; uniforms.uReflXf.value.y = oy - PAD;
       uniforms.uHeroPic.value.z = 0; uniforms.uTime.value = time;
@@ -689,7 +708,7 @@ export function createWater() {
         uniforms.uFT.value = W.ft; uniforms.uFK.value = W.fk; uniforms.uRise.value = W.rise;
       } uniforms.uSun.value = Math.max(0.25, sunA); uniforms.uRain.value = rain || 0;
       rctx.setTransform(1, 0, 0, 1, 0, 0); rctx.clearRect(0, 0, refl.width, refl.height); rctx.setTransform(1, 0, 0, 1, -(ox - PAD), -(oy - PAD));
-      W.rbox.length = 0; W.drawn = false;
+      W.rbox.length = 0; W.drawn = false; colTop.fill(65535); colBot.fill(0);
       mctx.setTransform(1, 0, 0, 1, 0, 0); mctx.clearRect(0, 0, mir.width, mir.height); mctx.setTransform(0.5, 0, 0, 0.5, -(ox - PAD) / 2, -(oy - PAD) / 2); W.mDrawn = false;
     },
     /** can the water see the mirror of something w x h standing with its foot at (x, foot)?  Any wet tile inside the flipped rectangle, within the view */
@@ -710,10 +729,16 @@ export function createWater() {
     },
     /** draw one object UPRIGHT into the above-water picture (world coordinates, feet at x, y).  The shader looks up from every water pixel for the object's bottom edge and mirrors there (owner's studio shader).
      *  clipY = the waterline of something that stands IN the water: the sunk part is cut away, so only the part above the surface can ever reflect.  null = the whole artwork (it stands on the bank). */
-    above(drawFn, x, y, w, h, clipY = null) {
+    above(drawFn, x, y, w, h, clipY = null, still = null) {
       { const pw = w * 0.75 + 18, foot = clipY ?? y; W.rbox.push([x - pw, y - h * 1.3 - 26, x + pw, Math.max(y + 18, foot + 1.1 * (h * 1.15 + 10) + 8)]); W.drawn = true; }   // where this object can put pixels (generous): the shader only probes the mirror under these boxes
       rctx.save(); if (clipY != null) { const top = y - h * 1.15 - 30; rctx.beginPath(); rctx.rect(x - w - 20, top, 2 * w + 40, clipY - top); rctx.clip(); }
       drawFn(rctx); rctx.restore();
+      // which columns of the picture now hold something, and between which rows (the shader looks nowhere else)
+      const bx0 = W.ox - PAD, by0 = W.oy - PAD, rw = colTop.length, rh = refl.height, cut = clipY == null ? 1e9 : Math.ceil(clipY);
+      const put = (wx, t, b) => { const cx = wx - bx0; if (cx < 0 || cx >= rw) return; const lo = Math.max(0, Math.min(t, cut) - by0), hi = Math.min(b, cut) - by0; if (hi < 0) return; if (lo < colTop[cx]) colTop[cx] = Math.min(lo, 65535); const h2 = hi >= rh - 1 ? 65535 : hi; if (h2 > colBot[cx]) colBot[cx] = h2; };
+      const s = still && spanOf(still, drawFn, x, y, w, h);
+      if (s) for (let i = 0; i < s.top.length; i++) { if (s.bot[i] >= 0) put(s.x0 + i, s.y0 + s.top[i], s.y0 + s.bot[i]); }
+      else { const pw = w * 0.75 + 50; for (let wx = Math.floor(x - pw), end = Math.ceil(x + pw); wx <= end; wx++) put(wx, Math.floor(y - h * 1.3 - 90), Math.ceil(y + 82 + h * 1.3)); }   // something that moves: the whole box, generously
     },
     /** the hero's own picture (same idea as above(), but kept apart so his mirror and the mirror of whatever stands in front of / behind him never run into each other) */
     aboveHero(drawFn, x, y, w, h, clipY = null) {
@@ -777,6 +802,7 @@ export function createWater() {
       // the props picture is uploaded only when it holds something (or just stopped holding something): an empty ~2 MB canvas was re-uploaded every frame
       if (W.mDrawn || W.mHad || W.reflNew) mirTex.needsUpdate = true; W.mHad = W.mDrawn; uniforms.uMirOn.value = W.mDrawn ? 1 : 0;
       if (W.drawn || W.hadRefl || W.reflNew) reflTex.needsUpdate = true; W.hadRefl = W.drawn; W.reflNew = false;
+      if (colTex) { const d = colTex.image.data; for (let i = 0; i < colTop.length; i++) { const t = colTop[i], b = colBot[i], o = i * 4; d[o] = t >> 8; d[o + 1] = t & 255; d[o + 2] = b >> 8; d[o + 3] = b & 255; } colTex.needsUpdate = true; }
       let bx = W.rbox; if (bx.length > 24) { bx = bx.slice().sort((a, b) => a[0] - b[0]); while (bx.length > 24) { let bi = 0, bg = 1e9; for (let i = 0; i + 1 < bx.length; i++) { const g = bx[i + 1][0] - bx[i][2]; if (g < bg) { bg = g; bi = i; } } const a = bx[bi], b = bx[bi + 1]; bx.splice(bi, 2, [Math.min(a[0], b[0]), Math.min(a[1], b[1]), Math.max(a[2], b[2]), Math.max(a[3], b[3])]); } }
       const U = uniforms.uRBox.value; for (let i = 0; i < bx.length; i++) U[i].set(bx[i][0], bx[i][1], bx[i][2], bx[i][3]); uniforms.uRN.value = bx.length;
       renderer.render(scene, cam);
@@ -842,7 +868,7 @@ export function createWater() {
       for (const f of W.fish) { const u = (t - f.t0 - 0.02) / 0.4; if (u < 0 || u > 1) continue; const y = f.y - Math.sin(u * Math.PI) * 11, x = f.x + (u - 0.5) * 12; c.globalAlpha = 1; c.fillStyle = "#c9dde2"; c.fillRect(Math.round(x) - 3, Math.round(y), 6, 2); c.fillStyle = "#7fa0aa"; c.fillRect(Math.round(x) - 3, Math.round(y) + 2, 5, 1); c.fillStyle = "#e8f4f4"; c.fillRect(Math.round(x) + 3, Math.round(y) - 1, 1, 2); }
       c.restore();
     },
-    dispose() { try { for (const e of [reflTex, reflHTex, mirTex, W.tex]) e?.dispose(); mat.dispose(); renderer.dispose(); canvas.width = canvas.height = 0; } catch { /* already gone */ } },
+    dispose() { try { for (const e of [reflTex, reflHTex, mirTex, colTex, W.tex]) e?.dispose(); mat.dispose(); renderer.dispose(); canvas.width = canvas.height = 0; } catch { /* already gone */ } },
   });
   return W;
 }
