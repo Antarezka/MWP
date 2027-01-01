@@ -20,19 +20,21 @@ CI builds only on push to `main` or a manual `workflow_dispatch`, so pushing a b
   `reached(p)`, `finish(label)` (resolves after the completion flourish), `hide(instant)`, `collapse()`, `busy()`.
   Drive it with real task progress; the display never runs ahead of what was reported. Use it for the game's own asset
   loading too.
-- New launcher icon (`tools/art/app-icon-source.webp` → `tools/art/make-icon.py`).
+- App icon + notification icon replaced by the owner-supplied final set (`tools/art/icons-source/` → `python3 tools/art/make-icons.py`; mild unsharp mask on the small sizes only, artwork untouched). Launcher: `mipmap-*/mwp_app_icon.png` + adaptive `drawable-xxxhdpi/mwp_app_icon_{background,foreground}.png`. Notification: `drawable-*/ic_stat_mwp.png` (white glyph, detail in alpha), used by `MWPAudioService` and `MWPFloatingService`.
 
 ## 1. The one place to change
 
 `android/app/src/main/assets/index.html`, script "MERZKAVA RPG gate — native Argon2id and encrypted .Korz."
 
 ```js
-async function enterGame(button){ ... transition(soon(info?.profile?.ign||'wanderer')) }
+async function enterGame(button){ ... loader.show → steps → loader.finish → cine.play({onBlack:showSoon}) ... }
 ```
 
-`enterGame` runs only after `authenticateGameAccount` succeeded. Its last line is now
-`if(window.MWPLaunchGame?.(ign)!==true)transition(soon(ign))` - the old *Coming Soon* panel remains only as the fallback when the
-game cannot start. Everything before it (login, Remember Me, IGN, session role) is untouched.
+`enterGame` runs only after `authenticateGameAccount` succeeded. The hand-over is inside `showSoon()`, which runs when the
+cinematic reaches black: it sets `window.MWPActiveIGN`, calls `window.MWPLaunchGame?.(ign)` and, unless that returned `true`,
+shows `#mwp-game-soon` (the *Coming Soon* fallback, `showView('mwp-game-soon','game')`). When the game starts, the black is held
+until `#mwp-game iframe` has loaded (3 s at most). `window.MWPGameEntering` and `window.MWPCinematicBusy` make Android Back a
+no-op while the loader or cinematic runs. Everything before the loader (login, Remember Me, IGN, session role) is untouched.
 
 Per `docs/APP_MENU_FLOW.md` the next screen is **Game Main Menu** (New Game → Character Customization, Continue,
 Database/Bestiary, Market, Game Settings). Character Customization is reachable *only* through New Game.

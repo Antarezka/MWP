@@ -53,7 +53,7 @@ The Homepage tiles appear in this order:
 
 Application Settings is reachable only from the bottom dock (Home · Merzkava RPG · Grimoire · Profile · Settings).
 
-Selecting Game opens the separate Game Login Gate; it does not bypass the Game Main Menu. Until the Game Main Menu exists, passing the gate shows a "Game Coming Soon" panel (see `docs/HANDOFF_GAME_PLACEMENT.md`).
+Selecting Game opens the separate Game Login Gate; it does not bypass the Game Main Menu. After a correct passcode the sequence is: Interactive Loading (`window.MWPLoader`, tap to strike; real tasks: credentials, profile, art decode, cinematic prepare) → Dragon Cinematic (`window.MWPDragonCinematic`, haze dragon dives in from the top edge, shockwave, ends on black) → hand-over to the game (`window.MWPLaunchGame`). If the game cannot start, the plain "Coming Soon" view `#mwp-game-soon` is shown instead (see `docs/HANDOFF_GAME_PLACEMENT.md` and `docs/COORDINATION_GAME_APP.md`). While loading or the cinematic runs, Android Back is swallowed (`MWPGameEntering`, `MWPCinematicBusy`).
 
 ## 2. Character Customization placement — mandatory rule
 

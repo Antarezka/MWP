@@ -36,7 +36,7 @@ const nCalls=(page,name)=>page.evaluate(nm=>window.__calls.filter(c=>c.n===nm).l
  T(await page.evaluate(()=>!document.querySelector('iframe[src*="game/"]')),'game is not loaded before the gate is passed');
  await toGameGate(page);
  await page.fill('#merz-game-password',pass);await page.click('#merz-game-submit');
- await page.waitForFunction(()=>document.getElementById('mwp-game').classList.contains('active'),null,{timeout:6000});
+ await page.waitForFunction(()=>document.getElementById('mwp-game').classList.contains('active'),null,{timeout:45000});
  T(await page.evaluate(()=>!document.getElementById('merz-game-gate').classList.contains('active')&&document.getElementById('mwp-game').getAttribute('aria-hidden')==='false'),'enterGame hands over: gate hidden, game view active');
  T(!(await page.evaluate(()=>!!document.querySelector('.game-gate-soon'))),'Coming Soon panel is no longer shown');
  // ---- game boots to its main menu
@@ -79,7 +79,7 @@ const nCalls=(page,name)=>page.evaluate(nm=>window.__calls.filter(c=>c.n===nm).l
  // ---- relaunch: Continue is now enabled and the character is the same
  await toGameGate(page);
  await page.fill('#merz-game-password',pass);await page.click('#merz-game-submit');
- await page.waitForFunction(()=>document.getElementById('mwp-game').classList.contains('active'),null,{timeout:6000});
+ await page.waitForFunction(()=>document.getElementById('mwp-game').classList.contains('active'),null,{timeout:45000});
  let f2;for(let i=0;i<40&&!(f2=gameFrame(page));i++)await page.waitForTimeout(250);
  await f2.waitForSelector('.gmm',{timeout:90000});
  const restart1=await nCalls(page,'startAudioPlayback');

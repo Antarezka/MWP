@@ -37,3 +37,16 @@ Details: [`HANDOFF_GAME_PLACEMENT.md`](HANDOFF_GAME_PLACEMENT.md), [`GAME_AUDIO.
 ## Not verified
 
 No real device (Samsung A51 is the reference) and no frame-rate, latency or battery numbers. The game adds about 38 MB of game assets, 17 MB of audio and 0.6 MB of menu art to the APK. See [`GAME_STATUS.md`](GAME_STATUS.md).
+
+## App area: what changed on `app/loader-dragon-cinematic` (1 Jan 2027, app-area session)
+
+Only `index.html` (outside the game host block), `tools/harness/flow.js`, `tools/harness/game.js` (two wait timeouts) and docs.
+
+* After a correct passcode `enterGame()` now runs the interactive loader (`window.MWPLoader`), then the dragon cinematic (`window.MWPDragonCinematic`, ends on black), and only then the hand-over: `showSoon()` sets `window.MWPActiveIGN`, calls `window.MWPLaunchGame?.(ign)` and shows `#mwp-game-soon` ("Coming Soon") unless it returned `true`. When it returns `true` the black stays until `#mwp-game iframe` has loaded (3 s cap), then fades away.
+* New flags: `window.MWPGameEntering` (passcode until hand-over done) and `window.MWPCinematicBusy` (cinematic until its black fade ends). Android Back is swallowed while either is set. `'mwp-game-soon'` is in every app view list next to `'mwp-game'`.
+* Loader fix: `#mwp-loader` is moved to `document.body` when its script starts; inside `main.gate` it was painted under the fixed game gate.
+* The game host block, `MWPLaunchGame`/`MWPExitGame`/`MWPGameBack`, the app-BGM hand-over and CI steps 6 to 8 are untouched. `tools/harness/game.js` now waits up to 45 s instead of 6 s for `#mwp-game` (loader + cinematic come first).
+* Game side, please keep: the first frame of the game page must be drawable as soon as the iframe has loaded: the black is held until that `load` event (3 s at most) and then fades away.
+
+Details and the request log: [`COORDINATION_JIN_NIA.md`](COORDINATION_JIN_NIA.md).
+
