@@ -27,7 +27,7 @@ const INIT = `(() => {
 })();`;
 (async () => {
   fs.mkdirSync(out, { recursive: true });
-  const browser = await chromium.launch(), ctx = await browser.newContext({ viewport: { width: 393, height: 852 }, deviceScaleFactor: 2, isMobile: true, hasTouch: true });
+  const browser = await chromium.launch({ args: (process.env.ARGS || "").split(" ").filter(Boolean) }), ctx = await browser.newContext({ viewport: { width: 393, height: 852 }, deviceScaleFactor: 2, isMobile: true, hasTouch: true });
   await ctx.addInitScript(INIT);
   await ctx.route(ORIGIN + "/**", (route) => {
     const u = new URL(route.request().url()); if (u.pathname === "/assets/_lab.html") return route.fulfill({ status: 200, contentType: TYPES[".html"], body: LAB });
@@ -75,6 +75,7 @@ const INIT = `(() => {
       console.log("ab", name, JSON.stringify({ over2pct: r.over2pct, over12pct: r.over12pct, max: r.max }));
       if (process.env.ABONLY) { await f.evaluate(() => { const e = window.__eng; if (e.bench.active) e.bench.stop(); }); continue; }
     }
+    if (process.env.PROBE) { console.log("probe", name, JSON.stringify(await f.evaluate(fs.readFileSync(process.env.PROBE, "utf8")))); await f.evaluate(() => { const e = window.__eng; if (e.bench.active) e.bench.stop(); }); continue; }
     if (process.env.LOADTEST) {   // the in-game phone test, end to end, plus a look at the Options row that starts it
       await f.evaluate(() => { const e = window.__eng; e.start(); e.loadTest.start(); });
       for (let i = 0; i < 100; i++) { await page.waitForTimeout(1500); if (!(await f.evaluate(() => window.__eng.loadTest.running))) break; }

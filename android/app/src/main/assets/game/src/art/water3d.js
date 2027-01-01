@@ -9,7 +9,7 @@
 //   4. rings: a leaf that falls into the water, a fish now and then, every footstep in the water, and rain (hashed rings all over the surface) each make a ring that also pushes the mirror.
 // Everything else in the shader is the water itself: depth bands with ordered dithering, a visible riverbed in the shallows, caustic lines, drifting streaks, sparkles, lapping foam, wet bank.
 // The data it needs from the area is one RGBA texture (R = signed distance to the shore in px, G = depth class, B = current speed) built from the tile grid by buildData().
-import * as THREE from "../vendor/three/three.module.js";
+import * as THREE from "../vendor/three/three.water.js";
 import { T as TT } from "./world.js";
 import { leafColourOf } from "./animate.js";
 import { createCanvas } from "./paint.js";
