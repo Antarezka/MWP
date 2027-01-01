@@ -572,7 +572,7 @@ class MWPAudioService : Service() {
         fun actionIntent(action: String, request: Int) =
             PendingIntent.getService(this, request, Intent(this, MWPAudioService::class.java).setAction(action), flags)
         return builder
-            .setSmallIcon(R.drawable.ic_notification_grimoire)
+            .setSmallIcon(R.drawable.ic_stat_mwp)
             .setContentTitle(currentTitle.ifBlank { "MWP Music" })
             .setContentText(if (playing) "MWP · Playing in background" else "MWP · Playback paused")
             .setCategory(Notification.CATEGORY_TRANSPORT)

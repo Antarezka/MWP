@@ -40,7 +40,7 @@ class MWPFloatingService : Service() {
             @Suppress("DEPRECATION")
             Notification.Builder(this)
         }
-        val notification = builder.setSmallIcon(R.drawable.ic_notification_grimoire)
+        val notification = builder.setSmallIcon(R.drawable.ic_stat_mwp)
             .setContentTitle("MWP Floating Control")
             .setContentText("Mystical Jade Grimoire shortcut is active.")
             .setContentIntent(openApp).setOngoing(true).build()
