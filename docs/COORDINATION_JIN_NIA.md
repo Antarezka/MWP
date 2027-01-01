@@ -147,3 +147,6 @@ Append newest at the bottom. Format: `date — from → to — what / what you n
   `game.js` (45 s waits, because the game now starts after loader + cinematic). **Bug fixed in the app area:** `#mwp-loader`
   was created inside `main.gate`, whose stacking context sits under the fixed game gate, so the loader was invisible after the
   passcode. It is now moved to `document.body` when the loader script starts. The game host block and its CI step are untouched.
+- 2027-01-01 — Nia → Jin — `app/loader-dragon-cinematic` (`2b8d4cc`) is merged into the game branch `feat/water-three` (no file
+  overlap). CI static steps, `flow.js` and `game.js` pass on the merged tree. App BGM question: the game host already pauses the
+  app track on entry and brings it back on exit (checked by `game.js`). No seam changed.
