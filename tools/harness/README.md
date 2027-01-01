@@ -27,3 +27,8 @@ Run one suite at a time: parallel runs starve the CPU and cause timing failures.
 Added with the Homepage/loader work: `press.js` (touch-down press, slide-off cancel, release activation), `layout.js`
 (Homepage geometry for player and developer; writes `lay-*.png`) and `loadtime.js` (times the app-login loading screen
 and checks it collapses). Run one suite at a time; parallel runs cause timing failures.
+
+Capture scripts for the gate, loader and cinematic (they write PNGs to the current directory and do not assert anything; run them in a scratch folder):
+`loadv2.js <assets>` (interactive loader: walk, taps, attacks), `halozoom.js <assets>` (loader halo at nine progress steps, 3x density) and
+`cinecap.js <assets> [outdir]` (Homepage → game gate → passcode → loader → dragon cinematic frames).
+

@@ -27,12 +27,14 @@ CI builds only on push to `main` or a manual `workflow_dispatch`, so pushing a b
 `android/app/src/main/assets/index.html`, script "MERZKAVA RPG gate — native Argon2id and encrypted .Korz."
 
 ```js
-async function enterGame(button){ ... transition(soon(info?.profile?.ign||'wanderer')) }
+async function enterGame(button){ ... loader.show → steps → loader.finish → cine.play({onBlack:showSoon}) ... }
 ```
 
-`enterGame` runs only after `authenticateGameAccount` succeeded. Its last line is now
-`if(window.MWPLaunchGame?.(ign)!==true)transition(soon(ign))` - the old *Coming Soon* panel remains only as the fallback when the
-game cannot start. Everything before it (login, Remember Me, IGN, session role) is untouched.
+`enterGame` runs only after `authenticateGameAccount` succeeded. The hand-over is inside `showSoon()`, which runs when the
+cinematic reaches black: it sets `window.MWPActiveIGN`, calls `window.MWPLaunchGame?.(ign)` and, unless that returned `true`,
+shows `#mwp-game-soon` (the *Coming Soon* fallback, `showView('mwp-game-soon','game')`). When the game starts, the black is held
+until `#mwp-game iframe` has loaded (3 s at most). `window.MWPGameEntering` and `window.MWPCinematicBusy` make Android Back a
+no-op while the loader or cinematic runs. Everything before the loader (login, Remember Me, IGN, session role) is untouched.
 
 Per `docs/APP_MENU_FLOW.md` the next screen is **Game Main Menu** (New Game → Character Customization, Continue,
 Database/Bestiary, Market, Game Settings). Character Customization is reachable *only* through New Game.
