@@ -1,6 +1,7 @@
 // Animated environment, shared by every map: wind, swaying trees / bushes / grass, moving shadows, flowing water, falling leaves, snow, fog.
 // Everything except a prop's "kick" (lean away from the hero) is a pure function of time, so it costs no per-frame state and survives any frame rate.
 import { sideLit } from "./atmo.js";
+import { still } from "./fastdraw.js";
 import { TREE_ART, drawTufts } from "./trees.js";
 const TAU = Math.PI * 2;
 const mk = (w, h) => { if (typeof OffscreenCanvas !== "undefined") return new OffscreenCanvas(w, h); const c = document.createElement("canvas"); c.width = w; c.height = h; return c; };
@@ -37,7 +38,7 @@ const silCache = new WeakMap();
 function silhouette(img) {
   let s = silCache.get(img); if (s) return s;
   const iw = img.width, ih = img.height, k = Math.min(1, 110 / Math.max(iw, ih)), w = Math.max(2, Math.round(iw * k)), h = Math.max(2, Math.round(ih * k)), c = mk(w, h), x = c.getContext("2d");
-  x.drawImage(img, 0, 0, w, h); x.globalCompositeOperation = "source-in"; x.fillStyle = "#1a1424"; x.fillRect(0, 0, w, h); silCache.set(img, c); return c;
+  x.drawImage(img, 0, 0, w, h); x.globalCompositeOperation = "source-in"; x.fillStyle = "#1a1424"; x.fillRect(0, 0, w, h); silCache.set(img, still(c)); return c;
 }
 /** draw img (w x h, pivot bottom-centre at the origin) as n horizontal strips; off(t) = sideways shift of a strip, t = 0 at the root .. 1 at the top */
 function strips(c, img, w, h, n, off) {

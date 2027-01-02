@@ -10,6 +10,7 @@ import { drawHouse, drawFacility, drawConstructionSite, drawCart, drawMarker, fa
 import { minuteOfDay } from "./data/clock.js";
 import * as A from "./art/animate.js";
 import { applyAces } from "./art/tone.js";
+import { BlitCache, GroundCache, SoftLayer } from "./art/fastdraw.js";
 import { KEY, fogDensity, groundMist, highHaze, sideLight, rockLit } from "./art/atmo.js";
 import { drawLiquid } from "./art/liquid.js";
 import { Grinder } from "./combat.js";
@@ -31,6 +32,7 @@ export class GameEngine {
     this.lock = 0; this._npcCell = new Map(); this.areas = arguments[0].areas || null; this.areaId = world.areaId || "home"; this.fade = 0; this.fadeTask = null; this.busy = false;
     this.houseLevel = Math.max(1, Math.min(3, economy.state.flags?.house_level || 1)); this._houseSprite = drawHouse(this.houseLevel); this._cart = drawCart(); this._ping = drawMarker("ping"); this._sparkle = drawMarker("sparkle");
     this._facSprites = new Map(); this._construct = new Map(); this.npc = null;
+    this.blit = new BlitCache(this.ctx); this.terrain = new GroundCache(); this.soft = new SoftLayer(3);
     this.setAppearanceSheet(appearance); this.grind = new Grinder(this); this.weather = new Weather(this); this.bench = new Bench(this); this.loadTest = new LoadTest(this); this.off = null;   // V20-TEST-03: crowd / survival benchmark + dev panel (test maps only)
     const st = this.eco.state, w = this.world, sp = st.position && Number.isFinite(st.position.x) ? st.position : { x: (w.spawn.c + 0.5) * w.tile, y: (w.spawn.r + 0.5) * w.tile };
     this.player.x = sp.x; this.player.y = sp.y;
@@ -415,22 +417,26 @@ export class GameEngine {
     if (p.y > view.y0 - 300 && p.y < view.y1 + 20) { const s = W.strengthAt(p.x, p.y), k = W.hero.k; if (s > 0.03) W.aboveHero((sc) => this.drawPlayer(sc, true), p.x, p.y, 80, 150, k > 0 ? p.y - k - W.rise * 0.8 : null); }
     if (this.critters) for (const q of this.critters.reflectables(this.time)) { const s = W.strengthAt(q.x, q.y); if (s > 0.15) W.above(q.draw, q.x, q.y, q.w, q.h, null); }
   }
+  /** ground decals cut from the owner's reference (path-mouth landform): crisp, under water and entities */
+  _decals(x, w, x0, y0, x1, y1) {
+    for (const d of w.decals || []) if (d.x < x1 && d.x + d.w > x0 && d.y < y1 && d.y + d.h > y0) { if (d.flip) { x.save(); x.translate(d.x + d.w, d.y); x.scale(-1, 1); x.drawImage(d.land ? rockLit(d.img, true, this.gritImg) : d.img, 0, 0, d.w, d.h); x.restore(); } else x.drawImage(d.land ? rockLit(d.img, false, this.gritImg) : d.img, d.x, d.y, d.w, d.h); }
+  }
   _draw() {
     const c = this.ctx, w = this.world, z = this.zoom, dpr = this.dpr, vw = this.vw / z, vh = this.vh / z, cam = this.cam;
     const P = this.prof, pm = P ? ((n) => { if (P.sync) c.getImageData(0, 0, 1, 1); const t = performance.now(); P.t[n] = (P.t[n] || 0) + t - P.l; P.l = t; }) : null; if (P) { P.n++; P.l = performance.now(); }   // phase profiler (V20-PERF-05): only while a benchmark run records; null otherwise = no cost
-    c.setTransform(dpr * z, 0, 0, dpr * z, -cam.x * dpr * z, -cam.y * dpr * z); c.imageSmoothingEnabled = true; c.imageSmoothingQuality = "high";
+    KEY.side = this._hour() < 12 ? -1 : 1;
+    const K = dpr * z, TX = Math.round(-cam.x * K), TY = Math.round(-cam.y * K);   // the camera sits on whole screen pixels: cached pictures are copied 1:1, never shimmering
+    c.setTransform(K, 0, 0, K, TX, TY); c.imageSmoothingEnabled = true; c.imageSmoothingQuality = "high";
     if (cam.x < 0 || cam.y < 0 || cam.x + vw > w.width || cam.y + vh > w.height) { c.fillStyle = "#2a2a22"; c.fillRect(cam.x - 2, cam.y - 2, vw + 4, vh + 4); }   // the ground picture covers everything else
-    // the ground is a 1 px/unit bake shown at ~2.2x, so the cheap bilinear filter looks the same as "high" (max 3/255 per pixel, measured) but costs far less on a full-screen blit
-    c.imageSmoothingQuality = "low"; c.drawImage(w.ground, cam.x, cam.y, vw, vh, cam.x, cam.y, vw, vh); c.imageSmoothingQuality = "high";
-    if (w.decals) for (const d of w.decals) if (d.x < cam.x + vw && d.x + d.w > cam.x && d.y < cam.y + vh && d.y + d.h > cam.y) { if (d.flip) { c.save(); c.translate(d.x + d.w, d.y); c.scale(-1, 1); c.drawImage(d.land ? rockLit(d.img, true, this.gritImg) : d.img, 0, 0, d.w, d.h); c.restore(); } else c.drawImage(d.land ? rockLit(d.img, false, this.gritImg) : d.img, d.x, d.y, d.w, d.h); }   // ground decals cut from the owner's reference (path-mouth landform): crisp, under water and entities
+    // terrain = the ground bake + the cliff decals lying on it: both never change, so they are composed at screen scale once and reused (owner 2 Jan 2027)
+    this.terrain.draw(c, w.ground, K, TX, TY, `${K}|${KEY.side}|${this.gritImg.width}|${w.decals?.length || 0}`, (x, x0, y0, x1, y1) => this._decals(x, w, x0, y0, x1, y1));
     pm?.("ground");
     const view = { x0: cam.x, y0: cam.y, x1: cam.x + vw, y1: cam.y + vh }, sun = this.sun(), hidden = (pr) => this.isHidden(pr), mist = fogDensity(w, this._hour(), this.weather.s);
-    KEY.side = this._hour() < 12 ? -1 : 1;
     // only the chunks the camera touches (with room for tall crowns, their reflections and shadows): nothing below walks the whole map
     if (!this._chunks || this._chunks.props !== w.props || this._chunks.n !== w.props.length) this._chunks = new PropChunks(w.props);
     const near = this._near = this._chunks.query(cam.x - 200, cam.y - 440, cam.x + vw + 200, cam.y + vh + 420);
     this._drawWater(c, w, view, sun); pm?.("water"); A.drawGrass(c, w, this.time, view); pm?.("grass");
-    if (!this.off?.mist) groundMist(c, view, this.time, w, mist, this.opts?.quality === "low"); pm?.("mist");
+    if (!this.off?.mist) { groundMist(this.soft.begin(c), view, this.time, w, mist, this.opts?.quality === "low"); this.soft.end(c); } pm?.("mist");
     // tile highlight for build mode
     if (this.ghost && w.claim) { const T = w.tile, cl = w.claim; c.save(); c.globalAlpha = 0.22; c.fillStyle = "#f2e08a"; c.fillRect(cl.c0 * T, cl.r0 * T, (cl.c1 - cl.c0 + 1) * T, (cl.r1 - cl.r0 + 1) * T); c.restore(); }
     // soft shadows on the ground: they follow the sun, sway with the canopy and fade at night
@@ -458,9 +464,9 @@ export class GameEngine {
     if (this.ghost) { const g = this.ghost, T = w.tile; c.save(); c.globalAlpha = 0.6; c.drawImage(g.spr.canvas, (g.c + g.w / 2) * T - g.spr.w / 2, (g.r + g.h) * T - g.spr.h + 6); c.globalAlpha = 0.45; c.fillStyle = g.ok ? "#6fdc8a" : "#e0584a"; c.fillRect(g.c * T, g.r * T, g.w * T, g.h * T); c.restore(); }
     // markers
     for (const mk of this.markers) { const k = mk.t / 1.0; c.save(); c.globalAlpha = 1 - k; if (mk.spark) c.drawImage(this._sparkle, mk.x - 20, mk.y - 20 - k * 30, 40, 40); else if (mk.plus) { c.strokeStyle = "#fff4cf"; c.lineWidth = 3; c.shadowColor = "#000"; c.shadowBlur = 4; const a = 9 + k * 6; c.beginPath(); c.moveTo(mk.x - a, mk.y); c.lineTo(mk.x + a, mk.y); c.moveTo(mk.x, mk.y - a); c.lineTo(mk.x, mk.y + a); c.stroke(); } else c.drawImage(this._ping, mk.x - 22 - k * 10, mk.y - 22 - k * 6, 44 + k * 20, 44 + k * 12); c.restore(); }
-    if (sun.a > 0.05) A.drawBlobs(c, w, this.time, view, { n: 7, rgb: "36,48,92", a: 0.11 * sun.a, speed: 14, rx: 380, ry: 210, seed: 3 });   // drifting cloud shadows
-    pm?.("markers"); A.drawAmbient(c, this.time, view, w.amb); if (this.opts?.quality !== "low" && !this.off?.mist) highHaze(c, view, this.time, w, mist); pm?.("ambient");
-    this.weather.draw(c, view, this.time, w); pm?.("weather");   // wind is a state (animate.WIND); fog / rain / lightning are drawn here (V20-TEST-02)
+    if (sun.a > 0.05) { A.drawBlobs(this.soft.begin(c), w, this.time, view, { n: 7, rgb: "36,48,92", a: 0.11 * sun.a, speed: 14, rx: 380, ry: 210, seed: 3 }); this.soft.end(c); }   // drifting cloud shadows
+    pm?.("markers"); A.drawAmbient(c, this.time, view, w.amb); pm?.("ambient");
+    this.weather.draw(c, view, this.time, w, this.soft, this.opts?.quality !== "low" && !this.off?.mist ? (x) => highHaze(x, view, this.time, w, mist) : null); pm?.("weather");   // wind is a state (animate.WIND); fog / rain / lightning are drawn here (V20-TEST-02)
     // time-of-day tint
     c.setTransform(dpr, 0, 0, dpr, 0, 0); const t = this.tint(); if (t[0] < 250 || t[2] < 250) { c.save(); c.globalCompositeOperation = "multiply"; c.fillStyle = `rgb(${t[0]},${t[1]},${t[2]})`; c.fillRect(0, 0, this.vw, this.vh); c.restore(); }
     pm?.("tint"); if (!this.off?.screen) this._screen(c, w, sun); pm?.("vignette");

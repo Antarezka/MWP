@@ -2,6 +2,7 @@
 // Cheap on purpose: the fog is ONE pre-built tileable noise picture per colour, drawn as a few large drifting blits (no per-blob gradients), the side light is one
 // screen gradient plus a once-baked lit copy of each prop picture (re-baked only when the sun changes side).
 import { createCanvas } from "./paint.js";
+import { still } from "./fastdraw.js";
 
 const N = 256;
 const hh = (a, b, s) => { let x = (Math.imul(a, 374761393) + Math.imul(b, 668265263) + Math.imul(s, 1442695041)) | 0; x = Math.imul(x ^ (x >>> 13), 1274126177); return ((x ^ (x >>> 16)) >>> 0) / 4294967295; };
@@ -68,7 +69,7 @@ export function sideLit(img, flip) {
   cv = createCanvas(img.width, img.height); const x = cv.getContext("2d"), W = cv.width; x.drawImage(img, 0, 0);
   const g = x.createLinearGradient(side < 0 ? 0 : W, 0, side < 0 ? W : 0, cv.height * 0.18);
   g.addColorStop(0, "rgba(255,216,140,0.20)"); g.addColorStop(0.45, "rgba(255,216,140,0)"); g.addColorStop(0.55, "rgba(20,14,48,0)"); g.addColorStop(1, "rgba(20,14,48,0.30)");
-  x.globalCompositeOperation = "source-atop"; x.fillStyle = g; x.fillRect(0, 0, W, cv.height); m.set(side, cv); return cv;
+  x.globalCompositeOperation = "source-atop"; x.fillStyle = g; x.fillRect(0, 0, W, cv.height); m.set(side, still(cv)); return cv;
 }
 
 // ------------------------------------------------------------------ cliff connector pieces (owner 30 Dec): noise, normal map, roughness, ambient occlusion
@@ -100,5 +101,5 @@ export function rockLit(img, flip, grit) {
     const wet = Math.max(0, (y / H - 0.82) / 0.18), rough = green ? 1 : 0.9 - 0.7 * wet, gl = Math.pow(Math.max(0, nx * hx + ny * hy + nz * hz), 38 - 33 * rough) * (1 - rough) * (1 - rough) * 150 * ao;   // roughness: damp foot glossy, dry stone matte
     d[i * 4] = d[i * 4] * k + gl; d[i * 4 + 1] = d[i * 4 + 1] * k + gl * 0.93; d[i * 4 + 2] = d[i * 4 + 2] * k + gl * 0.78;
   }
-  x.putImageData(im, 0, 0); return (m[side] = cv);
+  x.putImageData(im, 0, 0); return (m[side] = still(cv));
 }

@@ -18,3 +18,20 @@ Server numbers are llvmpipe (software GPU, 2 shared cores): they rank costs, the
   (changes the pattern, needs approval); hero reflection column skip (at most ~4 ms on the server, needs an extra GPU pass).
 * Open, needs the owner's approval: compute the water at half rate (changes animation cadence).
 * Not measured on the phone yet: build `feat/water-three` (workflow_dispatch), then Options > Performance test.
+
+## 2027-01-02: static pictures are reused, blurry passes are drawn small
+
+Server (software rendering, 688x1491, one run before / one run after, same harness `tools/harness/perf.js`):
+
+| scene | before ms | after ms | ground | mist+haze+weather | props |
+|---|---|---|---|---|---|
+| village | 41.3 | 10.8 | 4.04 -> 0.74 | 20.2 -> 4.3 | 10.1 -> 2.1 |
+| water (z3) | 122.2 | 81.4 | 3.36 -> 0.86 | 15.5 -> 4.5 | 32.1 -> 7.3 |
+| fight (50 mobs) | 65.9 | 19.5 | 3.53 -> 0.97 | 39.7 -> 6.6 | 3.7 -> 0.8 |
+
+* `art/fastdraw.js` `GroundCache`: ground bake + cliff decals composed once at screen scale in 384 px pieces (same idea as chunk/static batching).
+* `BlitCache`: pictures marked `still()` and images are resampled once per on-screen size, then copied 1:1. Budget 16 Mpx.
+* `SoftLayer`: fog, haze, cloud shadows and light shafts drawn at 1/3 resolution and enlarged once. Rain stays full resolution.
+* Camera snapped to whole device pixels at draw time.
+
+Not done: water itself is still ~60 ms in the water scene. Fight scene fills the sprite budget (15.9 of 16 Mpx). No device measurement.

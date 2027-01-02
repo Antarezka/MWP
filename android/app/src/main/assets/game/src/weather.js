@@ -33,21 +33,29 @@ export class Weather {
     for (const key in s) s[key] += (t[key] - s[key]) * k; if (Math.abs(s.wind - t.wind) < 0.002) s.wind = t.wind; this._apply(); this.age += dt;
     if (this.flash) { this.nextFl -= dt; if (this.nextFl <= 0) { this.fl = 1; this.nextFl = 6 + Math.random() * 8; } } if (this.fl > 0) this.fl = Math.max(0, this.fl - dt / 0.75);
   }
-  /** world pass (inside the world transform, after the ambient particles): fog + rain */
-  draw(c, view, time, world) {
+  /** world pass (inside the world transform, after the ambient particles): haze + fog + light + rain.  Everything blurry goes through the small buffer `soft` (art/fastdraw.js); rain stays sharp */
+  draw(c, view, time, world, soft, haze) {
     const s = this.s, st = this.stats; st.blobs = 0; st.rainStreaks = 0; st.splashes = 0; st.shafts = 0;
-    if (s.shade > 0.01) { drawBlobs(c, world, time, view, { n: 30, rgb: "6,24,30", a: 0.46 * s.shade, speed: 5, rx: 250, ry: 330, seed: 21, wob: 20 }); st.blobs += 30; }   // canopy shadow patches
-    if (s.mist > 0.01) { drawBlobs(c, world, time, view, { n: 30, rgb: "150,196,184", a: 0.2 * s.mist, speed: 5, rx: 310, ry: 170, seed: 23 }); st.blobs += 30; }   // teal haze in the shade
+    if (haze || s.shade > 0.01 || s.mist > 0.01) {
+      const x = soft.begin(c); haze?.(x);
+      if (s.shade > 0.01) { drawBlobs(x, world, time, view, { n: 30, rgb: "6,24,30", a: 0.46 * s.shade, speed: 5, rx: 250, ry: 330, seed: 21, wob: 20 }); st.blobs += 30; }   // canopy shadow patches
+      if (s.mist > 0.01) { drawBlobs(x, world, time, view, { n: 30, rgb: "150,196,184", a: 0.2 * s.mist, speed: 5, rx: 310, ry: 170, seed: 23 }); st.blobs += 30; }   // teal haze in the shade
+      soft.end(c);
+    }
     // volumetric light: outdoors only, daylight only, and only when the weather lets the sun through
     const h = this.e._hour(), day = Math.max(0, Math.min(1, (h - 6) / 1.5, (17.8 - h) / 1.5)), fair = Math.max(0, 1 - 2 * s.rain - 2.5 * s.fogRain);
     const beam = world.indoor ? 0 : Math.max(s.light, 0.8 * day) * fair;
-    if (beam > 0.01) { const x = this.e.sun().shx; this._shafts(c, view, time, beam, world, (x > 0 ? 1 : -1) * Math.max(0.18, Math.abs(x) * 0.75), s.light > 0.01 ? 2 : 1); }
-    if (s.fogDawn > 0.01) {
-      drawBlobs(c, world, time, view, { n: 46, rgb: "255,232,206", a: 0.3 * s.fogDawn, speed: 4, rx: 340, ry: 150, seed: 11 });
-      const rv = world.test?.river; if (rv) drawBlobs(c, world, time, view, { n: 22, rgb: "255,240,224", a: 0.38 * s.fogDawn, speed: 3, rx: 280, ry: 70, seed: 13, place: (x, i, sy) => rv(x / world.tile) * world.tile + Math.sin(time * 0.2 + i * 1.7) * 26 - 10 });   // mist lies on the river
-      st.blobs += 68;
+    if (beam > 0.01) { const sx = this.e.sun().shx; this._shafts(soft.begin(c), view, time, beam, world, (sx > 0 ? 1 : -1) * Math.max(0.18, Math.abs(sx) * 0.75), s.light > 0.01 ? 2 : 1); soft.end(c, "lighter"); }
+    if (s.fogDawn > 0.01 || s.fogRain > 0.01) {
+      const x = soft.begin(c);
+      if (s.fogDawn > 0.01) {
+        drawBlobs(x, world, time, view, { n: 46, rgb: "255,232,206", a: 0.3 * s.fogDawn, speed: 4, rx: 340, ry: 150, seed: 11 });
+        const rv = world.test?.river; if (rv) drawBlobs(x, world, time, view, { n: 22, rgb: "255,240,224", a: 0.38 * s.fogDawn, speed: 3, rx: 280, ry: 70, seed: 13, place: (x, i, sy) => rv(x / world.tile) * world.tile + Math.sin(time * 0.2 + i * 1.7) * 26 - 10 });   // mist lies on the river
+        st.blobs += 68;
+      }
+      if (s.fogRain > 0.01) { drawBlobs(x, world, time, view, { n: 34, rgb: "196,208,218", a: 0.34 * s.fogRain, speed: 9, rx: 320, ry: 150, seed: 17 }); st.blobs += 34; }
+      soft.end(c);
     }
-    if (s.fogRain > 0.01) { drawBlobs(c, world, time, view, { n: 34, rgb: "196,208,218", a: 0.34 * s.fogRain, speed: 9, rx: 320, ry: 150, seed: 17 }); st.blobs += 34; }
     if (s.rain > 0.02) this._rain(c, view, time, s.rain);
   }
   _shaftSprite() {   // one soft streak, built once: bright core, soft sides, faded ends
