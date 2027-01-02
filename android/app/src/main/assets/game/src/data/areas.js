@@ -18,15 +18,15 @@ export const zoneById = (id) => ZONES.find((z) => z.id === id);
 export const zoneOfLevel = (lv) => ZONES.find((z) => lv >= z.lv[0] && lv <= z.lv[1]) || ZONES[ZONES.length - 1];
 export const isHunting = (areaId) => /^z\d+$/.test(areaId);
 /** development / benchmark areas (V20-TEST-01): real area pipeline, developer-gated entry (ui travel map), never written into the save (engine._savePos) */
-export const TEST_AREAS = ["dev_forest"];
+export const TEST_AREAS = ["dev_forest", "dev_25d"];
 export const isTestArea = (areaId) => TEST_AREAS.includes(areaId);
 /** where each exit of an area leads */
 export function exitsOf(areaId) {
   if (areaId === "home") return { south: "village" };
   if (areaId === "village") return { north: "home", east: "z1", west: "palace" };
   if (areaId === "palace") return { east: "village" };
-  if (areaId === "dev_forest") return { south: "village" };
+  if (areaId === "dev_forest" || areaId === "dev_25d") return { south: "village" };
   const i = ZONES.findIndex((z) => z.id === areaId); if (i < 0) return {};
   return { south: i === 0 ? "village" : ZONES[i - 1].id, north: i < ZONES.length - 1 ? ZONES[i + 1].id : null };
 }
-export const AREA_NAMES = { home: "Home", village: "Village", palace: "Imperial Palace", dev_forest: "Forest Test Map (DEV)", ...Object.fromEntries(ZONES.map((z) => [z.id, z.name])) };
+export const AREA_NAMES = { home: "Home", village: "Village", palace: "Imperial Palace", dev_forest: "Forest Test Map (DEV)", dev_25d: "2.5D Environment (DEV)", ...Object.fromEntries(ZONES.map((z) => [z.id, z.name])) };

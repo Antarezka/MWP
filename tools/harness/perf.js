@@ -6,7 +6,7 @@ const fs = require("fs"), path = require("path"), { chromium } = require("playwr
 const ORIGIN = "https://appassets.androidplatform.net", TYPES = { ".html": "text/html; charset=utf-8", ".json": "application/json", ".webp": "image/webp", ".js": "text/javascript", ".png": "image/png", ".css": "text/css", ".ogg": "audio/ogg", ".mp3": "audio/mpeg", ".gif": "image/gif", ".jpg": "image/jpeg" };
 const [assets, out, list = "village,water,fight"] = process.argv.slice(2);
 const OLD = process.env.OLD;   // OLD=<older copy of assets/game>: the same frozen frame is drawn by the old code too and the two pictures are compared (exact A/B)
-const SCENES = { village: { area: "village" }, water: { area: "z3", at: [20, 12] }, fight: { area: "dev_forest", bench: true } };
+const SCENES = { village: { area: "village" }, water: { area: "z3", at: [20, 12] }, fight: { area: "dev_forest", bench: true }, slice: { area: "dev_25d" }, river: { area: "dev_25d", at: [12.4, 22] }, north: { area: "dev_25d", at: [16, 13] } };
 const LAB = `<!doctype html><meta name=viewport content="width=device-width,initial-scale=1,maximum-scale=1"><body style="margin:0;background:#000"><iframe id=g src="/assets/game/index.html" style="position:fixed;inset:0;width:100%;height:100%;border:0"></iframe><script>
 window.MWPActivePlayerId='lab';window.MWPSessionRole='developer';window.MWPExitGame=()=>{};
 window.MWPCallNative=async(n)=>n==='gameProfile'?{ok:true,profile:{playerId:'lab',ign:'Tester',gameSave:{schema:1}}}:{ok:true};</script>`;

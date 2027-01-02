@@ -44,7 +44,7 @@ export class Weather {
     }
     // volumetric light: outdoors only, daylight only, and only when the weather lets the sun through
     const h = this.e._hour(), day = Math.max(0, Math.min(1, (h - 6) / 1.5, (17.8 - h) / 1.5)), fair = Math.max(0, 1 - 2 * s.rain - 2.5 * s.fogRain);
-    const beam = world.indoor ? 0 : Math.max(s.light, 0.8 * day) * fair;
+    const beam = world.indoor ? 0 : Math.max(s.light, 0.8 * day) * fair * (world.amb?.beam ?? 1);
     if (beam > 0.01) { const sx = this.e.sun().shx; this._shafts(soft.begin(c), view, time, beam, world, (sx > 0 ? 1 : -1) * Math.max(0.18, Math.abs(sx) * 0.75), s.light > 0.01 ? 2 : 1); soft.end(c, "lighter"); }
     if (s.fogDawn > 0.01 || s.fogRain > 0.01) {
       const x = soft.begin(c);

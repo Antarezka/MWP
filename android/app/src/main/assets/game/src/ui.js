@@ -90,7 +90,7 @@ export function createGameUI({ hud, layer, toastBox, eco, catalog, identity, aud
   // ---------------------------------------------------------------- travel map (fade between areas)
   api.openMap = () => {
     open("TRAVEL MAP", { sub: "", render() {
-      const e = getEngine(), hero = getHero(eco), here = e?.areaId || "home", ids = ["home", "village", "palace", ...ZONES.map((z) => z.id), ...(identity?.role === "developer" ? ["dev_forest"] : [])];   // dev_forest: developer-only benchmark map (V20-TEST-01)
+      const e = getEngine(), hero = getHero(eco), here = e?.areaId || "home", ids = ["home", "village", "palace", ...ZONES.map((z) => z.id), ...(identity?.role === "developer" ? ["dev_forest", "dev_25d"] : [])];   // dev_forest: developer-only benchmark map (V20-TEST-01)
       return [h("p", { class: "gc-note", style: "margin:0 0 8px" }, "Roads connect Home, the Village and the zones. Pick a place to travel there."), ...ids.map((id) => {
         const z = zoneById(id), tough = z && z.lv[0] > hero.lv + 6;
         return h("button", { class: "gp-mob" + (id === here ? " on" : ""), onclick: () => { audio.tap(); close(); if (id !== here) e?.travel(id, "s"); } },

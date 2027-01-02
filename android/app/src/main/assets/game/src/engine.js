@@ -429,14 +429,14 @@ export class GameEngine {
     c.setTransform(K, 0, 0, K, TX, TY); c.imageSmoothingEnabled = true; c.imageSmoothingQuality = "high";
     if (cam.x < 0 || cam.y < 0 || cam.x + vw > w.width || cam.y + vh > w.height) { c.fillStyle = "#2a2a22"; c.fillRect(cam.x - 2, cam.y - 2, vw + 4, vh + 4); }   // the ground picture covers everything else
     // terrain = the ground bake + the cliff decals lying on it: both never change, so they are composed at screen scale once and reused (owner 2 Jan 2027)
-    this.terrain.draw(c, w.ground, K, TX, TY, `${K}|${KEY.side}|${this.gritImg.width}|${w.decals?.length || 0}`, (x, x0, y0, x1, y1) => this._decals(x, w, x0, y0, x1, y1));
+    this.terrain.draw(c, w.ground, K, TX, TY, `${K}|${KEY.side}|${this.gritImg.width}|${w.decals?.length || 0}|${w.rev || 0}`, (x, x0, y0, x1, y1) => { this._decals(x, w, x0, y0, x1, y1); w.decorate?.(x, x0, y0, x1, y1); });
     pm?.("ground");
     const view = { x0: cam.x, y0: cam.y, x1: cam.x + vw, y1: cam.y + vh }, sun = this.sun(), hidden = (pr) => this.isHidden(pr), mist = fogDensity(w, this._hour(), this.weather.s);
     // only the chunks the camera touches (with room for tall crowns, their reflections and shadows): nothing below walks the whole map
     if (!this._chunks || this._chunks.props !== w.props || this._chunks.n !== w.props.length) this._chunks = new PropChunks(w.props);
     const near = this._near = this._chunks.query(cam.x - 200, cam.y - 440, cam.x + vw + 200, cam.y + vh + 420);
-    this._drawWater(c, w, view, sun); pm?.("water"); A.drawGrass(c, w, this.time, view); pm?.("grass");
-    if (!this.off?.mist) { groundMist(this.soft.begin(c), view, this.time, w, mist, this.opts?.quality === "low"); this.soft.end(c); } pm?.("mist");
+    this._drawWater(c, w, view, sun); w.flatWater?.draw(c, view, this.time); w.overWater?.(c); pm?.("water"); A.drawGrass(c, w, this.time, view); pm?.("grass");
+    if (!this.off?.mist) { const s = this.soft.begin(c); groundMist(s, view, this.time, w, mist, this.opts?.quality === "low"); if (w.liveFog) { w.liveFog.update(this.player, this.dt || 0.016); w.liveFog.draw(s, view, this.time); } this.soft.end(c); } pm?.("mist");
     // tile highlight for build mode
     if (this.ghost && w.claim) { const T = w.tile, cl = w.claim; c.save(); c.globalAlpha = 0.22; c.fillStyle = "#f2e08a"; c.fillRect(cl.c0 * T, cl.r0 * T, (cl.c1 - cl.c0 + 1) * T, (cl.r1 - cl.r0 + 1) * T); c.restore(); }
     // soft shadows on the ground: they follow the sun, sway with the canopy and fade at night
@@ -465,7 +465,7 @@ export class GameEngine {
     // markers
     for (const mk of this.markers) { const k = mk.t / 1.0; c.save(); c.globalAlpha = 1 - k; if (mk.spark) c.drawImage(this._sparkle, mk.x - 20, mk.y - 20 - k * 30, 40, 40); else if (mk.plus) { c.strokeStyle = "#fff4cf"; c.lineWidth = 3; c.shadowColor = "#000"; c.shadowBlur = 4; const a = 9 + k * 6; c.beginPath(); c.moveTo(mk.x - a, mk.y); c.lineTo(mk.x + a, mk.y); c.moveTo(mk.x, mk.y - a); c.lineTo(mk.x, mk.y + a); c.stroke(); } else c.drawImage(this._ping, mk.x - 22 - k * 10, mk.y - 22 - k * 6, 44 + k * 20, 44 + k * 12); c.restore(); }
     if (sun.a > 0.05) { A.drawBlobs(this.soft.begin(c), w, this.time, view, { n: 7, rgb: "36,48,92", a: 0.11 * sun.a, speed: 14, rx: 380, ry: 210, seed: 3 }); this.soft.end(c); }   // drifting cloud shadows
-    pm?.("markers"); A.drawAmbient(c, this.time, view, w.amb); pm?.("ambient");
+    pm?.("markers"); A.drawAmbient(c, this.time, view, w.amb); w.motes?.(c, view, this.time); pm?.("ambient");
     this.weather.draw(c, view, this.time, w, this.soft, this.opts?.quality !== "low" && !this.off?.mist ? (x) => highHaze(x, view, this.time, w, mist) : null); pm?.("weather");   // wind is a state (animate.WIND); fog / rain / lightning are drawn here (V20-TEST-02)
     // time-of-day tint
     c.setTransform(dpr, 0, 0, dpr, 0, 0); const t = this.tint(); if (t[0] < 250 || t[2] < 250) { c.save(); c.globalCompositeOperation = "multiply"; c.fillStyle = `rgb(${t[0]},${t[1]},${t[2]})`; c.fillRect(0, 0, this.vw, this.vh); c.restore(); }

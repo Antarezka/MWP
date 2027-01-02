@@ -5,6 +5,7 @@ import { ModelKit } from "./art/models.js";
 import { buildZoneWorld } from "./art/zones.js";
 import { loadTrees } from "./art/trees.js";
 import { buildForestTestWorld, FOREST_ID } from "./art/forest_test.js";
+import { buildSliceWorld, loadH25, SLICE_ID } from "./art/slice25d.js";
 import { loadMonsterArt, releaseMonsterArt } from "./art/monsters.js";
 import { loadLiquid } from "./art/liquid.js";
 import { ROSTER } from "./data/mobs.js";
@@ -35,11 +36,12 @@ export async function loadGameAssets({ base = "./", looks = ["burgundy8"], onPro
     async get(id) {
       if (id === FOREST_ID && !sprites.cliff_stairs_a) await Promise.all(["stairs_a", "stairs_b", "stairs_c"].map(async (n) => { const i = await img(`${art}world/cliff/${n}.png`); if (i) sprites["cliff_" + n] = i; }));
       if (id === FOREST_ID && !sprites.cliff_rock) { const i = await img(`${art}water/cliff.png`); if (i) sprites.cliff_rock = i; }   // the owner's cliff tileset pieces (V20-TEST-01b)
+      if (id === SLICE_ID && !cache.has(id)) cache.set(id, buildSliceWorld(await loadH25(art, img)));
       if (!cache.has(id)) cache.set(id, id === FOREST_ID ? buildForestTestWorld(sprites) : id === "village" || id === "palace" ? buildZoneWorld(id, sprites, { biome: "outskirts", seed: id === "palace" ? 5 : 3 }) : buildZoneWorld(id, sprites));
       const mobsHere = isHunting(id) ? ROSTER.filter((sp) => sp.z === id) : id === FOREST_ID ? ROSTER.filter((sp) => sp.z === "z1" && sp.tier === "mob") : [];
       releaseMonsterArt(mobsHere);   // only the current area's monsters stay in memory
       if (mobsHere.length) await loadMonsterArt(base, mobsHere);   // V20-TEST-01: the benchmark crowd uses the zone-1 ordinary monsters
-      const w = cache.get(id); if (!w.npcs) { w.npcs = id === FOREST_ID ? [] : npcsOf(id); await Promise.all(w.npcs.map((n) => kit.load(n.model))); }
+      const w = cache.get(id); if (!w.npcs) { w.npcs = id === FOREST_ID || id === SLICE_ID ? [] : npcsOf(id); await Promise.all(w.npcs.map((n) => kit.load(n.model))); }
       if (id !== "home") { const i = recent.indexOf(id); if (i >= 0) recent.splice(i, 1); recent.push(id); while (recent.length > KEEP) cache.delete(recent.shift()); }
       return cache.get(id);
     },
